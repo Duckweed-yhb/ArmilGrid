@@ -1,0 +1,2 @@
+# 当前无第三方依赖：HTTP 走 urllib，配置走 os.environ，JSON 走标准库。
+# 以后要加依赖写在这下面，并同步 README 的安装步骤。

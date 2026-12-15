@@ -45,6 +45,9 @@ coverage/
 .pytest_cache/
 .ruff_cache/
 
+# --- 运行时产物 ---
+runs/
+
 # --- Misc ---
 .cache/
 .history/
