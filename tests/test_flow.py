@@ -1,0 +1,81 @@
+"""整条链能不能通：假模型按真实顺序调四个工具，最后要落出 career-profile.md。"""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from armilgrid import loop, tools
+
+
+def _tool_call(name: str, args: dict, cid: str = "c1") -> dict:
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": cid,
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(args, ensure_ascii=False)},
+            }
+        ],
+    }
+
+
+class FlowTest(unittest.TestCase):
+    def test_full_chain_produces_report(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            docs = root / "docs"
+            docs.mkdir()
+            doc = docs / "现状.md"
+            doc.write_text("# 现状\n会写 Python 脚本，没做过服务，没做过 agent。", encoding="utf-8")
+            out = root / "out"
+
+            profile = {
+                "skills": [
+                    {"id": "R1", "level": 2, "evidence": "现状.md：会写脚本"},
+                    {"id": "R2", "level": 0, "evidence": "无证据"},
+                ]
+            }
+            report = "# 现状\n会写脚本。\n\n# 目标\nAgent 实习。\n\n# 差距\nR2 缺 4 分，最急。"
+
+            replies = [
+                _tool_call("read_docs", {"path": str(docs)}, "c1"),
+                _tool_call("read_file", {"path": str(doc)}, "c2"),
+                _tool_call("save", {"target": "profile", "content": json.dumps(profile)}, "c3"),
+                _tool_call("gap", {}, "c4"),
+                _tool_call("save", {"target": "report", "content": report}, "c5"),
+                {"role": "assistant", "content": "做完了，报告在 out/career-profile.md。"},
+            ]
+            seq = iter(replies)
+            gap_output = []
+
+            def fake_chat(messages, tools=None, cfg=None):
+                reply = next(seq)
+                if reply.get("tool_calls") and reply["tool_calls"][0]["function"]["name"] == "gap":
+                    gap_output.append(messages[-1])
+                return reply
+
+            cfg = mock.Mock(max_steps=10)
+            with (
+                mock.patch.object(tools, "OUT", out),
+                mock.patch.object(loop.llm, "chat", fake_chat),
+            ):
+                answer = loop.run("看看我差什么", cfg=cfg, out_dir=str(root / "runs"))
+
+            self.assertIn("做完了", answer)
+            self.assertTrue((out / "profile.json").exists(), "自评要落盘")
+            self.assertTrue((out / "career-profile.md").exists(), "报告要落盘")
+            self.assertIn("R2 缺 4 分", (out / "career-profile.md").read_text(encoding="utf-8"))
+
+            traces = list((root / "runs").glob("*.json"))
+            self.assertEqual(len(traces), 1)
+            steps = json.loads(traces[0].read_text(encoding="utf-8"))
+            called = [s["content"].split("(")[0] for s in steps if s["role"] == "tool"]
+            self.assertEqual(called, ["read_docs", "read_file", "save", "gap", "save"])
+
+
+if __name__ == "__main__":
+    unittest.main()
