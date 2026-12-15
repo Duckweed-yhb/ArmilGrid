@@ -21,28 +21,41 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## Agent 层：现在能跑什么
 
-一个循环，一个工具。
+四把工具，一个循环。
+
+| 工具 | 参数 | 干什么 |
+|---|---|---|
+| `read_docs` | `path` | 扫目录，列出 md 和行数 |
+| `read_file` | `path, offset, limit` | 读文件内容，分页 |
+| `gap` | 无 | 拿自评和目标岗位要求对齐，算差多少 |
+| `save` | `target, content` | 落盘：`profile` 存 JSON，`report` 存 Markdown |
 
 ```powershell
-python -m armilgrid "看看我的职业档案里都有什么"
+python -m armilgrid "看看我差什么"
 ```
 
 ```
 [step 1] read_docs({'path': 'E:\\future\\yhb\\02-职业与发展'})
+[step 2] read_file({'path': '...\\学习回路.md', 'limit': 150})
+[step 3] save({'target': 'profile', 'content': '{"skills": [...]}'})
+[step 4] gap({})
+[step 5] save({'target': 'report', 'content': '# 现状...'})
 [trace] runs\20261215-214033.json
 
-E:\future\yhb\02-职业与发展 下共 186 个 md，真正算职业档案的是其中三十来份……
+差距里最大的是 R2（Agent 循环与工具调用），我 0 分，要求 4 分……
 ```
 
-`[step 1]` 那行是模型自己决定去调哪个工具、传什么参数。不是写死的 if-else——这是它和脚本的区别，也是面试会问的地方。
+`[step N]` 那几行是模型自己决定调什么、传什么参数。不是写死的流水线——它可能先读 `学习回路.md`，也可能先读 `当前状态.md`，还可能读错了再换一个。这是它和脚本的区别，也是面试会问的地方。
 
-### 为什么只有一个工具
+### 为什么参数这么少
 
-工具先于循环。一个工具跑不通，加十个也没用。
+`gap` 和 `save` 故意不给路径参数，路径写死在 `tools.py` 里。模型没有填错的余地，调用成功率就上去了。
 
-三个工具的顺序：读档案（已实现）→ 算差距 → 出学习项。第三个要等前两个的输出格式定下来才写得动。
+这是 Agent 工程里最反直觉的一条：**工具设计得越"灵活"，模型越容易用错。** 宁可多一个工具，也别给一个工具加五个参数。
 
-加工具的方式：在 `armilgrid/tools.py` 里写一个函数，加一段 schema，注册进 `REGISTRY`。循环本身不用改。
+### 加工具的方式
+
+在 `armilgrid/tools.py` 里写一个函数，加一段 schema，注册进 `REGISTRY`。循环本身不用改。
 
 ### 跑起来
 
@@ -61,17 +74,19 @@ copy .env.example .env
 armilgrid/
   __main__.py   命令行入口
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
-  tools.py      工具函数 + schema
+  tools.py      四个工具的函数 + schema
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      每一步落盘到 runs/
   config.py     环境变量
-skill/          配方：九大模块的指令与配套材料
+data/target.json  目标岗位的能力标尺（六项，每项 0-5 分）
+out/          产物：profile.json（自评）、career-profile.md（报告）
+skill/        配方：九大模块的指令与配套材料
   SKILL.md
   references/   评分口径与数据纪律
   templates/    项目与课程的起点骨架
   examples/     完整对话示例
 docs/agent/     设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/
+tests/          12 条测试，含一条端到端流程（假模型跑完四把工具）
 ```
 
 ### 验收
