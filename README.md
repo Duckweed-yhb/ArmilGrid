@@ -3,10 +3,8 @@
 > 一套为你的职业成长而设计的操作系统。Skill 是配方，Agent 是能自己开火做饭的厨师。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
-
-**[English](README.en.md) | 简体中文**
 
 ---
 
@@ -16,12 +14,69 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 这个仓库装了两层东西：
 
-| 层 | 是什么 | 状态 |
-|---|---|---|
-| **Skill 层** | 一份 `SKILL.md` 指令，九个模块，挂到 AI 助手里就能用 | 已可用（v0.8.0） |
-| **Agent 层** | 把九个模块沉淀成工具集，加上运行时、长期记忆、主动跟进、可视化看板 | 规划阶段，目前只有文档 |
+| 层 | 是什么 | 在哪 | 状态 |
+|---|---|---|---|
+| **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 已可用（v0.8.0） |
+| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 跑通第一环 |
 
-两层的分工：skill 把方法论、模块边界和数据纪律沉淀下来；agent 在这套地基上长出编排能力，从「你敲一条命令、它答一次」变成「它自己知道下一步该干什么」。
+## Agent 层：现在能跑什么
+
+一个循环，一个工具。
+
+```powershell
+python -m armilgrid "看看我的职业档案里都有什么"
+```
+
+```
+[step 1] read_docs({'path': 'E:\\future\\yhb\\02-职业与发展'})
+[trace] runs\20261215-214033.json
+
+E:\future\yhb\02-职业与发展 下共 186 个 md，真正算职业档案的是其中三十来份……
+```
+
+`[step 1]` 那行是模型自己决定去调哪个工具、传什么参数。不是写死的 if-else——这是它和脚本的区别，也是面试会问的地方。
+
+### 为什么只有一个工具
+
+工具先于循环。一个工具跑不通，加十个也没用。
+
+三个工具的顺序：读档案（已实现）→ 算差距 → 出学习项。第三个要等前两个的输出格式定下来才写得动。
+
+加工具的方式：在 `armilgrid/tools.py` 里写一个函数，加一段 schema，注册进 `REGISTRY`。循环本身不用改。
+
+### 跑起来
+
+```powershell
+python -m venv .venv
+copy .env.example .env
+# 打开 .env，填 LLM_API_KEY（任何 OpenAI 兼容接口都行）
+.\.venv\Scripts\python.exe -m armilgrid "看看我的职业档案里都有什么"
+```
+
+没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`。`pip install` 现在是空的。
+
+### 目录
+
+```
+armilgrid/
+  __main__.py   命令行入口
+  loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
+  tools.py      工具函数 + schema
+  llm.py        一次 HTTP，不重试，不吞错误
+  trace.py      每一步落盘到 runs/
+  config.py     环境变量
+skill/          配方：九大模块的指令与配套材料
+  SKILL.md
+  references/   评分口径与数据纪律
+  templates/    项目与课程的起点骨架
+  examples/     完整对话示例
+docs/agent/     设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
+tests/
+```
+
+### 验收
+
+`docs/agent/DESIGN.md` §2.9，五条，缺一条不算做完。技术栈每一行都记了否掉了谁、为什么——见 §2.6。
 
 ## Skill 层：装起来用
 
@@ -31,127 +86,14 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
    git clone https://github.com/Duckweed-yhb/ArmilGrid.git
    ```
 
-2. 找到你所用 AI 助手的 skills 目录：
+2. 把 `skill/` 整个目录放进助手的 skills 目录，或者直接把 `skill/SKILL.md` 的内容贴进对话。
 
-   | 助手 | Skills 目录 |
-   |---|---|
-   | Claude Code | `~/.claude/skills/` |
-   | 豆包 Agent | `<workspace>/.skills/` |
-   | 其他助手 | 查阅对应助手的文档 |
+3. 说一句「按 ArmilGrid 的流程，帮我看看现在该做什么」。
 
-3. 把整个仓库放进该目录下的 `armilgrid/` 文件夹——`templates/` 和 `examples/` 会被 Skill 自动引用，别只拷一份 `SKILL.md`：
+## 两层的分工
 
-   ```bash
-   # 示例（Claude Code）
-   git clone https://github.com/Duckweed-yhb/ArmilGrid.git ~/.claude/skills/armilgrid
-   ```
+Skill 层把方法论、模块边界和数据纪律沉淀下来；Agent 层在这套地基上长出编排能力，从「你敲一条命令、它答一次」变成「它自己知道下一步该干什么」。
 
-   助手只加载 `SKILL.md`，它是中文核心指令；想用英文指令就把 `SKILL.en.md` 改名替换过去。
+## 许可
 
-4. 重启助手会话并验证：
-
-   ```text
-   /armil init
-   ```
-
-   看到初始化欢迎语，就装好了。
-
-## 九个模块
-
-| # | 模块 | 一句话 |
-|---|---|---|
-| 1 | 目标定位 | 把兴趣和背景锁成 1–3 个目标岗位，出六维能力雷达 |
-| 2 | 技能差距 | 岗位要求对用户自评，按「影响 × 紧迫度」排序缺口 |
-| 3 | 项目生成 | 按缺口给工业级复杂度的项目，拒绝玩具项目 |
-| 4 | 课程生成 | 把项目拆成边做边学的 Markdown 课程，每课都有可勾选的验收 |
-| 5 | 作品集 | 项目 → README 指南 + 简历描述 + 面试讲法 |
-| 6 | 简历评估 | 六维打分，按必修 / 建议 / 可选列问题，附「原文 → 改写」 |
-| 7 | 模拟笔试面试 | 限时出题逐题打分；面试一次一问、每答反馈 |
-| 8 | 公司情报 | 面试流程、笔试风格、薪资，每条带来源与时效，查不到就留空 |
-| 9 | 招聘全流程 | 投简历 → 初筛 → 笔试 → 面试 → 结果，阶段硬门禁 |
-
-两个模块依赖联网：`company`（公司情报）和 `simulate`（流程模拟）。离线环境下它们会明确标注「未查到公开信息」或改用岗位通用要求，不编造数据。
-
-## 常用指令
-
-```text
-/armil init
-/armil analyze [你的简历内容或当前技能列表]
-/armil generate project --focus=[具体技术点，如 Redis/微服务]
-/armil generate course [项目]   # 把选定项目拆成边做边学的课程
-/armil build resume [岗位]      # 从档案起草简历，中英双版，交给本地编辑器排版
-/armil review resume [简历]     # 评估简历，找出还能完善的地方
-/armil mock interview [岗位]    # 一次一题的面试演练，带反馈
-/armil mock test [岗位]         # 限时笔试练习，带评分
-/armil company [公司] [岗位]    # 查证面试流程、笔试方向与薪资
-/armil simulate [公司] [岗位]   # 走一遍"投简历→初筛→笔试→面试"完整流程
-```
-
-完整对话示例见 [examples/frontend-to-fullstack.md](examples/frontend-to-fullstack.md)，常见问题见 [FAQ.md](FAQ.md)。
-
-## Agent 层：现在有什么
-
-只有设计文档，没有代码——这是有意的，先把边界和取舍定清楚再动手。
-
-| 文档 | 内容 |
-|---|---|
-| [docs/agent/DESIGN.md](docs/agent/DESIGN.md) | 设计方案：能力清单、四层架构与数据流、技术栈选型、演进路线图，以及自己动手实现要先补到的 Python 门槛 |
-
-五阶段路线图：
-
-| 阶段 | 目标 | 状态 |
-|---|---|---|
-| 一 · 地基 | 运行时 + 意图理解 + 统一契约 + 档案持久化 | 未开始 |
-| 二 · 工具平移 | 定位 / 差距 / 项目 / 课程 平移为 tools，跑通最小闭环 | 未开始 |
-| 三 · 求职闭环 | 简历评估 / 模拟笔试面试 / 作品集 | 未开始 |
-| 四 · 联网与主动 | 公司情报 / 全流程模拟 / 跨会话记忆 / 主动复盘 | 未开始 |
-| 五 · 可视化 | 能力雷达、学习进度、路线图 | 未开始 |
-
-## 目录结构
-
-```
-ArmilGrid/
-├── SKILL.md / SKILL.en.md        # Skill 核心指令（中 / 英）
-├── README.md / README.en.md      # 本文档（中 / 英）
-├── FAQ.md / FAQ.en.md            # 常见问题
-├── CONTRIBUTING.md / *.en.md     # 贡献指南
-├── CODE_OF_CONDUCT.md / *.en.md  # 行为准则
-├── CHANGELOG.md / CHANGELOG.en.md
-├── references/methodology.md / *.en.md  # 评分口径与数据纪律（雷达、校准、简历六维…）
-├── templates/                    # 领域模板：项目与课程的起点骨架
-├── examples/                     # 完整对话示例 + 课程样例
-├── docs/agent/DESIGN.md / DESIGN.en.md  # 设计方案：能力 + 架构 + Python 先修
-├── docs/ROADMAP.md / ROADMAP.en.md      # 后续完善方向：同类项目、优先级、退出条件
-├── tools/resume-builder/index.html  # 离线简历编辑器（左表单右 A4，中英双版，打印成 PDF）
-└── .github/                      # CI 校验脚本与 issue 模板
-```
-
-文档语言规则：主文档一律中文，英文版同目录加 `.en.md` 后缀，一个文件不混用两种语言。`examples/` 与 `templates/` 是可复用的内容骨架，只提供中文。
-
-## 简历编辑器
-
-`tools/resume-builder/index.html` 是一个离线单文件简历编辑器：双击打开就能用，不装环境、不联网。
-
-- **中英双版同一份数据**：中文版教育在前、可放照片；英文版经历在前。切换只换版式，不动内容
-- **左表单右 A4**：右边就是打印出来的样子；字号、行距、页边距、强调色随调
-- **自动保存**：内容存在浏览器本地，关掉再打开还在
-- **JSON 导入导出**：备份、换机器都靠它；也能导出 Markdown 交给 AI 继续改
-- **打印成 PDF**：点「打印 / 存为 PDF」，边距选「无」，勾选「背景图形」保住强调色
-- **ATS 自查**：姓名、联系方式、简介长度、要点条数、四成要点带数字、日期写法统一、技能 5–15 项、是否接近单页，共 9 项，缺哪项当场列出来
-
-内容从哪来：先 `/armil build resume` 从档案和项目起草一版，粘进编辑器排版导出，最后 `/armil review resume` 打分迭代。
-
-## 后续方向
-
-没做完的事都写在 [docs/ROADMAP.md](docs/ROADMAP.md)：同类项目已经做到哪、下一步的优先级、每条什么时候该删。README 只讲现在能用什么。
-## 仓库沿革
-
-本仓库原名 `armilgrid-skill`，现更名为 `ArmilGrid`——skill 层原本就在这里，Agent 层直接从它的九大模块长出来。旧地址会自动重定向，已有的克隆不改 remote 也能继续拉。
-
-## 许可证
-
-[MIT License](LICENSE)
-
----
-
-Made with ❤️ by Duckweed-yhb
+MIT
