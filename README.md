@@ -21,14 +21,18 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## Agent 层：现在能跑什么
 
-四把工具，一个循环。
+八把工具，一个循环。
 
 | 工具 | 参数 | 干什么 |
 |---|---|---|
 | `read_docs` | `path` | 扫目录，列出 md 和行数 |
 | `read_file` | `path, offset, limit` | 读文件内容，分页 |
 | `gap` | 无 | 拿自评和目标岗位要求对齐，算差多少 |
-| `save` | `target, content` | 落盘：`profile` 存 JSON，`report` 存 Markdown |
+| `radar` | 无 | 六维能力条形图，落 `radar.md` |
+| `quiz` | `action, topic, count, qid` | 题库抽题、揭晓答案 |
+| `company` | `name` | 查公司库里的招聘流程 |
+| `funnel` | 无 | 投递记录的各级数量与占比 |
+| `save` | `target, content` | 六种落盘：profile / report / projects / course / resume / portfolio |
 
 ```powershell
 python -m armilgrid "看看我差什么"
@@ -37,15 +41,29 @@ python -m armilgrid "看看我差什么"
 ```
 [step 1] read_docs({'path': 'E:\\future\\yhb\\02-职业与发展'})
 [step 2] read_file({'path': '...\\学习回路.md', 'limit': 150})
-[step 3] save({'target': 'profile', 'content': '{"skills": [...]}'})
+[step 3] save({'target': 'profile', 'content': '{"skills": [...], "radar": {...}}'})
 [step 4] gap({})
-[step 5] save({'target': 'report', 'content': '# 现状...'})
+[step 5] radar({})
+[step 6] save({'target': 'report', 'content': '# 职业档案...'})
 [trace] runs\20261215-214033.json
 
 差距里最大的是 R2（Agent 循环与工具调用），我 0 分，要求 4 分……
 ```
 
 `[step N]` 那几行是模型自己决定调什么、传什么参数。不是写死的流水线——它可能先读 `学习回路.md`，也可能先读 `当前状态.md`，还可能读错了再换一个。这是它和脚本的区别，也是面试会问的地方。
+
+### 数据不在的时候它会怎么说
+
+这三个库现在是空的：`data/questions.json`、`data/companies.json`、`data/applications.json`。
+
+空的时候工具**不编**，直接回一句缺什么：
+
+```
+data/companies.json 是空的。没有公司数据时不要编流程和面经，
+先让用户提供公司名和招聘流程，再写进库。
+```
+
+这是刻意做的。一个 agent 最坏的行为不是答不出，是拿模板充数，让你以为它有内容。
 
 ### 为什么参数这么少
 
@@ -78,15 +96,19 @@ armilgrid/
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      每一步落盘到 runs/
   config.py     环境变量
-data/target.json  目标岗位的能力标尺（六项，每项 0-5 分）
-out/          产物：profile.json（自评）、career-profile.md（报告）
-skill/        配方：九大模块的指令与配套材料
+data/
+  target.json        目标岗位的能力标尺（六项，每项 0-5 分）
+  questions.json     题库（现在空，等你提供）
+  companies.json     公司库（现在空，等你提供）
+  applications.json  投递记录（现在空，投一次记一条）
+out/                 产物：profile.json / career-profile.md / radar.md / projects.md ...
+skill/               配方：九大模块的指令与配套材料
   SKILL.md
-  references/   评分口径与数据纪律
-  templates/    项目与课程的起点骨架
-  examples/     完整对话示例
-docs/agent/     设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/          12 条测试，含一条端到端流程（假模型跑完四把工具）
+  references/        评分口径与数据纪律
+  templates/         项目与课程的起点骨架
+  examples/          完整对话示例
+docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
+tests/               26 条测试，含一条端到端流程（假模型跑完全链）
 ```
 
 ### 验收
