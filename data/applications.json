@@ -1,0 +1,5 @@
+{
+  "updated": "2026-12-15",
+  "note": "投递记录。status 只能是 applied / written / interview / offer / rejected 五个值。",
+  "items": []
+}

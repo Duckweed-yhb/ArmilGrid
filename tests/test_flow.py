@@ -39,7 +39,11 @@ class FlowTest(unittest.TestCase):
                     {"id": "R2", "level": 0, "evidence": "无证据"},
                 ]
             }
-            report = "# 现状\n会写脚本。\n\n# 目标\nAgent 实习。\n\n# 差距\nR2 缺 4 分，最急。"
+            report = (
+                "# 职业档案\n\n## 现状\n会写 Python 脚本，没做过服务和 agent，"
+                "没做过评测。\n\n## 目标\nAgent 应用开发实习，2027 春投。\n\n"
+                "## 差距\nR2 缺 4 分，最急；R4 缺 3 分，次之。\n"
+            )
 
             replies = [
                 _tool_call("read_docs", {"path": str(docs)}, "c1"),

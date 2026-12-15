@@ -2,7 +2,8 @@
 
 设计约束：
 - 参数越少越好，路径尽量不给模型填的余地，减少调用错误率。
-- 只做确定性的事（读、算、写）。需要理解与判断的活交给循环里的模型。
+- 只做确定性的事（读、算、写、查）。理解与判断交给循环里的模型。
+- 数据不在就明说缺什么，不拿模板充当结果。
 """
 
 import json
@@ -15,6 +16,30 @@ OUT = BASE / "out"
 MAX_FILES = 300
 MAX_CHARS = 6000
 MAX_READ_LINES = 400
+
+RADAR_AXES = ["语言与框架", "数据与存储", "工程实践", "架构与设计", "领域知识", "软技能"]
+
+# target -> (类型, 最小字符数, 落盘文件名)
+SAVE_RULES = {
+    "profile": ("json", 0, "profile.json"),
+    "report": ("md", 80, "career-profile.md"),
+    "projects": ("md", 150, "projects.md"),
+    "course": ("md", 150, "course.md"),
+    "resume": ("md", 150, "resume.md"),
+    "portfolio": ("md", 80, "portfolio.md"),
+}
+
+
+def _load(path: Path, default: dict) -> dict:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return default
+
+
+# ---------- 读 ----------
 
 
 def read_docs(path: str) -> str:
@@ -59,6 +84,9 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     return head + "\n" + "\n".join(chunk)
 
 
+# ---------- 算 ----------
+
+
 def gap(profile_path: str = "", target_path: str = "") -> str:
     """拿 out/profile.json 和 data/target.json 对齐，算每一项差多少。"""
     pp = Path(profile_path) if profile_path else OUT / "profile.json"
@@ -100,26 +128,160 @@ def gap(profile_path: str = "", target_path: str = "") -> str:
     return head + "\n" + "\n".join(body)
 
 
-def save(target: str, content: str, out_dir: str = "") -> str:
-    """落盘。profile 存 JSON，report 存 Markdown。只认这两个目标。"""
+def radar(out_dir: str = "") -> str:
+    """把 profile 里的六维分值画成条形图，落一份 radar.md。"""
     root = Path(out_dir) if out_dir else OUT
+    pp = root / "profile.json"
+    if not pp.exists():
+        return "还没有 profile.json，先 save(target=\"profile\")，并在里面带 radar 字段"
+
+    profile = _load(pp, {})
+    values = profile.get("radar") or {}
+    missing = [a for a in RADAR_AXES if a not in values]
+    if missing:
+        return (
+            "profile 里缺这几维的分值："
+            + "、".join(missing)
+            + "。重新 save(target=\"profile\")，radar 字段要六维齐全，每维 0-10。"
+        )
+
+    lines = ["# 能力雷达", ""]
+    for axis in RADAR_AXES:
+        score = int(values[axis])
+        bar = "█" * score + "·" * (10 - score)
+        lines.append(f"{axis:<6} {bar} {score}/10")
+
+    text = "\n".join(lines)
     root.mkdir(parents=True, exist_ok=True)
+    (root / "radar.md").write_text(text, encoding="utf-8")
+    return text
 
-    if target == "profile":
+
+def funnel(path: str = "") -> str:
+    """统计投递记录，算每一级的转化率。"""
+    p = Path(path) if path else DATA / "applications.json"
+    data = _load(p, {"items": []})
+    items = data.get("items", [])
+    if not items:
+        return (
+            f"{p.name} 里还没有投递记录。先往里加一条"
+            '（字段：company / role / date / status / note，status 取 applied、written、'
+            "interview、offer、rejected 之一），再来统计。"
+        )
+
+    order = ["applied", "written", "interview", "offer", "rejected"]
+    counts = {k: 0 for k in order}
+    for it in items:
+        counts[it.get("status", "applied")] = counts.get(it.get("status", "applied"), 0) + 1
+
+    total = len(items)
+    lines = [f"投递 {total} 条"]
+    for k in order:
+        lines.append(f"  {k:<10} {counts[k]}")
+    if total:
+        lines.append(f"  面试占比   {counts['interview'] / total:.0%}")
+        lines.append(f"  笔试通过   {counts['written'] / total:.0%}")
+    return "\n".join(lines)
+
+
+# ---------- 查 ----------
+
+
+def company(name: str = "", path: str = "") -> str:
+    """查公司库。name 为空就列出库里有哪些公司。"""
+    p = Path(path) if path else DATA / "companies.json"
+    data = _load(p, {"companies": []})
+    items = data.get("companies", [])
+
+    if not items:
+        return (
+            f"{p.name} 是空的。没有公司数据时不要编流程和面经，"
+            "先让用户提供公司名和招聘流程，再写进库。"
+        )
+
+    if not name:
+        names = "、".join(c.get("name", "?") for c in items)
+        return f"库里 {len(items)} 家：{names}"
+
+    hit = [c for c in items if name in c.get("name", "")]
+    if not hit:
+        return f"库里没有「{name}」，不要凭印象补。现有：{'、'.join(c['name'] for c in items)}"
+
+    lines = []
+    for c in hit:
+        lines.append(f"{c.get('name')}｜{c.get('city', '')}")
+        lines.append(f"  流程：{c.get('process', '未记录')}")
+        if c.get("roles"):
+            lines.append(f"  岗位：{'、'.join(c['roles'])}")
+        if c.get("notes"):
+            lines.append(f"  备注：{c['notes']}")
+    return "\n".join(lines)
+
+
+def quiz(
+    action: str = "draw", topic: str = "", count: int = 3, qid: str = "", path: str = ""
+) -> str:
+    """抽题或揭晓答案。不判分——判分交给读答案的模型。"""
+    p = Path(path) if path else DATA / "questions.json"
+    data = _load(p, {"questions": []})
+    items = data.get("questions", [])
+
+    if not items:
+        return (
+            f"{p.name} 里还没有题。不要自己生成题目充当题库，"
+            "先让用户提供或确认题目后写进库。"
+        )
+
+    if action == "reveal":
+        if not qid:
+            return "要用 reveal 得给 qid，例如 Q001"
+        hit = [q for q in items if q.get("id") == qid]
+        if not hit:
+            return f"没有 {qid} 这道题"
+        q = hit[0]
+        return f"{q['id']} 参考答案：\n{q.get('answer') or '（题库里还没有标准答案）'}"
+
+    pool = [q for q in items if not topic or topic in q.get("topic", "")]
+    if not pool:
+        topics = "、".join(sorted({q.get("topic", "?") for q in items}))
+        return f"没有 topic 含「{topic}」的题，现有 topic：{topics}"
+
+    picked = pool[: max(1, min(int(count), 10))]
+    lines = [f"抽 {len(picked)} 道（题库共 {len(items)} 道）"]
+    for q in picked:
+        lines.append(f"[{q['id']}] {q.get('topic', '')} L{q.get('level', '?')}  {q['question']}")
+    lines.append("答完再调 quiz(action=\"reveal\", qid=...) 对答案。")
+    return "\n".join(lines)
+
+
+# ---------- 写 ----------
+
+
+def save(target: str, content: str, out_dir: str = "") -> str:
+    """落盘。六个目标各对应一个文件，按类型做最小校验。"""
+    rule = SAVE_RULES.get(target)
+    if not rule:
+        return f'target 只能是 {" / ".join(SAVE_RULES)}'
+
+    kind, min_len, filename = rule
+    root = Path(out_dir) if out_dir else OUT
+
+    if kind == "json":
         try:
-            json.loads(content)
+            data = json.loads(content)
         except json.JSONDecodeError as exc:
-            return f"profile 必须是合法 JSON，当前不是：{exc}"
-        path = root / "profile.json"
-    elif target == "report":
-        if len(content.strip()) < 20:
-            return "report 太短了，至少写清现状、目标、差距三段"
-        path = root / "career-profile.md"
+            return f"{target} 必须是合法 JSON，当前不是：{exc}"
+        if target == "profile" and not isinstance(data.get("skills"), list):
+            return 'profile 必须含 skills 数组，形如 {"skills":[{"id":"R1","level":2,...}]}'
     else:
-        return 'target 只能是 "profile" 或 "report"'
+        if len(content.strip()) < min_len:
+            return f"{target} 太短了（{len(content.strip())} 字符），至少要 {min_len}"
+        if content.count("#") < 2:
+            return f"{target} 至少要有两级标题（## 现状、## 差距 这类），现在看不出结构"
 
-    path.write_text(content, encoding="utf-8")
-    return f"已写入 {path}（{len(content)} 字符）"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / filename).write_text(content, encoding="utf-8")
+    return f"已写入 {root / filename}（{len(content)} 字符）"
 
 
 SCHEMAS = [
@@ -164,17 +326,64 @@ SCHEMAS = [
     {
         "type": "function",
         "function": {
+            "name": "radar",
+            "description": "画六维条形图落盘 radar.md，profile 需带 radar 字段。",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "funnel",
+            "description": "统计投递记录的各级数量与转化率。无参数。",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "company",
+            "description": "查公司库里的招聘流程。不给名字就列出库里有哪些公司。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "公司名，可留空"}
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "quiz",
+            "description": "从题库抽题，或揭晓某题的参考答案。不判分。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {"type": "string", "enum": ["draw", "reveal"]},
+                    "topic": {"type": "string", "description": "按 topic 过滤，可留空"},
+                    "count": {"type": "integer", "description": "抽几道，默认 3，最多 10"},
+                    "qid": {"type": "string", "description": "reveal 时必填，如 Q001"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "save",
             "description": (
-                "落盘。target=profile 存能力自评 JSON（结构："
-                '{"skills":[{"id":"R1","level":0-5,"evidence":"依据"}]}，'
-                "id 对应 gap 输出的 R1-R6）；"
-                "target=report 存最终报告的 Markdown。"
+                "落盘。target 取值：profile（能力自评 JSON，含 skills 数组与 radar 六维）/ "
+                "report（现状·目标·差距）/ projects（候选项目）/ course（课程大纲）/ "
+                "resume（简历草稿）/ portfolio（作品集汇总）。"
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "target": {"type": "string", "enum": ["profile", "report"]},
+                    "target": {
+                        "type": "string",
+                        "enum": list(SAVE_RULES),
+                    },
                     "content": {"type": "string", "description": "要写入的完整内容"},
                 },
                 "required": ["target", "content"],
@@ -187,5 +396,9 @@ REGISTRY = {
     "read_docs": read_docs,
     "read_file": read_file,
     "gap": gap,
+    "radar": radar,
+    "funnel": funnel,
+    "company": company,
+    "quiz": quiz,
     "save": save,
 }
