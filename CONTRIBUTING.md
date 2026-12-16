@@ -22,15 +22,52 @@
    ```
 
 3. **改代码 / 文档**。一个 pull request 只做一件事。
-4. **提交**，commit message 写清楚：
-
-   ```bash
-   git commit -m "feat: add X"        # 新能力
-   git commit -m "fix: correct Y"     # 修 bug
-   git commit -m "docs: update Z"     # 只改文档
-   ```
-
+4. **提交**，信息按下面「提交信息」一节的格式写。
 5. **推送**并向 `main` 开 **Pull Request**。
+
+## 提交信息
+
+格式照 Conventional Commits：
+
+```
+<type>(<scope>): <说明>
+```
+
+`type` 只能用下面这些：
+
+| type | 什么时候用 |
+|---|---|
+| `feat` | 新能力，用户能感知到 |
+| `fix` | 修 bug |
+| `docs` | 只改文档 |
+| `refactor` | 改结构，行为没变 |
+| `perf` | 只为变快 |
+| `test` | 只改测试 |
+| `build` | 打包、依赖、构建配置 |
+| `ci` | CI 配置 |
+| `style` | 空格、换行、引号这类，不动逻辑 |
+| `chore` | 杂活，上面都不算 |
+| `revert` | 回滚某次提交 |
+
+`scope` 是改到的模块，用仓库里现成的名字：`armilgrid`、`tools`、`tests`、`data`、`docs`、`web`、`skill`。跨模块可以省。
+
+要求：
+
+- 说明写这一次改了什么。"修了点东西"不算说明。
+- 一行说不清，就空一行写正文：说清为什么改、否决了什么方案。
+- 破坏性变更在 `type` 后加 `!`，正文第一段写「破坏性变更：……」。
+- 一次提交只做一件事。格式化、重命名、改功能分三次提交。
+
+```
+feat(tools): 新增 apply，投递记录改由工具写入
+fix(server): 上传同名文件时不再覆盖已有草稿
+docs(readme): 补安装截图与三个自带库的说明
+refactor(workspace): 投递记录不再随会话复制
+```
+
+提交前自己跑一遍 `python tools/check_commits.py --n 1`，CI 跑的是同一条命令。
+
+历史上有一批提交是口语写的（`0.22.0 两种会话：对话与工作任务` 这种），不追溯：改写它们要重写历史，而两个 release tag 指在上面。规范从加进这个文件的那天起执行。
 
 ## 约定
 
@@ -57,9 +94,10 @@ python -m unittest discover -s tests
 python -m armilgrid eval
 python -m armilgrid check
 python tools/check_docs.py
+python tools/check_commits.py --n 1
 ```
 
-最后一条比对中英文档的章节结构：哪一边加了节、另一边没跟上，它会直接指出来。
+倒数第二条比对中英文档的章节结构：哪一边加了节、另一边没跟上，它会直接指出来。最后一条验提交信息的格式。
 
 ## Pull Request 检查清单
 

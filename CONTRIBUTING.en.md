@@ -20,15 +20,52 @@ First off, thanks for taking the time to contribute! 🎉
    ```
 
 3. **Make your changes.** Keep them focused on one topic per pull request.
-4. **Commit** with a clear message:
-
-   ```bash
-   git commit -m "feat: add X"        # new capability
-   git commit -m "fix: correct Y"     # bug fix
-   git commit -m "docs: update Z"     # documentation only
-   ```
-
+4. **Commit** following the format in "Commit messages" below.
 5. **Push** and open a **Pull Request** against `main`.
+
+## Commit messages
+
+Follow Conventional Commits:
+
+```
+<type>(<scope>): <subject>
+```
+
+`type` is one of:
+
+| type | When to use it |
+|---|---|
+| `feat` | A new capability the user can notice |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `refactor` | Restructuring without changing behaviour |
+| `perf` | Speed only |
+| `test` | Tests only |
+| `build` | Packaging, dependencies, build config |
+| `ci` | CI configuration |
+| `style` | Spaces, line breaks, quotes — nothing logical |
+| `chore` | Everything else |
+| `revert` | Rolling a commit back |
+
+`scope` is the module you touched, using the names already in the repository: `armilgrid`, `tools`, `tests`, `data`, `docs`, `web`, `skill`. Omit it when the change spans several.
+
+Rules:
+
+- The subject says what this commit changes. "fixed some stuff" is not a subject.
+- If one line is not enough, leave a blank line and write a body: why, and what you ruled out.
+- Breaking changes get a `!` after the type, and the body opens with "BREAKING CHANGE: …".
+- One commit, one thing. Formatting, renaming and behaviour go in separate commits.
+
+```
+feat(tools): add apply so applications are written by a tool
+fix(server): stop overwriting an existing draft when a file is re-uploaded
+docs(readme): add install screenshots and the three bundled libraries
+refactor(workspace): stop copying the application log into each session
+```
+
+Run `python tools/check_commits.py --n 1` before pushing; CI runs the same command.
+
+A batch of older commits was written conversationally (`0.22.0 两种会话：对话与工作任务` and the like) and is not being rewritten: that would mean rewriting history, and two release tags point into it. The rule applies from the day it landed in this file.
 
 ## Conventions
 
@@ -55,9 +92,10 @@ python -m unittest discover -s tests
 python -m armilgrid eval
 python -m armilgrid check
 python tools/check_docs.py
+python tools/check_commits.py --n 1
 ```
 
-The last one compares the section structure of every Chinese/English pair: if one side gained a section and the other did not, it says exactly where.
+The second to last compares the section structure of every Chinese/English pair: if one side gained a section and the other did not, it says exactly where. The last one checks the commit message format.
 
 ## Pull request checklist
 
