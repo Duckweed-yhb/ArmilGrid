@@ -200,7 +200,9 @@ class BoundsTest(unittest.TestCase):
             token = tools.use(ws)
             try:
                 body = "# 差距报告\n\n## 现状\n\n" + "说明" * 60 + "\n\n## 下一步\n\n先补评测。"
-                tools.save("report", body)
+                msg = tools.save("report", body)
+                # 回给模型的是相对路径，绝对路径会把用户名带进对话里
+                self.assertEqual(msg.split("（")[0], "已写入 out/career-profile.md")
             finally:
                 tools.reset(token)
             self.assertTrue((ws.out / "career-profile.md").exists())
@@ -269,6 +271,61 @@ class SessionKindTest(unittest.TestCase):
                 self.assertIn("还没有岗位标尺", task_sys)
             finally:
                 tools.BASE, tools.DATA, tools.OUT = old
+
+
+class LibraryTest(unittest.TestCase):
+    """题库和公司库是产品自带的数据，坏了整把工具就没用。这里守住形状。"""
+
+    def setUp(self):
+        self.data = Path(__file__).resolve().parent.parent / "data"
+
+    def test_question_bank_is_usable(self):
+        qs = json.loads((self.data / "questions.json").read_text(encoding="utf-8"))["questions"]
+        self.assertGreaterEqual(len(qs), 30)
+        ids = [q["id"] for q in qs]
+        self.assertEqual(len(ids), len(set(ids)), "id 重复")
+        for q in qs:
+            self.assertRegex(q["id"], r"^Q\d{3}$")
+            self.assertIn(q["type"], ("coding", "concept"))
+            self.assertIn(q["level"], (1, 2, 3, 4, 5))
+            self.assertTrue(q["topic"] and q["question"])
+            # 带答案是对手的底线：题库里空着答案，模型就会现编
+            self.assertTrue(q.get("answer"), f"{q['id']} 没有参考答案")
+
+    def test_company_bank_is_usable(self):
+        cs = json.loads((self.data / "companies.json").read_text(encoding="utf-8"))["companies"]
+        self.assertGreaterEqual(len(cs), 10)
+        for c in cs:
+            self.assertTrue(c["name"])
+            self.assertTrue(c["city"])
+            self.assertTrue(c.get("notes"), f"{c['name']} 没有备注")
+            # 流程字段刻意留空（每家的流程随年份和部门变），但类型别写错
+            self.assertIsInstance(c.get("process", ""), str)
+
+    def test_applications_start_empty(self):
+        """预填投递记录会让转化率失真，必须空着开箱。"""
+        d = json.loads((self.data / "applications.json").read_text(encoding="utf-8"))
+        self.assertEqual(d["items"], [])
+        self.assertIn("status", d["note"])
+
+    def test_quiz_and_company_run_on_real_library(self):
+        old = tools.BASE
+        tools.set_root(str(Path(__file__).resolve().parent.parent))
+        try:
+            drawn = tools.quiz(topic="Agent", count=3)
+            self.assertIn("题库共", drawn)
+            self.assertIn("[Q013]", drawn)
+            self.assertIn("参考答案", tools.quiz(action="reveal", qid="Q013"))
+
+            names = tools.company()
+            self.assertIn("字节跳动", names)
+            one = tools.company("月之暗面")
+            self.assertIn("未记录", one)
+
+            # 空投递记录要给出字段说明，不是报错
+            self.assertIn("还没有投递记录", tools.funnel())
+        finally:
+            tools.BASE = old
 
 
 class PdfTest(unittest.TestCase):

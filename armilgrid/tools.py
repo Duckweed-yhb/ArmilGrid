@@ -520,7 +520,8 @@ def company(name: str = "", path: str = "") -> str:
     lines = []
     for c in hit:
         lines.append(f"{c.get('name')}｜{c.get('city', '')}")
-        lines.append(f"  流程：{c.get('process', '未记录')}")
+        # process 留空是刻意的：每家的流程随年份和部门变，不编一个像样的出来
+        lines.append(f"  流程：{c.get('process') or '未记录（投递前以官网校招页为准）'}")
         if c.get("roles"):
             lines.append(f"  岗位：{'、'.join(c['roles'])}")
         if c.get("notes"):
@@ -666,7 +667,8 @@ def save(target: str, content: str, out_dir: str = "") -> str:
 
     root.mkdir(parents=True, exist_ok=True)
     (root / filename).write_text(content, encoding="utf-8")
-    return f"已写入 {root / filename}（{len(content)} 字符）"
+    # 回相对路径：绝对路径会连用户名一起露在对话里，对用户也没有用
+    return f"已写入 out/{filename}（{len(content)} 字符）"
 
 
 def _check_target(role: str, rows: list) -> str:
