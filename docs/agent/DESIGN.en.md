@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.29.1, implemented)
+> Version: 1.0 (matches 0.29.2, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
@@ -292,7 +292,7 @@ The UI is not "run one turn and show it"; it is built as something you keep usin
 2. **Configure in the UI.** Key, model and gateway header are written to `.env`; `save_env()` keeps comments and other keys and updates `os.environ`, so no restart is needed. An empty value means "leave this alone", otherwise one save wipes the existing key. The key is returned as its first six and last four characters, never whole.
 3. **Stop.** `should_stop` is checked at the top of each step and `trace.save` still runs before returning, so finished steps are kept. A request already in flight cannot be interrupted — that is stated, not glossed over.
 
-Two small things follow: the history list shows a session title (its first user message), and clicking one switches to that session.
+Two small things follow: the history list shows a session title (the first user message compressed by `short_name`), and clicking one switches to that session.
 
 **Replay renders by message, never by step.** Steps flatten all turns into one timeline, so replaying a multi-turn session shows "one question, two answers". Replay now rebuilds user / assistant / tool messages per turn, with each tool call carrying the arguments it was given. When the assistant talks and calls a tool in the same message, that text renders as a small "thinking out loud" line — otherwise "let me save this first" appears before the tool call and the final answer shows up above it.
 

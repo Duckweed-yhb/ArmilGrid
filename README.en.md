@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.29.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.2-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.29.1-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.29.2-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -241,7 +241,7 @@ On first launch there is no session: the reading area states how to start and of
 
 <img src="docs/screenshots/04-new.png" alt="The New menu: conversation and task" width="900">
 
-A task requires a name; the one-line goal is optional. The name identifies it in the session list, the goal is how completion is judged, and both stay editable.
+A task requires a name, capped at 20 characters; the one-line goal is optional. The name identifies it in the session list, the goal is how completion is judged, and both stay editable. A name occupies one line in the list and the sidebar heading, so shorter is better; an unnamed session is named from the first question by taking its first clause up to 12 characters, falling back to a hard cut with an ellipsis.
 
 The third field is the job posting, pasted whole. The app writes it to `inbox/JD.md` first, then builds the scale against the original text; a line under the goal shows company, city and job type, so the source of the scale is visible. Given only a job title with no text, it asks for the posting instead of inventing requirements.
 

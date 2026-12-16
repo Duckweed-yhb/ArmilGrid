@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.29.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.2-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ tests/               99 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.29.1-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.29.2-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -241,7 +241,7 @@ copy .env.example .env
 
 <img src="docs/screenshots/04-new.png" alt="新建下拉：对话与工作任务" width="900">
 
-任务的名字必填，一句话目标可选。名字用于会话列表标识，目标用于判断任务是否完成，两者之后都可修改。
+任务的名字必填，上限 20 字，一句话目标可选。名字用于会话列表标识，目标用于判断任务是否完成，两者之后都可修改。名字只在列表和侧栏标题里露一行，越短越好；没起名就用第一句提问自动命名，按标点取第一小句、上限 12 字，取不到小句才硬截并加省略号。
 
 第三栏是岗位 JD，可整段粘贴。粘贴后应用先写入 `inbox/JD.md`，再逐条对照原文确定标尺；右栏目标下方会显示「公司 · 城市 · 类型」，标明这份标尺的来源。只填岗位名、没有原文时，应用会索要原文，不代为编造要求。
 
