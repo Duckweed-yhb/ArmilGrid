@@ -94,9 +94,9 @@ class BoundsTest(unittest.TestCase):
             token = tools.use(ws)
             try:
                 text = tools.ls()
-                self.assertIn("你给的", text)
+                self.assertIn("上传", text)
                 self.assertIn("简历.md", text)
-                self.assertIn("你写的", text)
+                self.assertIn("草稿", text)
                 self.assertIn("notes/plan.md", text)
                 self.assertIn("产物", text)
                 self.assertIn("profile.json", text)

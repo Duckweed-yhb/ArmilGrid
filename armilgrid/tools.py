@@ -346,7 +346,7 @@ def ls(path: str = "") -> str:
     if ws is None:
         return read_docs(path)
 
-    places = (("你给的", ws.inbox), ("你写的", ws.work), ("产物", ws.out))
+    places = (("上传", ws.inbox), ("草稿", ws.work), ("产物", ws.out))
 
     if path.strip():
         for label, base in places:

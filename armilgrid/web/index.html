@@ -1090,9 +1090,8 @@
     color: var(--ink);
   }
   .empty p { margin: 0; }
-  .empty .steps { margin: 10px 0 0; padding-left: 1.15em; }
-  .empty .steps li { margin: 7px 0; }
-  .empty .steps b { color: var(--ink); font-weight: 600; }
+  .empty p + p { margin-top: 10px; }
+  .empty .note { font-size: calc(var(--font-size) - 1.5px); }
   .empty-acts { display: flex; gap: 8px; margin-top: 18px; }
   #materials .empty, #tabs .empty {
     padding: 8px 0;
@@ -1319,23 +1318,23 @@
 <header>
   <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   <h1>ArmilGrid</h1>
-  <span class="sub">把岗位拆成标尺，体检简历，模拟面试</span>
+  <span class="sub">按岗位 JD 评估简历，输出差距与补差计划</span>
   <span class="right">
     <span class="picker">
       <button class="ghost" id="new-btn" aria-haspopup="true" aria-expanded="false" aria-controls="newmenu">＋ 新建</button>
       <div class="menu" id="newmenu" hidden>
         <button type="button" data-kind="chat">
           <b>对话</b>
-          <span>问什么答什么，不落产物</span>
+          <span>问答，不生成文件</span>
         </button>
         <button type="button" data-kind="task">
           <b>工作任务</b>
-          <span>有名字和目标，产物列表就是这个任务的进度</span>
+          <span>有目标和 JD，产出落在侧栏</span>
         </button>
       </div>
     </span>
     <button class="ghost" id="hist-btn">会话</button>
-    <button class="ghost" id="panel-btn" aria-pressed="true" title="收起右栏（Ctrl+\）">侧栏</button>
+    <button class="ghost" id="panel-btn" aria-pressed="true" title="收起侧栏（Ctrl+\）">侧栏</button>
     <span class="picker">
       <button class="ghost" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themes">主题</button>
       <div class="themes" id="themes" hidden></div>
@@ -1348,21 +1347,18 @@
 <main>
   <section class="chat">
     <div id="stream"><div class="empty">
-      <p class="lead">先把自己的底子说清，再对着一个岗位算</p>
-      <ol class="steps">
-        <li><b>说清底子</b>：简历、项目笔记直接拖进来，或者先说一句读到哪、做过什么。</li>
-        <li><b>定一个岗位</b>：把一份 JD 整段粘进去。右栏的标尺照它的原文列，不是按"热门岗位"编。</li>
-        <li><b>算差在哪</b>：逐项打分，告诉你先补哪条、哪几条是硬门槛过不去。</li>
-      </ol>
+      <p class="lead">从一份简历开始</p>
+      <p>简历拖进来，岗位 JD 粘在新建任务里。它照原文逐条打分，给出差距和补差顺序，结果写进侧栏。</p>
+      <p class="note">没有 JD 也能直接问，比如「Python 先补哪块」。</p>
       <div class="empty-acts">
-        <button class="primary" id="empty-task">新建一个任务</button>
-        <button class="ghost" id="empty-chat">先聊两句</button>
+        <button class="primary" id="empty-task">新建任务</button>
+        <button class="ghost" id="empty-chat">直接提问</button>
       </div>
     </div></div>
     <form id="ask">
       <button type="button" class="clip" id="attach" title="把文件放进工作区" aria-label="上传文件"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.4l-7.7 7.7a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.6-2.5l7.4-7.4"/></svg></button>
       <input type="file" id="pick-chat" multiple hidden>
-      <textarea id="q" placeholder="说说你现在的情况，或者要它做什么（Enter 发送，Shift+Enter 换行）"></textarea>
+      <textarea id="q" placeholder="输入问题，或说明要它做什么（Enter 发送，Shift+Enter 换行）"></textarea>
       <button type="submit" id="go">发送</button>
       <button type="button" id="stop" hidden>停止</button>
     </form>
@@ -1370,8 +1366,8 @@
 
   <aside>
     <div class="ws-head">
-      <span class="ws-name" id="ws-title">还没建</span>
-      <span class="ws-meta" id="ws-meta">还没建</span>
+      <span class="ws-name" id="ws-title">还没有会话</span>
+      <span class="ws-meta" id="ws-meta">新建后开始</span>
     </div>
     <div class="goal" id="goal">
       <button class="goal-head" id="goal-toggle" aria-expanded="true" aria-controls="goal-body">
@@ -1384,13 +1380,13 @@
       <div class="goal-body" id="goal-body"></div>
     </div>
     <div class="files-head">
-      文件 · 你给的
+      上传的文件
       <label class="upload">＋ 加文件<input type="file" id="pick" multiple hidden></label>
     </div>
     <div id="materials"></div>
-    <div class="files-head">产物 · 它写的</div>
+    <div class="files-head">生成的产物</div>
     <div id="tabs"></div>
-    <div class="files-head" id="drafts-head" hidden>草稿 · 它中间写的</div>
+    <div class="files-head" id="drafts-head" hidden>中间草稿</div>
     <div id="drafts"></div>
     <pre id="view"></pre>
   </aside>
@@ -1398,7 +1394,7 @@
 
 <div id="drawer" class="drawer hidden">
   <div class="drawer-head">
-    会话 · 对话与任务都在这里
+    会话记录
     <button class="ghost" id="hist-close">×</button>
   </div>
   <div id="hist-list"></div>
@@ -1412,20 +1408,20 @@
     </div>
     <div class="sheet-body">
       <label class="field">
-        <span>这件事叫什么</span>
-        <input id="nt-title" placeholder="2027 春 Agent 实习" maxlength="60" spellcheck="false">
+        <span>任务名称</span>
+        <input id="nt-title" placeholder="Agent 开发实习求职" maxlength="60" spellcheck="false">
       </label>
       <label class="field">
-        <span>要达成什么（一句话，可以先留空）</span>
-        <input id="nt-goal" placeholder="三月底前拿到一份 Agent 应用开发实习的 offer" maxlength="200">
+        <span>目标（一句话，可留空）</span>
+        <input id="nt-goal" placeholder="拿到一份 Agent 应用开发实习的 offer" maxlength="200">
       </label>
       <label class="field">
-        <span>岗位 JD（可选。整段粘进来，标尺就照原文来）</span>
-        <textarea id="nt-jd" rows="10" spellcheck="false" placeholder="Agent开发实习生 - 抖音研发中台&#10;深圳 / 日常实习&#10;&#10;职位描述&#10;1、……&#10;&#10;职位要求&#10;1、本科及以上学历在读，计算机相关专业优先……"></textarea>
+        <span>岗位 JD（可选，整段粘贴）</span>
+        <textarea id="nt-jd" rows="10" spellcheck="false" placeholder="岗位名称 - 公司 / 团队&#10;城市 / 实习类型&#10;&#10;职位描述&#10;1、……&#10;&#10;职位要求&#10;1、本科及以上学历在读，计算机相关专业优先……"></textarea>
       </label>
-      <div class="hint">它会先问清缺什么材料，再按这个目标一步步往下做。目标写得不满意，之后说一声就能改。JD 存在这一次会话里，下次换个岗位就另开一个任务。</div>
+      <div class="hint">缺材料它会先问。JD 只存在这次会话里，换岗位就另开一个任务。</div>
       <div class="row">
-        <button class="primary" id="nt-create">开始</button>
+        <button class="primary" id="nt-create">创建</button>
         <button class="ghost" id="nt-cancel">取消</button>
       </div>
     </div>
@@ -1461,12 +1457,12 @@
         <label class="field"><span>最大步数</span><input id="f-steps" inputmode="numeric" min="1" max="60"></label>
         <label class="field"><span>上下文预算（token）</span><input id="f-tokens" inputmode="numeric" min="4000" max="2000000"></label>
       </div>
-      <div class="hint">预算按模型的上下文窗口填：64k 窗口填 64000，128k 填 128000。填小了会提前折叠早期步骤，看起来像"它忘了前面说过什么"；填得比窗口大，上游会自己截断，不报错但也白填。</div>
+      <div class="hint">预算按模型的上下文窗口填：64k 窗口填 64000，128k 填 128000。填小了会提前折叠早期步骤，模型看不到前面说过的内容；填得比窗口大，上游仍会自行截断。</div>
       <div class="hint" id="set-hint">保存后立刻生效，不用重启。</div>
       <div class="hint" id="env-hint"></div>
       <div class="row">
         <button class="primary" id="set-save">保存</button>
-        <button class="ghost" id="set-cancel">关掉</button>
+        <button class="ghost" id="set-cancel">取消</button>
       </div>
     </div>
   </div>
@@ -1920,7 +1916,7 @@ async function loadGoal() {
     body.innerHTML = '<p class="goal-note">' + note + '</p>';
   };
   if (!session) {
-    blank('还没定岗位', '在下面说一句你想投什么岗位，它会把要求列成标尺。');
+    blank('还没定岗位', '新建任务时粘一份 JD，或者直接说想投什么岗位。');
     return;
   }
   const r = await fetch('/api/goal?session=' + encodeURIComponent(session));
@@ -1930,8 +1926,8 @@ async function loadGoal() {
     return;
   }
   if (d.empty) {
-    blank('还没定岗位', '跟它说一句你想投什么（公司、方向、级别都行），'
-      + '它会把这岗位要什么列成 2-6 条要求，之后的打分都按它算。');
+    blank('还没定岗位', '说一句想投的岗位（公司、方向、级别都行），'
+      + '它列成 2-6 条要求，之后的打分按它算。');
     return;
   }
   roleEl.textContent = d.role || '没写岗位';
@@ -1966,8 +1962,8 @@ async function loadGoal() {
   }
   html += '<p class="goal-note">'
     + (d.assessed
-      ? '彩色块是评估出来的水平，灰块是还差的。条子按 5 格算，右边留白是岗位没要求那么高。依据只有这个工作区里的文件。'
-      : '还没评估。跑一轮，它读完文件才给分；现在只能看到岗位要求。')
+      ? '彩色是评出的水平，灰色是差距，满格 5 分；右侧留白表示岗位没要求到那么高。评分只依据本次会话的文件。'
+      : '还没评估。跑一轮后才有分数，现在只显示岗位要求。')
     + '</p>';
   body.innerHTML = html;
 }
@@ -1981,7 +1977,7 @@ let wsDrafts = 0;
 function paintWsMeta() {
   const meta = document.getElementById('ws-meta');
   if (!session) {
-    meta.textContent = '还没建';
+    meta.textContent = '新建后开始';
     return;
   }
   let text = wsFiles + ' 文件 · ' + wsOuts + ' 产物';
@@ -2001,7 +1997,7 @@ function sysNote(html) {
 async function loadMaterials() {
   if (!session) {
     materials.innerHTML = '';
-    materials.appendChild(el('div', 'empty', '还没有文件。传简历或笔记，或者直接问。'));
+    materials.appendChild(el('div', 'empty', '还没有文件。拖入简历或笔记。'));
     wsFiles = 0;
     paintWsMeta();
     return;
@@ -2020,16 +2016,16 @@ async function loadMaterials() {
     lone.innerHTML = '';
     if (d.kind === 'chat') {
       lone.appendChild(el('p', 'lead', '对话'));
-      lone.appendChild(el('p', '', '想问什么直接问。要它交文件的时候，说清楚要哪种成品。'));
+      lone.appendChild(el('p', '', '直接问。要它交文件，就说清楚要哪一种。'));
     } else {
       lone.appendChild(el('p', 'lead', d.title || '任务'));
-      lone.appendChild(el('p', '', d.goal || '先告诉它这件事要办成什么，或者直接把简历、笔记放进来。'));
+      lone.appendChild(el('p', '', d.goal || '说一句要办成什么，或先把简历、笔记拖进来。'));
     }
   }
   paintWsMeta();
   loadDrafts(d.work);
   if (!d.inbox || !d.inbox.length) {
-    materials.appendChild(el('div', 'empty', d.kind === 'chat' ? '没有文件。有简历、笔记就放进来，没有也能聊。' : '空的。把简历、笔记、目标岗位放进来，它只看得到这些。'));
+    materials.appendChild(el('div', 'empty', d.kind === 'chat' ? '还没有文件。有简历或笔记就拖进来，没有也能问。' : '还没有文件。简历、笔记、岗位 JD 放这里，它只看得到这些。'));
     return;
   }
   d.inbox.forEach((f) => {
@@ -2084,7 +2080,7 @@ async function removeFile(name) {
 async function loadFiles() {
   if (!session) {
     tabs.innerHTML = '';
-    tabs.appendChild(el('div', 'empty', '还没有产物'));
+    tabs.appendChild(el('div', 'empty', '还没有产物。跑一轮任务后会出现在这里。'));
     view.textContent = '';
     wsOuts = 0;
     paintWsMeta();
@@ -2097,7 +2093,7 @@ async function loadFiles() {
   wsOuts = list.length;
   paintWsMeta();
   if (!list.length) {
-    tabs.appendChild(el('div', 'empty', '还没有产物'));
+    tabs.appendChild(el('div', 'empty', '还没有产物。跑一轮任务后会出现在这里。'));
     view.textContent = '';
     return;
   }
@@ -2156,7 +2152,7 @@ async function loadRuns() {
   const d = await r.json();
   histList.innerHTML = '';
   if (!d.runs.length) {
-    histList.appendChild(el('div', 'empty', '还没有跑过'));
+    histList.appendChild(el('div', 'empty', '还没有会话记录'));
     return;
   }
   d.runs.forEach((run) => {
@@ -2443,7 +2439,7 @@ function applyPanel(state, remember) {
   swapTokens(() => { document.documentElement.dataset.panel = on ? 'on' : 'off'; });
   panelBtn.setAttribute('aria-pressed', String(on));
   panelBtn.textContent = on ? '收起侧栏' : '显示侧栏';
-  panelBtn.title = (on ? '收起右栏' : '展开右栏') + '（Ctrl+\\）';
+  panelBtn.title = (on ? '收起侧栏' : '显示侧栏') + '（Ctrl+\\）';
   if (remember) {
     try { localStorage.setItem('armil_panel', on ? 'on' : 'off'); } catch (e) {}
   }
@@ -2507,10 +2503,10 @@ function startSession(kind, title, goal, jd) {
       const box = el('div', 'empty');
       if (kind === 'task') {
         box.appendChild(el('p', 'lead', d.title || '新任务'));
-        box.appendChild(el('p', '', d.goal || '先告诉它这件事要办成什么，或者直接把简历、笔记放进来。'));
+        box.appendChild(el('p', '', d.goal || '说一句要办成什么，或先把简历、笔记拖进来。'));
       } else {
         box.appendChild(el('p', 'lead', '新对话'));
-        box.appendChild(el('p', '', '想问什么直接问。要它交文件的时候，说清楚要哪种成品。'));
+        box.appendChild(el('p', '', '直接问。要它交文件，就说清楚要哪一种。'));
       }
       stream.appendChild(box);
       loadMaterials();
