@@ -320,6 +320,8 @@ Two small things follow: the history list shows a session title (its first user 
 
 **Replay renders by message, never by step.** Steps flatten all turns into one timeline, so replaying a multi-turn session shows "one question, two answers". Replay now rebuilds user / assistant / tool messages per turn, with each tool call carrying the arguments it was given. When the assistant talks and calls a tool in the same message, that text renders as a small "thinking out loud" line — otherwise "let me save this first" appears before the tool call and the final answer shows up above it.
 
+**Answers have to be typeset.** The model writes markdown; plain `textContent` spills `**`, `#` and `|` at the reader, and a `save` call's arguments take a second `JSON.stringify` so `\n` prints as two characters and a 3000-character report becomes a wall. The page carries its own renderer of about a hundred lines (headings, lists, tables, code, quotes, inline code, bold), escaping `& < > "` before it builds anything and pulling in no CDN — the page has to open offline, and an external dependency would mean requiring a network.
+
 #### 2.8.4 Open questions
 
 - [x] Agent runtime (in-house lightweight; LangGraph rejected)

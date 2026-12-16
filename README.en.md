@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.14.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -39,6 +39,8 @@ The command line still works:
 ```
 
 Append `?session=xxx` to the URL to return to that session. The session id lives in the browser, so a refresh keeps it; "new session" starts clean.
+
+The model writes markdown, and the UI lays it out — headings, lists, tables and code blocks look the way they should instead of leaving you to read `#` and `|`. Long text inside tool arguments gets its own card, folded when it runs past a screenful. The renderer is written into the page with no external library, because this page has to open offline.
 
 ### Carrying on the conversation
 

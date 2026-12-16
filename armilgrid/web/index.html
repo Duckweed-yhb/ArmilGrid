@@ -53,7 +53,7 @@
   main {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 400px;
     min-height: 0;
   }
   .chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
@@ -94,12 +94,102 @@
     border-radius: 3px;
   }
   .final {
-    white-space: pre-wrap;
-    padding: 10px 14px;
+    padding: 12px 16px;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 3px;
     margin: 8px 0 8px 4px;
+  }
+
+  /* 模型说的是 markdown，界面得把它排出来，不能把 # 和 | 直接摊给人看 */
+  .md {
+    white-space: normal;
+    font: 14px/1.8 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #2f2b28;
+    word-break: break-word;
+  }
+  .md > :first-child { margin-top: 0; }
+  .md > :last-child { margin-bottom: 0; }
+  .md h2, .md h3, .md h4, .md h5, .md h6 {
+    font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 20px 0 8px;
+  }
+  .md h2 { font-size: 19px; }
+  .md h3 { font-size: 16px; }
+  .md h4 { font-size: 14.5px; }
+  .md h5, .md h6 { font-size: 13.5px; color: #6b6259; }
+  .md p { margin: 9px 0; }
+  .md ul, .md ol { margin: 9px 0; padding-left: 22px; }
+  .md li { margin: 3px 0; }
+  .md li > ul, .md li > ol { margin: 3px 0; }
+  .md code {
+    font: 12.5px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    background: #f1ece3;
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+  .md pre {
+    background: #f7f3eb;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; }
+  .md table {
+    border-collapse: collapse;
+    margin: 11px 0;
+    font-size: 13px;
+    width: max-content;
+    min-width: 100%;
+  }
+  .md th, .md td {
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .md th { background: #f7f3eb; font-weight: 600; white-space: nowrap; }
+  .md blockquote {
+    margin: 11px 0;
+    padding: 3px 12px;
+    border-left: 2px solid #d8cfc0;
+    color: #6b6259;
+  }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+  .md a { color: var(--accent); }
+  .md strong { font-weight: 600; }
+
+  .saved { margin: 8px 0 2px; }
+  .saved .key {
+    font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--mute);
+    margin-bottom: 4px;
+  }
+  .saved .md {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 10px 13px;
+    background: var(--card);
+  }
+  .fold { position: relative; max-height: 240px; overflow: hidden; }
+  .fold.open { max-height: none; }
+  .fold.open + .fold-bar { display: none; }
+  .fold:not(.open)::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 52px;
+    background: linear-gradient(rgba(255, 254, 250, 0), var(--card) 82%);
+  }
+  .fold-bar {
+    font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 3px 0 0;
   }
   .err {
     white-space: pre-wrap;
@@ -196,6 +286,15 @@
     white-space: pre-wrap;
     color: #3f3a36;
   }
+  #view.md table { font-size: 12px; }
+  #view.md th, #view.md td { padding: 5px 7px; }
+  #view.md .md p, #view.md p { margin: 7px 0; }
+  #view.md {
+    white-space: normal;
+    font: 13.5px/1.8 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    padding: 16px 18px 28px;
+    overflow: auto;
+  }
   .empty { color: var(--mute); font-size: 13px; padding: 4px 0; }
 
   .drawer {
@@ -243,7 +342,15 @@
     letter-spacing: .08em;
   }
   #stop:disabled { opacity: .5; cursor: default; }
-  .ctx { font: 12px ui-monospace, monospace; color: var(--mute); padding: 0 0 0 4px; }
+  .ctx { padding: 0 0 0 4px; }
+  .ctx .md {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--mute);
+    max-height: 5.6em;
+    overflow: hidden;
+  }
+  .ctx .md h2, .ctx .md h3, .ctx .md h4 { font-size: 13px; margin: 4px 0; }
 
   .modal {
     position: fixed;
@@ -482,6 +589,172 @@ function el(tag, cls, text) {
   return n;
 }
 
+// ---------- markdown ----------
+// 模型写的是 markdown，直接 textContent 会把 # 和 | 摊一脸。
+// 不给页面引 CDN（这玩意儿要能离线跑），所以自己排一层，够用就行：
+// 标题、列表、表格、代码块、引用、粗体、行内码、链接、分割线。
+const MD_ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => MD_ESCAPE[c]);
+}
+
+function inlineMd(s) {
+  return s
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+
+function md(src) {
+  const lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let open = null;
+  let i = 0;
+
+  const closeList = () => {
+    if (open) { out.push(`</${open}>`); open = null; }
+  };
+  const rowsOf = (line) => line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (/^\s*```/.test(line)) {
+      closeList();
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i++; }
+      i++;
+      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+
+    if (!trimmed) { closeList(); i++; continue; }
+
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+      closeList();
+      out.push('<hr>');
+      i++;
+      continue;
+    }
+
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      closeList();
+      // h1 在对话里太重，整体降一级
+      const lv = Math.min(h[1].length + 1, 6);
+      out.push(`<h${lv}>${inlineMd(esc(h[2]))}</h${lv}>`);
+      i++;
+      continue;
+    }
+
+    if (trimmed.includes('|') && i + 1 < lines.length
+      && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
+      closeList();
+      const head = rowsOf(trimmed);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+        rows.push(rowsOf(lines[i]));
+        i++;
+      }
+      out.push('<table><thead><tr>'
+        + head.map((c) => `<th>${inlineMd(esc(c))}</th>`).join('')
+        + '</tr></thead><tbody>'
+        + rows.map((r) => '<tr>' + r.map((c) => `<td>${inlineMd(esc(c))}</td>`).join('') + '</tr>').join('')
+        + '</tbody></table>');
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      closeList();
+      const buf = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        buf.push(lines[i].replace(/^\s*>\s?/, ''));
+        i++;
+      }
+      out.push(`<blockquote>${inlineMd(esc(buf.join(' ')))}</blockquote>`);
+      continue;
+    }
+
+    const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (ul || ol) {
+      const tag = ul ? 'ul' : 'ol';
+      if (open !== tag) { closeList(); out.push(`<${tag}>`); open = tag; }
+      out.push(`<li>${inlineMd(esc((ul || ol)[1]))}</li>`);
+      i++;
+      continue;
+    }
+
+    closeList();
+    out.push(`<p>${inlineMd(esc(trimmed))}</p>`);
+    i++;
+  }
+
+  closeList();
+  return out.join('\n');
+}
+
+function mdBox(text) {
+  const n = el('div', 'md');
+  n.innerHTML = md(text);
+  return n;
+}
+
+// 工具参数里那些整篇的 markdown（save 的 content、report 的正文）——
+// 原来的 JSON.stringify 会把 \n 当两个字印出来，看着像乱码。
+function fillStep(box, name, args) {
+  box.appendChild(el('div', 'head', name));
+  let obj = args;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch (e) { obj = null; }
+  }
+  if (!obj || typeof obj !== 'object') {
+    if (args) box.appendChild(el('div', 'args', String(args)));
+    return;
+  }
+
+  const short = {};
+  const long = [];
+  Object.keys(obj).forEach((k) => {
+    const v = obj[k];
+    if (typeof v === 'string' && (v.length > 80 || v.includes('\n'))) long.push([k, v]);
+    else short[k] = v;
+  });
+  if (Object.keys(short).length) box.appendChild(el('div', 'args', JSON.stringify(short)));
+
+  long.forEach(([k, v]) => {
+    const wrap = el('div', 'saved');
+    wrap.appendChild(el('div', 'key', k));
+    const fold = el('div', 'fold');
+    fold.appendChild(mdBox(v));
+    wrap.appendChild(fold);
+    const bar = el('div', 'fold-bar', '展开全部');
+    bar.onclick = () => {
+      fold.classList.add('open');
+      bar.textContent = '';
+    };
+    wrap.appendChild(bar);
+    box.appendChild(wrap);
+  });
+}
+
+// 内容没超高的就不摆"展开全部"
+function sweepFolds(root) {
+  (root || document).querySelectorAll('.fold:not(.open)').forEach((n) => {
+    if (n.scrollHeight <= n.clientHeight + 4) {
+      n.classList.add('open');
+      const bar = n.nextElementSibling;
+      if (bar && bar.classList.contains('fold-bar')) bar.remove();
+    }
+  });
+}
+
+
 function stamp(name) {
   const m = name.match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
   if (!m) return name;
@@ -509,18 +782,20 @@ function renderEvents(events) {
     const e = events[renderedUpTo];
     if (e.type === 'tool') {
       const box = el('div', 'step');
-      box.appendChild(el('div', 'head', `[${e.step}] ${e.name}`));
-      box.appendChild(el('div', 'args', JSON.stringify(e.args)));
+      fillStep(box, `[${e.step}] ${e.name}`, e.args);
       box.appendChild(el('div', 'out', e.result || ''));
       currentTurn.appendChild(box);
     } else if (e.type === 'budget') {
       currentTurn.appendChild(el('div', 'budget', budgetLine(e.step, e)));
     } else if (e.type === 'final') {
-      currentTurn.appendChild(el('div', 'final', e.text || ''));
+      const box = el('div', 'final');
+      box.appendChild(mdBox(e.text || ''));
+      currentTurn.appendChild(box);
     } else if (e.type === 'error') {
       currentTurn.appendChild(el('div', 'err', e.text || '出错了'));
     }
   }
+  sweepFolds();
   stream.scrollTop = stream.scrollHeight;
 }
 
@@ -673,7 +948,19 @@ async function showFile(name) {
   const r = await fetch('/api/file?session=' + encodeURIComponent(session)
     + '&name=' + encodeURIComponent(name));
   const data = await r.json();
-  view.textContent = data.error || data.content;
+  if (data.error) {
+    view.className = '';
+    view.textContent = data.error;
+    return;
+  }
+  // 产物多半是 markdown：排出来看，别让人对着 # 和 | 读
+  if (/\.(md|markdown)$/i.test(name)) {
+    view.className = 'md';
+    view.innerHTML = md(data.content || '');
+  } else {
+    view.className = '';
+    view.textContent = data.content || '';
+  }
 }
 
 async function loadRuns() {
@@ -730,20 +1017,28 @@ function replayMessages(messages) {
       });
       // 一边说话一边调工具：那句话是它的打算，不是最后的回答，别用大框占位
       if (m.content) {
-        if (calls.length) turn.appendChild(el('div', 'ctx', String(m.content).slice(0, 200)));
-        else turn.appendChild(el('div', 'final', m.content));
+        if (calls.length) {
+          // 仍然是"打算"，但整段丢纯文本会把 ** 和 # 露出来，还是排一遍
+          const c = el('div', 'ctx');
+          c.appendChild(mdBox(String(m.content)));
+          turn.appendChild(c);
+        } else {
+          const box = el('div', 'final');
+          box.appendChild(mdBox(m.content));
+          turn.appendChild(box);
+        }
       }
       return;
     }
     if (m.role === 'tool') {
       const call = byId[m.tool_call_id] || {};
       const box = el('div', 'step');
-      box.appendChild(el('div', 'head', call.name || '工具'));
-      if (call.args && call.args !== '{}') box.appendChild(el('div', 'args', call.args));
+      fillStep(box, call.name || '工具', call.args || '');
       box.appendChild(el('div', 'out', String(m.content || '').slice(0, 1500)));
       turn.appendChild(box);
     }
   });
+  sweepFolds();
   // 回来是接着聊的，停在最后一轮的问题上，而不是滚到最底或最顶
   if (last) {
     stream.scrollTop += last.getBoundingClientRect().top - stream.getBoundingClientRect().top - 8;
@@ -775,7 +1070,9 @@ async function showTrace(name, quiet) {
     } else if (s.role === 'budget') {
       turn.appendChild(el('div', 'budget', budgetLine(s.step, s.extra || {})));
     } else if (s.role === 'assistant' && s.content) {
-      turn.appendChild(el('div', 'final', s.content));
+      const box = el('div', 'final');
+      box.appendChild(mdBox(s.content));
+      turn.appendChild(box);
     }
   });
   stream.appendChild(turn);
@@ -812,6 +1109,7 @@ document.getElementById('new-btn').onclick = () => {
   stream.innerHTML = '<div class="empty">新会话。先传材料，或者直接说你想投什么岗位。</div>';
   currentTurn = null;
   tabs.innerHTML = '';
+  view.className = '';
   view.textContent = '选一个文件看看';
   stateEl.textContent = '空闲';
   loadMaterials();

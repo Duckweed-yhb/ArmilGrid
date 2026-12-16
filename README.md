@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.14.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -39,6 +39,8 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 ```
 
 页面地址带上 `?session=xxx` 能回到那次会话。会话 id 存在浏览器里，刷新不丢；点「新会话」开一个干净的。
+
+模型写的是 markdown，界面把它排出来——标题、列表、表格、代码块都按该有的样子显示，不用对着 `#` 和 `|` 读。工具参数里那种整篇的正文会单独排成一张卡片，长的折起来。这套渲染是页面里自己写的，不引外部库：这个页面要能离线打开。
 
 ### 接着聊，不是每次从头问
 
