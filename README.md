@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.14.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.14.2-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.2] - 2026-12-16
+
+The interface was rebuilt against the criteria in `07-界面与UI设计` (`better-ui`, `better-typography`). This changes how it looks, not what it does.
+
+### Changed
+
+- **One token set replaces scattered values**: page, card, two text levels, two divider weights and the press scale are variables now; radii come in three steps (12 / 9 / 6) and nested surfaces follow "outer radius = inner radius + padding" instead of 3px everywhere
+- **Cards use shadows for edges, dividers stay borders**: the answer card, saved-text card and settings sheet take a three-layer transparent shadow (1px ring, lift, ambient); dividers are untouched — those are structure, not depth
+- **Interactions respond**: press `scale(.96)`, hover darkens, all 150ms `cubic-bezier(.2,0,0,1)` and property-scoped; the header buttons became pills with a soft hover fill rather than an underline (an underline appearing shifts the text)
+- **Focus is a ring now**: it used to be `outline: none` plus a border colour change, which leaves keyboard users without a visible focus. Border plus a 3px tinted ring, with a global `:focus-visible`
+- **Line length is capped**: answer cards top out at 660px. A 960px line of Chinese runs past seventy characters and the eye loses its place
+- **Right column 440px, tables repack to the container**: five columns in a narrow rail used to be cut off; they now distribute at 100% width, headers stay on one line, the first column has a minimum width
+- Empty states became a lead line plus a sentence, instead of one grey line in the corner
+- Scrollbars are thin and rounded; under `prefers-reduced-motion` motion drops to 1ms
+
 ## [0.14.1] - 2026-12-16
 
 ### Fixed
