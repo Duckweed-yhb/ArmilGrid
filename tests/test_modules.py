@@ -139,8 +139,32 @@ class SaveTargetsTest(unittest.TestCase):
     def test_profile_requires_skills_array(self):
         with tempfile.TemporaryDirectory() as td:
             self.assertIn("skills", tools.save("profile", '{"radar": {}}', out_dir=td))
-            ok = tools.save("profile", '{"skills": []}', out_dir=td)
-            self.assertIn("已写入", ok)
+            empty = tools.save("profile", '{"skills": []}', out_dir=td)
+            self.assertIn("非空", empty, "空的 skills 也算不合格")
+
+    def test_profile_ids_must_match_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = tools.save(
+                "profile",
+                '{"skills":[{"id":"S1","level":2,"evidence":"x"}]}',
+                out_dir=td,
+            )
+            self.assertIn("对不上", bad)
+            self.assertIn("R1", bad, "拒收时要把该用的 id 列全")
+
+    def test_profile_level_must_be_int(self):
+        with tempfile.TemporaryDirectory() as td:
+            six = "、".join(f"R{i}" for i in range(1, 7))
+            skills = ",".join(
+                f'{{"id":"R{i}","level":2,"evidence":"x"}}' for i in range(1, 7)
+            )
+            ok = tools.save("profile", f'{{"skills":[{skills}]}}', out_dir=td)
+            self.assertIn("已写入", ok, f"六个 id 齐了就该过（{six}）")
+
+            alias = skills.replace('"level"', '"current"')
+            bad = tools.save("profile", f'{{"skills":[{alias}]}}', out_dir=td)
+            self.assertIn("level", bad)
+            self.assertIn("别名", bad)
 
 
 if __name__ == "__main__":

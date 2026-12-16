@@ -91,21 +91,14 @@ class SaveTest(unittest.TestCase):
 
     def test_save_profile_then_gap_roundtrip(self):
         with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            target = root / "target.json"
-            target.write_text(
-                json.dumps(
-                    {"role": "测试岗", "requirements": [{"id": "R1", "name": "Python", "need": 4}]},
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            content = json.dumps({"skills": [{"id": "R1", "level": 4, "evidence": "x"}]})
+            # profile 必须对齐项目真实的 data/target.json（R1-R6），所以六项都要给
+            skills = [{"id": f"R{i}", "level": 4, "evidence": "x"} for i in range(1, 7)]
+            content = json.dumps({"skills": skills}, ensure_ascii=False)
 
             msg = tools.save("profile", content, out_dir=td)
             self.assertIn("已写入", msg)
 
-            out = tools.gap(profile_path=str(root / "profile.json"), target_path=str(target))
+            out = tools.gap(profile_path=str(Path(td) / "profile.json"))
             self.assertIn("缺口合计 0", out)
             self.assertIn("OK", out)
 

@@ -7,6 +7,7 @@
 """
 
 import json
+import os
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -39,6 +40,14 @@ SAVE_RULES = {
 }
 
 
+def _path_hint() -> str:
+    """路径不存在时，把正确的根直接塞给它，别让它一步一步猜。"""
+    root = os.environ.get("ARMIL_DOCS", "").strip()
+    if root:
+        return f"\n档案根目录是 {root}，用这个绝对路径重试，不要猜别的。"
+    return "\n相对路径不可靠，给绝对路径。"
+
+
 def _load(path: Path, default: dict) -> dict:
     if not path.exists():
         return default
@@ -55,9 +64,9 @@ def read_docs(path: str) -> str:
     """列出目录下所有 Markdown，带行数。没有副作用，可以反复调。"""
     root = Path(path)
     if not root.exists():
-        return f"路径不存在：{root}"
+        return f"路径不存在：{root}" + _path_hint()
     if not root.is_dir():
-        return f"不是目录：{root}"
+        return f"不是目录：{root}" + _path_hint()
 
     files = sorted(root.rglob("*.md"))[:MAX_FILES]
     if not files:
@@ -75,7 +84,8 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     """读一个文件的正文，分页。大文件不要一次读完。"""
     p = Path(path)
     if not p.exists():
-        return f"文件不存在：{p}"
+        return f"文件不存在：{p}" + _path_hint()
+
     if p.is_dir():
         return f"这是目录不是文件：{p}，先用 read_docs 看里面有什么"
 
@@ -266,6 +276,71 @@ def quiz(
 # ---------- 写 ----------
 
 
+def _check_profile(data: dict) -> str:
+    """profile 的验收。不合格就别写盘——写下去只会让后面每一步都错。
+
+    这里严格，是因为放过一次，模型就会连着存三遍不同格式的 profile，
+    把整轮的步数烧在返工上。错误信息要把"该长什么样"说全，让它一次改对。
+    """
+    skills = data.get("skills")
+    if not isinstance(skills, list) or not skills:
+        return (
+            'profile 必须含非空 skills 数组，形如 '
+            '{"skills":[{"id":"R1","level":2,"evidence":"依据"}],"radar":{...}}'
+        )
+
+    try:
+        target = json.loads((DATA / "target.json").read_text(encoding="utf-8"))
+        want = [r["id"] for r in target.get("requirements", [])]
+    except (OSError, json.JSONDecodeError, KeyError):
+        want = []
+
+    got = [s.get("id") for s in skills if isinstance(s, dict)]
+    if want:
+        missing = [i for i in want if i not in got]
+        extra = [i for i in got if i not in want]
+        if missing or extra:
+            msg = f"profile 的 id 和 data/target.json 对不上。target 要的是：{'、'.join(want)}"
+            if missing:
+                msg += f"\n缺：{'、'.join(missing)}"
+            if extra:
+                msg += f"\n多出来（会被忽略）：{'、'.join(str(e) for e in extra)}"
+            return (
+                msg
+                + '\n每项写成 {"id":"R1","level":0-5 的整数,"evidence":"档案里的依据"}，'
+                "不要用 current / target / score 这些别名。"
+            )
+
+    for s in skills:
+        if not isinstance(s, dict):
+            return "skills 里每一项都要是对象"
+        level = s.get("level")
+        if not isinstance(level, int):
+            return (
+                f'{s.get("id")} 缺 level。要 0-5 的整数，'
+                "不是 current / target / score 这些别名。"
+            )
+        if not 0 <= level <= 5:
+            return f'{s.get("id")} 的 level 是 {level}，超出 0-5'
+
+    radar = data.get("radar")
+    if radar is not None:
+        if not isinstance(radar, dict):
+            return "radar 要是对象，六维各一个 0-10 的整数"
+        miss = [a for a in RADAR_AXES if a not in radar]
+        if miss:
+            return (
+                f'radar 缺这几维：{"、".join(miss)}。'
+                f'六维必须齐全且都用中文名：{"、".join(RADAR_AXES)}'
+            )
+        for axis in RADAR_AXES:
+            v = radar[axis]
+            if not isinstance(v, int) or not 0 <= v <= 10:
+                return f"radar 的「{axis}」要 0-10 的整数，现在是 {v!r}"
+
+    return ""
+
+
 def save(target: str, content: str, out_dir: str = "") -> str:
     """落盘。六个目标各对应一个文件，按类型做最小校验。"""
     rule = SAVE_RULES.get(target)
@@ -280,8 +355,10 @@ def save(target: str, content: str, out_dir: str = "") -> str:
             data = json.loads(content)
         except json.JSONDecodeError as exc:
             return f"{target} 必须是合法 JSON，当前不是：{exc}"
-        if target == "profile" and not isinstance(data.get("skills"), list):
-            return 'profile 必须含 skills 数组，形如 {"skills":[{"id":"R1","level":2,...}]}'
+        if target == "profile":
+            problem = _check_profile(data)
+            if problem:
+                return f"profile 没通过校验，没有写盘。\n{problem}"
     else:
         if len(content.strip()) < min_len:
             return f"{target} 太短了（{len(content.strip())} 字符），至少要 {min_len}"
@@ -336,7 +413,12 @@ SCHEMAS = [
         "type": "function",
         "function": {
             "name": "radar",
-            "description": "画六维条形图落盘 radar.md，profile 需带 radar 字段。",
+            "description": (
+                "画六维条形图落盘 radar.md，profile 需带 radar 字段。"
+                "六维的名字是固定的，不能自己起："
+                + "、".join(RADAR_AXES)
+                + "。每维 0-10 的整数。"
+            ),
             "parameters": {"type": "object", "properties": {}},
         },
     },
@@ -382,9 +464,13 @@ SCHEMAS = [
         "function": {
             "name": "save",
             "description": (
-                "落盘。target 取值：profile（能力自评 JSON，含 skills 数组与 radar 六维）/ "
+                "落盘。target 取值：profile（能力自评 JSON，格式必须严格） / "
                 "report（现状·目标·差距）/ projects（候选项目）/ course（课程大纲）/ "
                 "resume（简历草稿）/ portfolio（作品集汇总）。"
+                "profile 的形状是 {\"skills\":[{\"id\":\"R1\",\"level\":2,"
+                "\"evidence\":\"档案依据\"}],\"radar\":{\"语言与框架\":5,...}}；"
+                "id 必须是 data/target.json 里的 R1-R6，level 是 0-5 的整数，"
+                "不合格会被拒收，不会写盘。"
             ),
             "parameters": {
                 "type": "object",
