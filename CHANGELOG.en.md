@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.2] - 2026-12-16
+
+A session name occupies one line in the list and the sidebar heading; a long one is truncated and identifies nothing. This version keeps names short and names unnamed sessions by clause rather than by cutting a sentence in half.
+
+### Added
+
+- `workspace.short_name()`: take the first clause up to a punctuation mark and use it when it fits in 12 characters; only fall back to a hard cut with an ellipsis
+- Five tests: short text unchanged, clause preferred, hard cut without punctuation, leading punctuation never yields an empty name, a long question compressed
+
+### Changed
+
+- All automatic naming goes through `short_name`: naming from the first question, the fallback for old sessions without `meta.json`, and the session list title, which previously cut at 24, 24 and 28 characters separately
+- The task name cap drops from 60 to 20 characters, in the dialog and on the server; the field is labelled "the shorter the better" and the sample reads "Agent internship"
+- "Here is my resume, tell me how far I am from an Agent internship" is now named "Here is my resume" instead of half a sentence and an ellipsis
+
 ## [0.29.1] - 2026-12-16
 
 Interface copy rewritten. The first screen was a three-step parallel list under a slogan, which read as marketing rather than instructions, and the rail headings ("what you gave / what it wrote") are not names a product should use. This version follows empty-state practice: one line for the current state, one for the next action, two buttons.
