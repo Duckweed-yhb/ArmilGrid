@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-16
+
+The flow broke here: it could pick a role, score it and hand over a project, but nothing read the resume itself, and there was nowhere to practise saying the answers out loud. This version closes the second half of that line and takes the tool count from thirteen to fifteen.
+
+### Added
+
+- **`resume`**: project evidence, role fit, structure and wording at 25 each. Every item carries a quote, the problem and a rewrite; the quote, with whitespace stripped, must exist in the resume file or the call is rejected. **The tool adds the total; a total the model reports itself is ignored**, so scores cannot inflate on their own
+- **`mock`**: `start` draws questions, `answer` records your words, `wrap` closes. Wrapping before every question is answered is rejected, and so is a report under 70 characters per question. Closing writes the report to `out/interview-<time>.md` and one row to `interviews.json` beside the install, so the average survives across sessions
+- **`paths.interviews_file()`**: where the interview log lives, next to `applications.json`
+- **`tests/test_interview.py`**: 10 cases covering the four rejections — quote not in the file, total changed by the model, closing early, report too short
+
+### Changed
+
+- **System prompt goes to fifteen tools**: both new tools get their own line, plus two hard requirements — quotes verbatim from the resume, and no invented answers when the user cannot answer
+- **The Skill layer matches the tools**: resume review goes from six dimensions at 0–10 to four at 25 each, and the mock interview gains recording, length scaled to question count, and one log row
+- **README in both languages**: a new "Resume, questions, interview" section, two new tool rows, and five steps instead of four
+
+### Tests
+
+- 96, all passing
+
 ## [0.24.2] - 2026-12-16
 
 The README read like a design document: a metaphor up top, a paragraph defending each decision below, and 13 topics where half were synonyms. This version cuts the document and the storefront down to something you can finish, and replaces three list-of-three sentences in the UI with plain statements.
