@@ -29,13 +29,22 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 - 报告里不写鼓励的话，只写事实和下一步动作。"""
 
 
-def run(question: str, cfg: Config | None = None, out_dir: str = "runs") -> str:
+def run(
+    question: str,
+    cfg: Config | None = None,
+    out_dir: str = "runs",
+    on_event=None,
+) -> str:
     cfg = cfg or Config()
     trace = Trace(out_dir)
     messages: list[dict] = [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": question},
     ]
+
+    def emit(kind: str, **payload) -> None:
+        if on_event:
+            on_event(kind, payload)
 
     for step in range(1, cfg.max_steps + 1):
         message = llm.chat(messages, tools=SCHEMAS, cfg=cfg)
@@ -47,7 +56,9 @@ def run(question: str, cfg: Config | None = None, out_dir: str = "runs") -> str:
         if not calls:
             path = trace.save()
             print(f"[trace] {path}")
-            return message.get("content") or ""
+            answer = message.get("content") or ""
+            emit("final", text=answer, trace=str(path))
+            return answer
 
         for call in calls:
             name = call["function"]["name"]
@@ -66,7 +77,10 @@ def run(question: str, cfg: Config | None = None, out_dir: str = "runs") -> str:
                 {"role": "tool", "tool_call_id": call["id"], "content": str(result)}
             )
             trace.add(step, "tool", f"{name}({args})", str(result)[:800])
+            emit("tool", step=step, name=name, args=args, result=str(result))
 
     path = trace.save()
     print(f"[trace] {path}")
-    return "达到最大步数还没收敛，看 trace 里卡在哪一步。"
+    text = "达到最大步数还没收敛，看 trace 里卡在哪一步。"
+    emit("final", text=text, trace=str(path))
+    return text
