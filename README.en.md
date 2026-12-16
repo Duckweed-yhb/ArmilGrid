@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.24.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.25.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -29,7 +29,7 @@ Left is the work, right is what came out of it. The resume was uploaded by the u
 
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.24.2-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.25.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save. It takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 

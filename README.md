@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.24.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.25.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -29,7 +29,7 @@
 
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.24.2-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.25.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开会在 exe 旁边生成 `.env` 和 `runs\`。点右上「设置」填接口地址、API Key、模型名，保存就生效。默认指向 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
