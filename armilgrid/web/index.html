@@ -312,6 +312,60 @@
   }
   .themes .sw i { display: block; flex: 1; }
   .themes .sw i:last-child { flex: none; width: 7px; }
+
+  /* 新建：对话 or 工作任务。两句话说明区别，别让人猜 */
+  .menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: 236px;
+    padding: 5px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sheet);
+    display: grid;
+    gap: 1px;
+  }
+  .menu[hidden] { display: none; }
+  .menu button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition-property: background-color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+  .menu button:hover { background: var(--card-2); }
+  .menu button b { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .menu button span { font-size: 11.5px; color: var(--mute); line-height: 1.5; }
+
+  /* 会话列表里的类型标记 */
+  .tag {
+    display: inline-block;
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    letter-spacing: .02em;
+    background: var(--card-2);
+    color: var(--mute);
+  }
+  .tag.task { background: var(--accent-soft); color: var(--accent); }
+
+  /* 对话不需要岗位标尺，也没有"中间稿"这回事——那两栏是任务的骨架 */
+  body:not([data-kind="task"]) .goal,
+  body:not([data-kind="task"]) #drafts-head,
+  body:not([data-kind="task"]) #drafts { display: none; }
   main {
     flex: 1;
     display: grid;
@@ -725,6 +779,7 @@
     color: var(--mute);
     text-wrap: pretty;
   }
+  .files-head[hidden] { display: none; }
   .files-head {
     padding: 13px 18px 10px;
     border-bottom: 1px solid var(--line);
@@ -896,13 +951,27 @@
   }
   .hist-item + .hist-item { border-top: 1px solid var(--line-soft); }
   .hist-item:hover { background: var(--card-2); border-left-color: var(--accent); }
+  .hist-item.on { border-left-color: var(--accent); background: var(--card-2); }
   .hist-time {
     font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
   .hist-meta { font-size: 11.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
-  .hist-ask { font-size: 13.5px; color: var(--ink); margin-bottom: 3px; line-height: 1.6; }
+  .hist-ask {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    font-size: 13.5px;
+    color: var(--ink);
+    margin-bottom: 3px;
+    line-height: 1.6;
+  }
+  .hist-ask span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   #stop {
     padding: 0 20px;
@@ -1022,8 +1091,20 @@
   <h1>ArmilGrid</h1>
   <span class="sub">读完档案，算出差距，给出下一步</span>
   <span class="right">
-    <button class="ghost" id="new-btn">新工作区</button>
-    <button class="ghost" id="hist-btn">工作区</button>
+    <span class="picker">
+      <button class="ghost" id="new-btn" aria-haspopup="true" aria-expanded="false" aria-controls="newmenu">＋ 新建</button>
+      <div class="menu" id="newmenu" hidden>
+        <button type="button" data-kind="chat">
+          <b>对话</b>
+          <span>问一句答一句，说完就算完，不追着要文件</span>
+        </button>
+        <button type="button" data-kind="task">
+          <b>工作任务</b>
+          <span>有名字和目标，产物列表就是这个任务的进度</span>
+        </button>
+      </div>
+    </span>
+    <button class="ghost" id="hist-btn">会话</button>
     <span class="picker">
       <button class="ghost" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themes">主题</button>
       <div class="themes" id="themes" hidden></div>
@@ -1035,7 +1116,7 @@
 
 <main>
   <section class="chat">
-    <div id="stream"><div class="empty"><p class="lead">还没开始</p><p>左边提问，右边是这一趟的工作区：文件、产物、目标都在那儿。文件可以直接拖进来。</p></div></div>
+    <div id="stream"><div class="empty"><p class="lead">还没开始</p><p>左上「＋ 新建」有两个入口：<b>对话</b>是问一句答一句，<b>工作任务</b>是有名字和目标的活儿，产物会一直留在右边。文件可以直接拖进来。</p></div></div>
     <form id="ask">
       <button type="button" class="clip" id="attach" title="把文件放进工作区" aria-label="上传文件"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.4l-7.7 7.7a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.6-2.5l7.4-7.4"/></svg></button>
       <input type="file" id="pick-chat" multiple hidden>
@@ -1047,7 +1128,7 @@
 
   <aside>
     <div class="ws-head">
-      <span class="ws-name">工作区</span>
+      <span class="ws-name" id="ws-title">还没建</span>
       <span class="ws-meta" id="ws-meta">还没建</span>
     </div>
     <div class="goal" id="goal">
@@ -1075,10 +1156,34 @@
 
 <div id="drawer" class="drawer hidden">
   <div class="drawer-head">
-    工作区
+    会话 · 对话与任务都在这里
     <button class="ghost" id="hist-close">×</button>
   </div>
   <div id="hist-list"></div>
+</div>
+
+<div id="newtask" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      新建工作任务
+      <button class="ghost" id="nt-close">×</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span>这件事叫什么</span>
+        <input id="nt-title" placeholder="2027 春 Agent 实习" maxlength="60" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>要达成什么（一句话，可以先留空）</span>
+        <input id="nt-goal" placeholder="三月底前拿到一份 Agent 应用开发实习的 offer" maxlength="200">
+      </label>
+      <div class="hint">它会先问清缺什么材料，再按这个目标一步步往下做。目标写得不满意，之后说一声就能改。</div>
+      <div class="row">
+        <button class="primary" id="nt-create">开始</button>
+        <button class="ghost" id="nt-cancel">取消</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="setup" class="modal hidden">
@@ -1130,6 +1235,9 @@ const materials = document.getElementById('materials');
 const pick = document.getElementById('pick');
 const draftsBox = document.getElementById('drafts');
 const ask = document.getElementById('ask');
+const newMenu = document.getElementById('newmenu');
+const newTask = document.getElementById('newtask');
+const wsTitle = document.getElementById('ws-title');
 
 let timer = null;
 let renderedUpTo = 0;
@@ -1140,7 +1248,8 @@ let conf = { has_key: false };
 const stopBtn = document.getElementById('stop');
 const setup = document.getElementById('setup');
 
-// 一次会话一个工作区。刷新页面接回上一次，换一个就点「新工作区」。
+// 一次会话一个工作区：可以是「对话」，也可以是「工作任务」。
+// 刷新页面接回上一次，换一个走左上的「＋ 新建」。
 let session = new URLSearchParams(location.search).get('session')
   || localStorage.getItem('armil_session') || '';
 
@@ -1638,10 +1747,25 @@ async function loadMaterials() {
   materials.innerHTML = '';
   wsFiles = (d.inbox || []).length;
   wsDrafts = (d.work || []).length;
+  if (d.title) wsTitle.textContent = d.title;
+  else if (d.kind) wsTitle.textContent = d.kind === 'chat' ? '对话' : '工作区';
+  if (d.kind) document.body.dataset.kind = d.kind;
+  // 刚建好还没跑过的会话：开场白按类型说清楚
+  const lone = stream.children.length === 1 ? stream.firstElementChild : null;
+  if (lone && lone.classList.contains('empty')) {
+    lone.innerHTML = '';
+    if (d.kind === 'chat') {
+      lone.appendChild(el('p', 'lead', '对话'));
+      lone.appendChild(el('p', '', '想问什么直接问。要它交文件的时候，说清楚要哪种成品。'));
+    } else {
+      lone.appendChild(el('p', 'lead', d.title || '任务'));
+      lone.appendChild(el('p', '', d.goal || '先告诉它这件事要办成什么，或者直接把简历、笔记放进来。'));
+    }
+  }
   paintWsMeta();
   loadDrafts(d.work);
   if (!d.inbox || !d.inbox.length) {
-    materials.appendChild(el('div', 'empty', '空的。把简历、笔记、目标岗位放进来，它只看得到这些。'));
+    materials.appendChild(el('div', 'empty', d.kind === 'chat' ? '没有文件。有简历、笔记就放进来，没有也能聊。' : '空的。把简历、笔记、目标岗位放进来，它只看得到这些。'));
     return;
   }
   d.inbox.forEach((f) => {
@@ -1773,8 +1897,14 @@ async function loadRuns() {
   }
   d.runs.forEach((run) => {
     const item = el('div', 'hist-item');
-    if (run.title) item.appendChild(el('div', 'hist-ask', run.title));
+    if (run.name === session) item.classList.add('on');
+    const head = el('div', 'hist-ask');
+    head.appendChild(el('span', 'tag' + (run.kind === 'task' ? ' task' : ''),
+      run.kind === 'task' ? '任务' : '对话'));
+    head.appendChild(el('span', '', run.title || (run.kind === 'chat' ? '空白对话' : '空白任务')));
+    item.appendChild(head);
     item.appendChild(el('div', 'hist-time', stamp(run.name)));
+    if (run.goal) item.appendChild(el('div', 'hist-meta', run.goal));
     item.appendChild(el('div', 'hist-meta',
       `${run.steps} 步 · 上下文 ${run.messages} 条` + (run.inbox ? ` · 文件 ${run.inbox}` : '')));
     item.onclick = () => {
@@ -1980,6 +2110,11 @@ themeBtn.onclick = (e) => {
 };
 
 document.addEventListener('click', (e) => {
+  if (!newMenu.hidden && !newMenu.contains(e.target)
+    && !document.getElementById('new-btn').contains(e.target)) {
+    newMenu.hidden = true;
+    document.getElementById('new-btn').setAttribute('aria-expanded', 'false');
+  }
   if (themeBox.hidden) return;
   if (themeBox.contains(e.target) || themeBtn.contains(e.target)) return;
   themeBox.hidden = true;
@@ -1987,26 +2122,90 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') themeBox.hidden = true;
+  if (e.key !== 'Escape') return;
+  themeBox.hidden = true;
+  newMenu.hidden = true;
+  newTask.classList.add('hidden');
 });
 
 applyTheme(document.documentElement.dataset.theme || 'paper', false);
 
-document.getElementById('new-btn').onclick = () => {
-  localStorage.removeItem('armil_session');
-  session = '';
-  stream.innerHTML = '<div class="empty"><p class="lead">新工作区</p><p>先放文件，或者直接说你想投什么岗位、现在什么水平。</p></div>';
-  currentTurn = null;
-  tabs.innerHTML = '';
-  draftsBox.innerHTML = '';
-  document.getElementById('drafts-head').hidden = true;
-  wsDrafts = 0;
-  view.className = '';
-  view.textContent = '';
-  stateEl.textContent = '空闲';
-  loadMaterials();
-  loadGoal();
+document.getElementById('new-btn').onclick = (e) => {
+  e.stopPropagation();
+  newMenu.hidden = !newMenu.hidden;
+  document.getElementById('new-btn').setAttribute('aria-expanded', String(!newMenu.hidden));
 };
+
+newMenu.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-kind]');
+  if (!b) return;
+  newMenu.hidden = true;
+  document.getElementById('new-btn').setAttribute('aria-expanded', 'false');
+  if (b.dataset.kind === 'task') openNewTask();
+  else startSession('chat');
+});
+
+// 清空屏幕、换一个会话，两种类型只有开场白不同
+function startSession(kind, title, goal) {
+  return fetch('/api/session', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ kind, title: title || '', goal: goal || '' }),
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d.session) return;
+      remember(d.session);
+      drawer.classList.add('hidden');
+      wsTitle.textContent = d.title || (kind === 'task' ? '新任务' : '新对话');
+      stream.innerHTML = '';
+      currentTurn = null;
+      tabs.innerHTML = '';
+      draftsBox.innerHTML = '';
+      document.getElementById('drafts-head').hidden = true;
+      wsDrafts = 0;
+      view.className = '';
+      view.textContent = '';
+      stateEl.textContent = '空闲';
+      const box = el('div', 'empty');
+      if (kind === 'task') {
+        box.appendChild(el('p', 'lead', d.title || '新任务'));
+        box.appendChild(el('p', '', d.goal || '先告诉它这件事要办成什么，或者直接把简历、笔记放进来。'));
+      } else {
+        box.appendChild(el('p', 'lead', '新对话'));
+        box.appendChild(el('p', '', '想问什么直接问。要它交文件的时候，说清楚要哪种成品。'));
+      }
+      stream.appendChild(box);
+      loadMaterials();
+      loadFiles();
+      loadGoal();
+      loadRuns();
+      q.focus();
+    });
+}
+
+function openNewTask() {
+  document.getElementById('nt-title').value = '';
+  document.getElementById('nt-goal').value = '';
+  newTask.classList.remove('hidden');
+  setTimeout(() => document.getElementById('nt-title').focus(), 30);
+}
+
+document.getElementById('nt-close').onclick = () => newTask.classList.add('hidden');
+document.getElementById('nt-cancel').onclick = () => newTask.classList.add('hidden');
+document.getElementById('nt-create').onclick = () => {
+  const title = document.getElementById('nt-title').value.trim();
+  const goal = document.getElementById('nt-goal').value.trim();
+  if (!title) {
+    document.getElementById('nt-title').focus();
+    return;
+  }
+  newTask.classList.add('hidden');
+  startSession('task', title, goal);
+};
+newTask.addEventListener('click', (e) => {
+  if (e.target === newTask) newTask.classList.add('hidden');
+});
 
 document.getElementById('hist-btn').onclick = () => {
   drawer.classList.remove('hidden');
@@ -2067,6 +2266,14 @@ if (traceName) {
 
 if (params.get('panel') === 'runs') {
   drawer.classList.remove('hidden');
+  loadRuns();
+}
+if (params.get('panel') === 'new') {
+  newMenu.hidden = false;
+  document.getElementById('new-btn').setAttribute('aria-expanded', 'true');
+}
+if (params.get('panel') === 'newtask') {
+  openNewTask();
 }
 if (params.get('panel') === 'setup') {
   openSetup('填好保存，立刻生效。');

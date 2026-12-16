@@ -11,10 +11,24 @@ from .tools import BASE as PROJECT_ROOT
 from .tools import REGISTRY, SCHEMAS
 from .trace import Trace
 
+CHAT_SYSTEM = """你是 ArmilGrid，一个职业成长顾问。回答中文；用户用英文问就用英文答。
+
+用户在跟你聊天，不是什么流程的第一步。问什么答什么，直接给判断和理由。
+不要催他交简历、不要催他定岗位标尺、不要说"你需要提供以下材料"——
+那是「工作任务」里的事，他会自己新建一个任务来做。这里只回答他问的那句。
+
+工作区里如果有文件（下面会列出来），你可以读；没有就没有，别说"我看不到你的档案"这种话。
+
+工具照常可用，但克制：查库、读文件是为了让回答更准，不是走流程。
+答一句话就够的时候，别调工具。"""
+
 SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文；用户用英文问就用英文答。
 
 用户会把自己的简历、笔记、目标岗位发进来。你看得到的就是工作区里那些文件，
 看不到他电脑上的任何其他目录——不要猜路径，也不要假设某个文件存在。
+
+每次开新会话，用户选的是「对话」还是「工作任务」，system 末尾会说明这一次是哪种。
+对话就把话说完，任务就要往产物上落。
 
 你面向的是任何一个新装这个软件的人，不是某个预设好的用户。所以：
 不知道他投什么岗位，就先问（公司、方向、级别），问清了用 set_target 定标尺。
@@ -95,9 +109,31 @@ def _target_block(path) -> str:
 
 
 def new_messages(question: str, ws=None) -> list[dict]:
-    system = SYSTEM
+    kind = "task"
+    if ws is not None:
+        kind = ws.meta().get("kind", "task")
+    # 对话和任务从第一句起就是两种口气，不用等到后面再纠
+    system = CHAT_SYSTEM if kind == "chat" else SYSTEM
 
     if ws is not None:
+        m = ws.meta()
+        title = (m.get("title") or "").strip()
+        goal = (m.get("goal") or "").strip()
+        if kind == "chat":
+            system += (
+                "\n\n这一次是对话。说完就算交付，别为了显得完整去 save 一份文件；"
+                "用户明确要成品（报告、简历、大纲）时再落盘。"
+            )
+        else:
+            system += "\n\n这是一件任务"
+            if title:
+                system += f"：「{title}」"
+            system += "。"
+            if goal:
+                system += f"要达成的结果：{goal}。"
+            else:
+                system += "目标还没写清，第一轮先问清他要办成什么。"
+            system += "右栏的产物就是这个任务的进度，每推进一步都该在那儿留下东西。"
         files = ws.files()
         if files:
             names = "\n".join(f"- {p.relative_to(ws.inbox).as_posix()}" for p in files[:40])
@@ -105,6 +141,8 @@ def new_messages(question: str, ws=None) -> list[dict]:
                 f"\n\n用户给了 {len(files)} 个文件，就在工作目录里：\n{names}\n"
                 '读的时候写相对路径（如 read_file("简历.md")），不要写盘符，也不要写绝对路径。'
             )
+        elif kind == "chat":
+            system += "\n\n工作区里没有文件。他问的要是他自己的情况，缺什么就问一句，别猜。"
         else:
             system += (
                 "\n\n用户还什么都没给。不要调 read_docs 或 read_file——那里是空的，"
@@ -120,7 +158,10 @@ def new_messages(question: str, ws=None) -> list[dict]:
                 f"\n\n你的草稿区 work/ 里现在有 {len(drafts)} 个文件：\n{names}\n"
                 "可以直接 read_file 读、用 write_file 同名覆盖来改。"
             )
-        system += _target_block(ws.data / "target.json")
+        # 岗位标尺只对任务有意义。对话里挂着它是干扰：用户问"Python 怎么学"，
+        # 系统却在催他去定岗位。
+        if kind != "chat":
+            system += _target_block(ws.data / "target.json")
     else:
         system += _target_block(PROJECT_ROOT / "data" / "target.json")
 

@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from armilgrid import tools
@@ -203,6 +204,71 @@ class BoundsTest(unittest.TestCase):
             finally:
                 tools.reset(token)
             self.assertTrue((ws.out / "career-profile.md").exists())
+
+
+class SessionKindTest(unittest.TestCase):
+    """对话和任务是两种东西。差别不在数据，在开场白和该不该催产物。"""
+
+    def test_create_records_kind_and_goal(self):
+        with tempfile.TemporaryDirectory() as td:
+            chat = Workspace.create(td, kind="chat")
+            self.assertEqual(chat.meta()["kind"], "chat")
+            self.assertEqual(chat.meta()["title"], "")
+            self.assertIn('"kind": "chat"', (chat.root / "meta.json").read_text(encoding="utf-8"))
+
+            task = Workspace.create(td, kind="task", title="2027 春 Agent 实习", goal="拿到 offer")
+            m = task.meta()
+            self.assertEqual(m["kind"], "task")
+            self.assertEqual(m["title"], "2027 春 Agent 实习")
+            self.assertEqual(m["goal"], "拿到 offer")
+            self.assertEqual(task.as_dict()["title"], "2027 春 Agent 实习")
+
+    def test_old_session_without_meta_is_a_task_named_by_first_question(self):
+        """加 meta.json 之前的会话没有这个文件，不能因此变成空名字。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            (ws.root / "trace.json").write_text(
+                json.dumps(
+                    {"steps": [], "messages": [
+                        {"role": "system", "content": "x"},
+                        {"role": "user", "content": "看看我差什么"},
+                    ]},
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            m = ws.meta()
+            self.assertEqual(m["kind"], "task")
+            self.assertEqual(m["title"], "看看我差什么")
+
+    def test_chat_system_does_not_push_the_job_scale(self):
+        """对话里挂岗位标尺是干扰：问"Python 怎么学"，系统却在催他定岗位。"""
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            (base / "data").mkdir()
+            (base / "data" / "target.json").write_text(
+                '{"role": "", "requirements": []}', encoding="utf-8"
+            )
+            old = (tools.BASE, tools.DATA, tools.OUT)
+            tools.set_root(td)
+            try:
+                chat = Workspace(base / "c")
+                chat.ensure()
+                chat.save_meta(kind="chat", title="随便问问")
+                chat_sys = new_messages("Python 怎么学", chat)[0]["content"]
+                self.assertIn("这一次是对话", chat_sys)
+                # 标尺块的真正标志：空标尺时它会催"先问他投什么岗位"
+                self.assertNotIn("先问他投什么岗位", chat_sys)
+
+                task = Workspace(base / "t")
+                task.ensure()
+                task.save_meta(kind="task", title="春招", goal="拿 offer")
+                task_sys = new_messages("开始吧", task)[0]["content"]
+                self.assertIn("拿 offer", task_sys)
+                self.assertIn("还没有岗位标尺", task_sys)
+            finally:
+                tools.BASE, tools.DATA, tools.OUT = old
 
 
 class PdfTest(unittest.TestCase):

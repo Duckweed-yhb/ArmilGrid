@@ -8,6 +8,7 @@ agent 只在这一个目录里活动：读 inbox，写 out，标尺放 data。
 路径不该由模型猜，也不该写死在谁的机器上——那是私人脚本的做法，不是产品的做法。
 """
 
+import json
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -73,8 +74,15 @@ class Workspace:
     # ---------- 建 ----------
 
     @classmethod
-    def create(cls, runs_dir="runs") -> "Workspace":
-        """新开一次会话。同一秒两次就加序号，不覆盖。"""
+    def create(
+        cls, runs_dir="runs", kind: str = "task", title: str = "", goal: str = ""
+    ) -> "Workspace":
+        """新开一次会话。同一秒两次就加序号，不覆盖。
+
+        两种类型，区别不在数据，在开场白：
+        - chat：问答式，想问什么问什么，不追着要产物
+        - task：一件要办成的事，有名字、有目标，产物列表是它的进度
+        """
         base = Path(runs_dir)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         root = base / stamp
@@ -84,6 +92,7 @@ class Workspace:
             root = base / f"{stamp}-{n}"
         ws = cls(root)
         ws.ensure()
+        ws.save_meta(kind=kind, title=title, goal=goal)
         return ws
 
     def ensure(self) -> None:
@@ -96,6 +105,53 @@ class Workspace:
                 dst = self.data / src.name
                 if not dst.exists():
                     shutil.copyfile(src, dst)
+
+    # ---------- 身份 ----------
+
+    def save_meta(self, **fields) -> dict:
+        """写 meta.json。只覆盖传进来的字段，别的留着。"""
+        m = self.meta()
+        m.update({k: v for k, v in fields.items() if v is not None})
+        m.setdefault("kind", "task")
+        m.setdefault("created", datetime.now().isoformat(timespec="seconds"))
+        (self.root / "meta.json").write_text(
+            json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        return m
+
+    def meta(self) -> dict:
+        """这个会话叫什么、是对话还是任务。老会话没有 meta.json 就当任务。
+
+        以前所有会话都是一种东西，所以缺文件时默认 task 最接近事实；
+        名字从第一句提问里取，总比在列表里显示一串时间戳好认。
+        """
+        p = self.root / "meta.json"
+        if p.exists():
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    d.setdefault("kind", "task")
+                    d.setdefault("title", "")
+                    d.setdefault("goal", "")
+                    return d
+            except (OSError, ValueError):
+                pass
+        return {"kind": "task", "title": self._first_question(), "goal": "", "created": ""}
+
+    def _first_question(self) -> str:
+        """没有名字时，拿第一句提问当名字。"""
+        p = self.root / "trace.json"
+        if not p.exists():
+            return ""
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        for msg in data.get("messages") or []:
+            if msg.get("role") == "user":
+                text = (msg.get("content") or "").strip().replace("\n", " ")
+                return text[:24] + ("…" if len(text) > 24 else "")
+        return ""
 
     # ---------- 用 ----------
 
@@ -205,8 +261,12 @@ class Workspace:
         return self.root.name
 
     def as_dict(self) -> dict:
+        m = self.meta()
         return {
             "session": self.id(),
+            "kind": m.get("kind", "task"),
+            "title": m.get("title", ""),
+            "goal": m.get("goal", ""),
             "inbox": self.listing(),
             "work": self.drafts(),
             "out": sorted(p.name for p in self.out.glob("*") if p.is_file())
@@ -249,16 +309,20 @@ def find(runs_dir, session: str) -> Workspace | None:
 
 
 def sessions(runs_dir) -> list[dict]:
-    """所有会话，新的在前。带 inbox 文件数与产物数。"""
+    """所有会话，新的在前。带类型、名字、文件数与产物数。"""
     base = Path(runs_dir)
     if not base.exists():
         return []
     out = []
     for d in sorted([p for p in base.iterdir() if p.is_dir()], reverse=True):
         ws = Workspace(d)
+        m = ws.meta()
         out.append(
             {
                 "session": ws.id(),
+                "kind": m.get("kind", "task"),
+                "title": m.get("title", "") or ws.id(),
+                "goal": m.get("goal", ""),
                 "inbox": len(ws.files()),
                 "out": len([p for p in ws.out.glob("*") if p.is_file()]) if ws.out.exists() else 0,
             }

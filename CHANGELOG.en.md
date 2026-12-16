@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0] - 2026-12-16
+
+There used to be one kind of session. Opening one meant you had a job to get done, so if you asked in passing "what should I learn first in Python", it answered "I still can't set a scale, send me the role and your materials". The person asking a question and the person doing a job were treated as the same person.
+
+### Added
+
+- **Two kinds of session**: pick 对话 (conversation) or 工作任务 (task) when creating one. A conversation answers what you ask and ends there; a task has a name and a goal, and the artifacts in `out/` are its progress
+- **`meta.json`**: each session records `kind` (chat / task), `title`, `goal`, `created`. Sessions from before this file existed fall back to task, with the first question's opening 24 characters as the title — an upgrade should not blank out history
+- **`Workspace.save_meta()` / `meta()`**: writes only the fields passed in
+- **`CHAT_SYSTEM`**: conversations get their own opening. The old one was "you are an analyzer, set the scale, score, compute the gap", which is not a conversation
+- **「＋ 新建」 menu and new-task sheet**: name required, goal optional
+
+### Changed
+
+- **`new_messages` branches on kind**: conversations use `CHAT_SYSTEM` and do not inject the role scale — being asked how to learn Python while the system pushes you to define a role is interference
+- **`list_runs` no longer skips directories without `trace.json`**. A newly created empty session used to be invisible in the drawer, so it looked like creation had failed
+- **The UI hides by `body[data-kind]`**: in a conversation the right rail keeps only files and artifacts; the goal and draft panels are gone
+- 73 tests (3 new: kind and goal persisted, an old session falls back to task and takes its first question as the title, the conversation system prompt contains no scale)
+
+
 ## [0.21.0] - 2026-12-16
 
 So that someone else can install it. The previous build opened a window on double-click, but what shipped inside was the developer's own setup: `.env` pointed at a local archive directory, `data/target.json` was pre-filled with the six requirements from his own three job descriptions, and `dist/` carried his API key. Installed on another machine, it would seed from a path that does not exist and score people against someone else's role.

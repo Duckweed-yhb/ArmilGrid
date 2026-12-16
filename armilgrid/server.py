@@ -50,23 +50,31 @@ def _title(messages: list[dict]) -> str:
 
 
 def list_runs() -> list[dict]:
-    """跑过的每一次，新的在前。会话目录和老的单文件 trace 都认。"""
+    """所有会话，新的在前。
+
+    刚建的会话还没有 trace，也要列出来——不然用户点了「新建对话」，
+    回头在列表里找不到，会以为没建成。
+    """
     if not RUNS_DIR.exists():
         return []
     out = []
     for d in sorted([p for p in RUNS_DIR.iterdir() if p.is_dir()], reverse=True):
         t = d / "trace.json"
-        if not t.exists():
-            continue
-        try:
-            steps, messages = load(t)
-        except (OSError, ValueError):
-            continue
+        steps: list = []
+        messages: list = []
+        if t.exists():
+            try:
+                steps, messages = load(t)
+            except (OSError, ValueError):
+                pass
         ws = Workspace(d)
+        m = ws.meta()
         out.append(
             {
                 "name": d.name,
-                "title": _title(messages),
+                "kind": m.get("kind", "task"),
+                "goal": m.get("goal", ""),
+                "title": m.get("title") or _title(messages),
                 "steps": len(steps),
                 "messages": len(messages),
                 "inbox": len(ws.files()),
@@ -80,6 +88,8 @@ def list_runs() -> list[dict]:
         out.append(
             {
                 "name": p.name,
+                "kind": "task",
+                "goal": "",
                 "title": _title(messages),
                 "steps": len(steps),
                 "messages": len(messages),
@@ -434,7 +444,17 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if u.path == "/api/session":
-            ws = Workspace.create(RUNS_DIR)
+            try:
+                body = json.loads(self._body() or b"{}")
+            except json.JSONDecodeError:
+                body = {}
+            kind = body.get("kind") if body.get("kind") in ("chat", "task") else "task"
+            ws = Workspace.create(
+                RUNS_DIR,
+                kind=kind,
+                title=str(body.get("title") or "").strip()[:60],
+                goal=str(body.get("goal") or "").strip()[:200],
+            )
             self._json(ws.as_dict())
             return
 
@@ -478,6 +498,9 @@ class Handler(BaseHTTPRequestHandler):
 
         # 没带会话就现开一个，让「打开就用」不需要先点「新建」
         ws = find(RUNS_DIR, (body.get("session") or "").strip()) or Workspace.create(RUNS_DIR)
+        # 首轮没名字：拿这句提问当名字，列表里才认得出是哪一个
+        if not ws.meta().get("title"):
+            ws.save_meta(title=question.replace("\n", " ")[:24])
         hist = _history(ws)
         self._json(
             {
