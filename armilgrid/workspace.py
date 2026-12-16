@@ -16,8 +16,31 @@ PROJECT = Path(__file__).resolve().parent.parent
 TEMPLATE = PROJECT / "data"
 RUNS_DIR = PROJECT / "runs"
 
-# 能读的后缀。PDF、docx 需要额外依赖，先不收，narrow 总比假装能读强。
+# 零依赖就能读的格式。
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}
+
+PDF_SUFFIX = ".pdf"
+
+
+def has_pdf() -> bool:
+    """pypdf 在不在。不在就不装样子——PDF 直接说读不了。"""
+    try:
+        import pypdf  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def readable_suffixes() -> set[str]:
+    """当前这台机器真的能读的格式。
+
+    用函数而不是常量，是因为 PDF 支不支持取决于装没装 pypdf。
+    装了就多认一种，没装就当它不存在——不要列出来再报错。
+    """
+    kinds = set(TEXT_SUFFIXES)
+    if has_pdf():
+        kinds.add(PDF_SUFFIX)
+    return kinds
 
 
 class Workspace:
@@ -79,10 +102,11 @@ class Workspace:
     def files(self) -> list[Path]:
         if not self.inbox.exists():
             return []
+        kinds = readable_suffixes()
         return [
             p
             for p in sorted(self.inbox.rglob("*"))
-            if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES
+            if p.is_file() and p.suffix.lower() in kinds
         ]
 
     def listing(self) -> list[dict]:

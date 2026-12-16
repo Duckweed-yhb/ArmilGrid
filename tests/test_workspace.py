@@ -3,12 +3,14 @@
 模型能读到的只有 inbox 里的东西。它不是靠自觉，是靠 safe() 返回 None。
 """
 
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from armilgrid import tools
 from armilgrid.loop import new_messages
-from armilgrid.workspace import Workspace
+from armilgrid.workspace import Workspace, has_pdf
 
 
 class BoundsTest(unittest.TestCase):
@@ -73,6 +75,39 @@ class BoundsTest(unittest.TestCase):
             finally:
                 tools.reset(token)
             self.assertTrue((ws.out / "career-profile.md").exists())
+
+
+class PdfTest(unittest.TestCase):
+    def test_without_pypdf_it_says_so_and_hides_the_file(self):
+        """没装 pypdf 就当 PDF 不存在：不列出来，读的时候直说装什么。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            ws.write_inbox("简历.pdf", b"%PDF-1.4 fake")
+            token = tools.use(ws)
+            try:
+                with mock.patch.dict(sys.modules, {"pypdf": None}):
+                    msg = tools.read_file("简历.pdf")
+                    self.assertIn("pip install pypdf", msg)
+                    self.assertNotIn("简历.pdf", [p.name for p in ws.files()])
+            finally:
+                tools.reset(token)
+
+    @unittest.skipUnless(has_pdf(), "这台机器没装 pypdf")
+    def test_broken_pdf_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            ws.write_inbox("坏的.pdf", b"%PDF-1.4 not really a pdf")
+            token = tools.use(ws)
+            try:
+                msg = tools.read_file("坏的.pdf")
+            finally:
+                tools.reset(token)
+            self.assertTrue(
+                "解析失败" in msg or "提不出来" in msg,
+                f"坏 PDF 要给出可懂的错误，现在是：{msg}",
+            )
 
 
 if __name__ == "__main__":

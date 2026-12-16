@@ -6,6 +6,18 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.12.0] - 2026-12-16
+
+### 新增
+
+- **PDF 简历可选支持**：装 `pip install pypdf` 之后 `read_file` 能直接读 PDF 文字（前 30 页）。判断集中在 `workspace.has_pdf()`——没装时 `.pdf` 不进 `files()`，读它只会回一句「这台机器没装 pypdf，装了就能读」，不列出来也不猜内容
+- 扫描件（没有文字层）明确回「读不了，要 OCR」，不用空字符串糊弄过去
+
+### 变更
+
+- `read_docs` 对 PDF 显示 `PDF` 而不是行数（数行要先解析，列目录不该这么贵）
+- `read_file` 的文本分页逻辑抽成 `_paginate`，文本和 PDF 共用一套 offset/limit
+
 ## [0.11.0] - 2026-12-16
 
 ### 变更

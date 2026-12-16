@@ -247,7 +247,7 @@ ArmilGrid Agent（本项目，目标）
 |---|---|---|---|
 | Agent 运行时 | 自研单文件循环，`while` + tool_calls，约 100 行 | LangGraph | 图执行器是黑盒，讲不清"第 3 步为什么调这个工具"；自研循环每一步都在 trace 里 |
 | LLM 接入 | OpenAI 兼容 `/chat/completions`，直发 HTTP | LangChain、openai SDK | 封装层会吞原始报错，调试时看不到 HTTP 码和响应体 |
-| 第三方依赖 | 零。`urllib` + `json` + `pathlib` | requests、httpx、pydantic | 数据量小；每多一个包，就多一个面试时答不上来的东西 |
+| 第三方依赖 | 零。`urllib` + `json` + `pathlib`。唯一可选项是 `pypdf`：装了能读 PDF，不装整个项目照跑 | requests、httpx、pydantic | 数据量小；每多一个包，就多一个面试时答不上来的东西 |
 | 存储 | 档案 Markdown，运行状态 JSON | SQLite | 没有并发和查询需求；JSON 打开就能改 |
 | 检索 | 文件名 + 关键词过滤 | 向量库 / embedding | 186 个 md 里真正相关的只有几十个，上向量是解决不存在的问题 |
 | 入口 | CLI + 本地 Web 界面（标准库 `http.server` + 单页 HTML） | Electron / React / 打包 | 前者三个文件能跑，后者要 node 和构建链；界面把每步工具调用摊在屏幕上，不比终端差 |
@@ -315,6 +315,8 @@ runs/<时间戳>/
 4. **空 inbox 时不许硬算。** inbox 为空时 system 明确要求直接问用户要材料；这条有测试盯着（`test_empty_inbox_makes_agent_ask`）。
 
 并发上用 `ContextVar` 而不用模块全局：`ThreadingHTTPServer` 会同时跑多个会话，模块变量一定串。
+
+**PDF 走可选依赖。** 判断集中在 `has_pdf()`，没装 `pypdf` 时 `.pdf` 根本不进 `files()`——不列出来，也就不会出现"列了却读一半报错"。装了之后 `read_file` 提取前 30 页文字；扫描件（无文字层）明确回"读不了，要 OCR"，不猜内容。核心功能始终是零依赖，CI 不装 pypdf 也能全绿。
 
 副作用是好的：会话目录自带 inbox 和 data，换机器只要拷目录就能复现同一轮，§2.9 第 5 条「可迁移」从"没验"变成"结构上成立"。
 

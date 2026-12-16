@@ -11,6 +11,8 @@ import os
 from contextvars import ContextVar
 from pathlib import Path
 
+from .workspace import PDF_SUFFIX, has_pdf, readable_suffixes
+
 BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
 OUT = BASE / "out"
@@ -115,21 +117,76 @@ def read_docs(path: str = "") -> str:
     if not root.is_dir():
         return f"{root} 是文件不是目录，用 read_file 读它"
 
-    kinds = {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}
+    kinds = readable_suffixes()
     files = [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() in kinds]
     files = files[:MAX_FILES]
     if not files:
+        tail = "" if has_pdf() else " PDF 也读不了，这台机器没装解析库。"
         return (
-            f"{root} 下没有可读的文本文件。支持 md、txt、json、csv、yaml。"
-            "别的格式就读不了，直说，不要凭文件名猜内容。"
+            f"{root} 下没有能读的文件。支持 md、txt、json、csv、yaml"
+            + ("、pdf" if has_pdf() else "")
+            + "。别的格式直说读不了，不要凭文件名猜内容。"
+            + tail
         )
 
     lines = [f"{root} 下共 {len(files)} 个文件"]
     for f in files:
+        if f.suffix.lower() == PDF_SUFFIX:
+            lines.append(f"{'PDF':>5}  {f.relative_to(root)}")
+            continue
         text = f.read_text(encoding="utf-8", errors="replace")
         lines.append(f"{len(text.splitlines()):>5}  {f.relative_to(root)}")
 
     return "\n".join(lines)[:MAX_CHARS]
+
+
+def _paginate(name: str, lines: list[str], offset: int, limit: int, note: str = "") -> str:
+    limit = max(1, min(int(limit), MAX_READ_LINES))
+    offset = max(0, int(offset))
+    chunk = lines[offset : offset + limit]
+    if not chunk:
+        return f"offset={offset} 超出范围，全文只有 {len(lines)} 行"
+
+    head = f"{name} 第 {offset + 1}-{offset + len(chunk)} 行 / 共 {len(lines)} 行"
+    if note:
+        head += f"（{note}）"
+    return head + "\n" + "\n".join(chunk)
+
+
+PDF_MAX_PAGES = 30
+
+
+def _pdf_missing(name: str) -> str:
+    return (
+        f"{name} 是 PDF，这台机器没装 pypdf，读不了。"
+        "装一次就能读：pip install pypdf。"
+        "不装也能用整个项目，只是 PDF 读不了——"
+        "让用户转成 md 或 txt，或者把内容直接贴进来。"
+    )
+
+
+def _read_pdf(p: Path, offset: int, limit: int) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return _pdf_missing(p.name)
+
+    try:
+        reader = PdfReader(str(p))
+        total = len(reader.pages)
+        pages = reader.pages[:PDF_MAX_PAGES]
+        text = "\n".join((pg.extract_text() or "").strip() for pg in pages)
+    except Exception as exc:  # pypdf 的异常类型不止一种，一律当解析失败
+        return f"{p.name} 解析失败（{type(exc).__name__}）：{exc}。可能加密了或文件坏了。"
+
+    if not text.strip():
+        return (
+            f"{p.name} 有 {total} 页，但一个字都提不出来——大概率是扫描件，没有文字层。"
+            "这要 OCR 才行，这里读不了。直接跟用户说读不了，不要猜内容。"
+        )
+
+    note = f"PDF，共 {total} 页" + ("，只读了前 30 页" if total > PDF_MAX_PAGES else "")
+    return _paginate(p.name, text.splitlines(), offset, limit, note)
 
 
 def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
@@ -148,24 +205,22 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     if p.is_dir():
         return f"这是目录不是文件：{p}，先用 read_docs 看里面有什么"
 
-    if p.suffix.lower() not in {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}:
+    if p.suffix.lower() == PDF_SUFFIX:
+        if not has_pdf():
+            return _pdf_missing(p.name)
+        return _read_pdf(p, offset, limit)
+
+    if p.suffix.lower() not in readable_suffixes():
         return (
             f"{p.name} 是 {p.suffix or '无后缀'}，读不了。"
-            "只支持文本格式，让用户换成 md 或 txt，或者直接把内容贴进来。"
+            "只支持 md、txt、json、csv、yaml，让用户换格式或把内容贴进来。"
         )
 
     lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
     if not lines:
         return f"{p.name} 是空文件"
 
-    limit = max(1, min(int(limit), MAX_READ_LINES))
-    offset = max(0, int(offset))
-    chunk = lines[offset : offset + limit]
-    if not chunk:
-        return f"offset={offset} 超出范围，全文只有 {len(lines)} 行"
-
-    head = f"{p.name} 第 {offset + 1}-{offset + len(chunk)} 行 / 共 {len(lines)} 行"
-    return head + "\n" + "\n".join(chunk)
+    return _paginate(p.name, lines, offset, limit)
 
 
 # ---------- 算 ----------

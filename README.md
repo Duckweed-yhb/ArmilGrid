@@ -213,7 +213,9 @@ copy .env.example .env
 .\.venv\Scripts\python.exe -m armilgrid "看看我的职业档案里都有什么"
 ```
 
-没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`。`pip install` 现在是空的。
+没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`。核心功能 `pip install` 是空的。
+
+只有一样可选：**PDF 简历**。装一次 `pip install pypdf` 就能直接读 PDF 里的文字；不装也能用整个项目，PDF 会明确回一句「这台机器没装 pypdf，读不了」，不会瞎猜内容。扫描件（没有文字层的）两种情况下都读不了——那要 OCR，不在这个项目的范围内。
 
 ### 目录
 
