@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-16
+
+The whole look was replaced: warm cream, brown and serif everywhere gave way to a cool grey page, near-black type and a single indigo accent. The structure is unchanged.
+
+### Changed
+
+- **New palette**: page `#f7f4ed` → `#fbfbfc`, text `#201c18` → `#17171b`, accent `#7a5638` (brown) → `#3f4cd8` (indigo). Brown is now only "danger" (`#c8382c`) and no longer doubles as the primary colour
+- **Serif removed**: body copy, buttons, the settings sheet and markdown headings were all Songti / Georgia. Everything is system sans now; headings hold their weight with `-.01em` tracking instead of the typeface
+- **The question is a bubble, the answer is body text**: before, both sides were long runs of text and you could not find your own question. The question is now a small white outlined bubble sized to its content, with the answer below as plain text
+- **The right rail is a white panel**: it used to share the page background with only a rule between; it is `--card` with a 1px left border now, reading as a tool panel
+- **Buttons are near-black**: send, save and stop drop the brown fill for near-black on white (stop stays red); press `scale(.96)` is kept
+- **The collapse chevron is a CSS triangle**: the old `▾` character rendered as a dot at 11px in some fonts. Border-drawn triangle now, rotation unchanged
+- **A mark**: a 2×2 square left of the title, echoing "Grid"
+
+### Fixed
+
+- **"No artifacts yet" rendered as a pill**: the empty state was built as a `span` and got caught by the `#tabs span` pill styles. It is a `div` now
+- Three unreferenced tokens removed (`--accent-dark`, `--shadow-card`, one duplicated comment)
+
 ## [0.15.0] - 2026-12-16
 
 The right rail gained a collapsible **Goal** block: what the role asks for, where this round scored you, which item to fix now, and which stage of the loop you are closest to.
