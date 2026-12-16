@@ -56,9 +56,6 @@ class Config:
         # 大多数接口不需要，所以默认空着，不主动发。
         self.session_header = os.environ.get("LLM_SESSION_HEADER", "").strip()
         self.session_id = os.environ.get("LLM_SESSION_ID", "armilgrid").strip() or "armilgrid"
-        # 用户档案在哪。不给的话，模型会去猜 '/'、'/home'、'/Users'，
-        # 实测一轮能烧掉六步全在猜路径，一句正经话没写。
-        self.docs_root = os.environ.get("ARMIL_DOCS", "").strip()
 
     def ready(self) -> bool:
         return bool(self.api_key)

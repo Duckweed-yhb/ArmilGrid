@@ -189,6 +189,8 @@ def goal_view(ws: Workspace | None) -> dict:
     return {
         "role": target.get("role", ""),
         "note": target.get("note", ""),
+        # 空标尺是新装软件的默认状态：界面不显示空表，显示一句"还没定岗位"。
+        "empty": not rows,
         "assessed": bool(scored),
         "rows": rows,
         "groups": groups,
@@ -214,7 +216,6 @@ def config_dict() -> dict:
         "max_steps": cfg.max_steps,
         "max_tokens": cfg.budget,
         "session_header": cfg.session_header,
-        "docs_root": cfg.docs_root,
     }
 
 

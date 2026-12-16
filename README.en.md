@@ -110,17 +110,19 @@ Folding is not deletion: the originals stay in the trace under `runs/`. The UI s
 
 `MAX_TOKENS` overrides the budget.
 
-## The agent layer: ten tools
+## The agent layer: twelve tools
 
-Ten tools, one loop.
+Twelve tools, one loop.
 
 | Tool | Arguments | What it does |
 |---|---|---|
+| `set_target` | `role, requirements, source?` | Sets the role scale: 2-6 requirements, 1-5 each. Empty on install, so this is the first thing it does |
 | `read_docs` | `path?` (relative, optional) | Lists everything in the inbox; with `path`, just that file |
 | `read_file` | `path, offset, limit` | Reads a file, paginated; PDF and Word come out as text; its own drafts read back too |
 | `ls` | `path?` | Shows all three areas: what you gave, its own drafts, shipped artifacts |
 | `write_file` | `path, content` | Writes into the draft area, creating parent dirs; overwrite is how it revises |
-| `gap` | none | Scores the profile against the role's requirements |
+| `rm` | `path` | Deletes a draft (or an empty draft directory); your files and artifacts are off limits |
+| `gap` | none | Scores the profile against the role scale |
 | `radar` | none | Six-axis capability bars, written to `radar.md` |
 | `quiz` | `action, topic, count, qid` | Draws questions, reveals answers |
 | `company` | `name` | Interview process from the company database |
@@ -280,7 +282,7 @@ armilgrid/
   __main__.py   CLI entry: one run / --resume / serve / eval / check
   loop.py       the while loop: ask the model → run tools → feed results back → ask again
   budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      ten tools, functions plus schemas
+  tools.py      twelve tools, functions plus schemas
   workspace.py  one workspace per session: inbox / out / data, and the bounds check
   server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call. no retry, no swallowed errors

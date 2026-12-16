@@ -344,7 +344,7 @@
     color: var(--ink-2);
   }
   .step .head { color: var(--accent); font-weight: 500; letter-spacing: .01em; }
-  .step .args { color: var(--mute); font-size: 12.5px; }
+  .step .args { color: var(--mute); font-size: 12.5px; white-space: pre-wrap; line-height: 1.7; }
   .step .out {
     margin-top: 6px;
     color: var(--ink-2);
@@ -1352,6 +1352,22 @@ function fillStep(box, name, args) {
     return;
   }
 
+  // set_target 的 requirements 是一整段 JSON 数组，原样摊开像乱码。列成清单。
+  if (name === 'set_target' && typeof obj.requirements === 'string') {
+    let rows = null;
+    try { rows = JSON.parse(obj.requirements); } catch (e) { rows = null; }
+    if (Array.isArray(rows) && rows.length) {
+      const brief = {};
+      Object.keys(obj).forEach((k) => { if (k !== 'requirements') brief[k] = obj[k]; });
+      box.appendChild(el('div', 'args', JSON.stringify(brief)));
+      box.appendChild(el('div', 'args', rows.map((r) => [
+        r.id, r.name || '', '要 ' + (r.need == null ? '?' : r.need),
+        r.stage ? r.stage : '',
+      ].filter(Boolean).join('  ·  ')).join('\n')));
+      return;
+    }
+  }
+
   const short = {};
   const long = [];
   Object.keys(obj).forEach((k) => {
@@ -1542,13 +1558,18 @@ async function loadGoal() {
     body.innerHTML = '<p class="goal-note">' + note + '</p>';
   };
   if (!session) {
-    blank('还没定岗位', '标尺来自工作区里的 <code>data/target.json</code>，新建工作区就有了。');
+    blank('还没定岗位', '在下面说一句你想投什么岗位，它会把要求列成标尺。');
     return;
   }
   const r = await fetch('/api/goal?session=' + encodeURIComponent(session));
   const d = await r.json();
   if (d.error) {
     blank('没有标尺', esc(d.error));
+    return;
+  }
+  if (d.empty) {
+    blank('还没定岗位', '跟它说一句你想投什么（公司、方向、级别都行），'
+      + '它会把这岗位要什么列成 2-6 条要求，之后的打分都按它算。');
     return;
   }
   roleEl.textContent = d.role || '没写岗位';

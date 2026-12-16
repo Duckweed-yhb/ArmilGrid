@@ -24,6 +24,7 @@ from .loop import run
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "evals" / "cases"
+FIXTURES = ROOT / "evals" / "fixtures"
 
 
 def _recorder(replies: list[dict], seen: list[int]):
@@ -37,12 +38,20 @@ def _recorder(replies: list[dict], seen: list[int]):
 
 
 def _prepare(case: dict, work: Path) -> Path:
-    """搭一个沙盒：真 data/ 拷进去，case 的 setup 覆盖在上面。"""
+    """搭一个沙盒：真 data/ 拷进去，fixtures 和 case 的 setup 盖在上面。
+
+    data/target.json 在仓库里是空白骨架——新用户得自己定岗位。
+    回放用例要的是固定的六项标尺，所以 fixtures 里放了一份，在这里覆盖。
+    产品默认和测试输入就此分开：改默认值不会悄悄改变验收基线。
+    """
     root = work / "root"
     (root / "data").mkdir(parents=True)
     (root / "out").mkdir()
     for f in (ROOT / "data").glob("*.json"):
         shutil.copy(f, root / "data" / f.name)
+    if FIXTURES.is_dir():
+        for f in FIXTURES.glob("*.json"):
+            shutil.copy(f, root / "data" / f.name)
     for rel, text in case.get("setup", {}).items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)

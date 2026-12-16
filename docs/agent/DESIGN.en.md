@@ -265,8 +265,8 @@ ArmilGrid/
 ├── armilgrid/                    agent-layer code
 │   ├── loop.py                   the while loop; accepts injected model and messages
 │   ├── budget.py                 context budget: truncate + fold
-│   ├── tools.py                  eight tools + schemas
-│   ├── workspace.py              session workspace: inbox / out / data + bounds check
+│   ├── tools.py                  twelve tools + schemas
+│   ├── workspace.py              session workspace: inbox / work / out / data + bounds check
 │   ├── server.py                 local server: sessions, uploads, runs, history
 │   ├── evals.py / check.py       replay evals / self-check
 │   ├── trace.py                  process + context into one file
@@ -274,7 +274,7 @@ ArmilGrid/
 ├── evals/cases/                  five fixed tasks
 ├── skill/                        skill layer (SKILL.md nine modules + references + templates + examples)
 ├── docs/agent/DESIGN.md          this document (capabilities + architecture + Python prerequisites)
-└── data/ · runs/                 default rubric and empty databases · one directory per session
+└── data/ · runs/                 blank rubric and empty databases · one directory per session (data lives there)
 ```
 
 #### 2.8.2 Data boundary: one workspace per session
@@ -449,12 +449,11 @@ Django (Day46–60) · web scraping (Day61–65) · Excel/PDF/image/email (Day23
 | **Agent orchestration framework** | §2.6 candidates: LangGraph / lightweight in-house state machine | Learn as you go (in-house first, as this document suggests) |
 | **Dashboard front end** | §2.6: ECharts / HTML panel | "Day32-33 web front-end intro" is not enough; add on top |
 
-### 3.7 Current progress
+### 3.7 Who this is for
 
-Python position: **Day04 done** (2026-10-18) → **18 lessons to go** before Day22 (one per day).
+Not a tutorial: it assumes the reader can already write a Python script, read a traceback, and use pathlib and json. How you get there is out of scope.
 
-- Progress file: `12-知识库\02-职业与发展\02-技术栈笔记\02-编程语言\Python\学习进度.md`
-- Related plan: `12-知识库\00-成长系统\04-项目模式\01-ArmilGrid-agent化方案.md` (paths checked 2026-10-18; the old number 10 is now 01)
+The app ships with no one's files, job scale or API key. After install it is empty: the role comes from whoever uses it (set_target), the material is whatever they upload.
 
 ---
 

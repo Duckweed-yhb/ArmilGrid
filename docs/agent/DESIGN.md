@@ -281,7 +281,7 @@ ArmilGrid/
 ├── armilgrid/                    Agent 层代码
     ├── loop.py                   while 循环，支持注入 model 与 messages
     ├── budget.py                 上下文预算：截断 + 折叠
-    ├── tools.py                  十把工具 + schema
+    ├── tools.py                  十二把工具 + schema
     ├── workspace.py              会话工作区：inbox / work / out / data + 越界判定
     ├── server.py                 本地服务：会话、上传、起一轮、历史
     ├── evals.py / check.py       回放评测 / 自检
@@ -290,7 +290,7 @@ ArmilGrid/
 ├── evals/cases/                  五个固定任务集
 ├── skill/                        skill 层（SKILL.md 九模块 + 参考 + 模板 + 示例）
 ├── docs/agent/DESIGN.md          本文档（功能 + 架构 + Python 先修）
-└── data/ · runs/                 默认标尺与空库 · 每次会话一个目录
+└── data/ · runs/                 空白标尺与空库 · 每次会话一个目录（数据都在会话里）
 ```
 
 #### 2.8.2 数据边界：一次会话一个工作区
@@ -465,11 +465,11 @@ Django（Day46–60）｜爬虫（Day61–65）｜Excel/PDF/图像/邮件（Day2
 | ~~Agent 编排框架（LangGraph）~~ | 已否：自研循环，不上框架 | — |
 | **可视化看板前端** | §2.6：ECharts / HTML 面板 | 阶段五才需要，100-days 的「Day32-33 Web 前端入门」不够，需另补 |
 
-### 3.7 当前进度
+### 3.7 谁适合用
 
-2026-12-15 核对：Python 线位点 **Day20**，做过跟做式实操，没有从空白写出过完整程序。
+不是教学项目：它假定使用者已经能写 Python 脚本、看得懂 traceback、用过 pathlib 与 json。怎么走到这一步不归它管。
 
-§3.3 的验收标准仍然有效，但**不再作为开工前置**：代码改由 AI 实现（分工与理由见 README 与 §2.6），Python 与项目并行推进，编程基础这一层改由 LeetCode Hot 100 验收——它可计数、可验证，比"能不能从空白写个程序"更适合当关卡。
+软件本身不带任何人的档案、岗位标尺或 API key——装完是空的，岗位由使用者自己定（set_target），材料由使用者自己传。
 
 ---
 

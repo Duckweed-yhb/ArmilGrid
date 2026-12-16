@@ -3,6 +3,7 @@
 模型能读到的只有 inbox 里的东西。它不是靠自觉，是靠 safe() 返回 None。
 """
 
+import json
 import sys
 import tempfile
 import unittest
@@ -98,6 +99,78 @@ class BoundsTest(unittest.TestCase):
                 self.assertIn("notes/plan.md", text)
                 self.assertIn("产物", text)
                 self.assertIn("profile.json", text)
+            finally:
+                tools.reset(token)
+
+    def test_set_target_writes_scale_and_guards_shape(self):
+        """标尺是打分的前提。形状不对就别写盘，否则后面每一分都挂在错的 id 上。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            token = tools.use(ws)
+            try:
+                # 空标尺：先别打分，先把岗位问出来
+                self.assertIn("还没有岗位标尺", tools.save(
+                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"x"}]}'))
+
+                bad = [
+                    ("", '[{"id":"R1","name":"a","need":3}]'),
+                    ("岗", "[]"),
+                    ("岗", '[{"id":"A1","name":"a","need":3},{"id":"R2","name":"b","need":3}]'),
+                    ("岗", '[{"id":"R1","name":"a","need":9},{"id":"R2","name":"b","need":3}]'),
+                    ("岗", '[{"id":"R1","name":"a","need":3},{"id":"R1","name":"b","need":3}]'),
+                    ("岗", '[{"id":"R1","need":3},{"id":"R2","name":"b","need":3}]'),
+                    ("岗", '[{"id":"R1","name":"a","need":3,"stage":"应用层底座"},'
+                           '{"id":"R2","name":"b","need":3}]'),
+                ]
+                for role, req in bad:
+                    self.assertIn("没通过", tools.set_target(role, req), f"{role} {req}")
+                self.assertIn("合法 JSON", tools.set_target("岗", "不是 json"))
+
+                out = tools.set_target(
+                    "数据分析实习生",
+                    '[{"id":"R1","name":"SQL","need":4,"stage":"项目","why":"JD"},'
+                    '{"id":"R2","name":"统计","need":3}]',
+                    source="一份 JD",
+                )
+                self.assertIn("数据分析实习生", out)
+                data = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+                self.assertEqual([r["id"] for r in data["requirements"]], ["R1", "R2"])
+                self.assertEqual(data["requirements"][0]["need"], 4)
+                self.assertEqual(data["requirements"][1]["stage"], "")
+
+                # 标尺定下来，profile 就能按它落盘
+                self.assertIn("已写入", tools.save(
+                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"x"},'
+                    '{"id":"R2","level":1,"evidence":"y"}]}'))
+                # 换成不含 R2 的标尺，要提醒旧分数对不上
+                self.assertIn("不在新标尺里", tools.set_target(
+                    "后端实习生", '[{"id":"R1","name":"SQL","need":4},{"id":"R3","name":"Go","need":5}]'))
+            finally:
+                tools.reset(token)
+
+    def test_rm_only_touches_work(self):
+        """能删自己的草稿，不能删用户的原件和交付物。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            (ws.inbox / "简历.md").write_text("# 简历", encoding="utf-8")
+            (ws.out / "report.md").write_text("# 报告", encoding="utf-8")
+            token = tools.use(ws)
+            try:
+                tools.write_file("a.md", "x")
+                tools.write_file("dir/b.md", "y")
+
+                self.assertIn("已删除", tools.rm("a.md"))
+                self.assertFalse((ws.work / "a.md").exists())
+
+                self.assertIn("还有 1 个文件", tools.rm("dir"))
+                self.assertTrue((ws.work / "dir" / "b.md").exists())
+
+                for bad in ("../inbox/简历.md", "C:/Windows/win.ini", "/etc/passwd"):
+                    self.assertIn("删不了", tools.rm(bad))
+                self.assertTrue((ws.inbox / "简历.md").exists())
+                self.assertTrue((ws.out / "report.md").exists())
             finally:
                 tools.reset(token)
 

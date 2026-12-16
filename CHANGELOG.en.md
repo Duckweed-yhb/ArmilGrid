@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - 2026-12-16
+
+So that someone else can install it. The previous build opened a window on double-click, but what shipped inside was the developer's own setup: `.env` pointed at a local archive directory, `data/target.json` was pre-filled with the six requirements from his own three job descriptions, and `dist/` carried his API key. Installed on another machine, it would seed from a path that does not exist and score people against someone else's role.
+
+### Added
+
+- **`set_target(role, requirements)`**: the role scale now comes from the person using it. 2-6 requirements, 1-5 each; `stage` is limited to 项目 / 笔试 / 面试 (the UI groups by it). A `save(profile)` is refused while the scale is blank — with no reference, the score means nothing
+- **`rm(path)`**: deletes drafts (or empty draft directories) under `work/`. `inbox/` and `out/` are refused — your originals and shipped artifacts do not go through it
+- **`--docs <dir>`**: for copying a batch of local material in first, written out explicitly
+- **`evals/fixtures/target.json`**: replay cases need a fixed six. `_prepare()` overlays it into the sandbox, so product defaults and the acceptance baseline no longer share a file
+
+### Changed
+
+- **`data/target.json` is a blank skeleton**. Installing now means "no role set yet", not "someone else's role"
+- **`ARMIL_DOCS` removed** (plus its `.env.example` block, `Config.docs_root`, and the startup seed). That was a developer path, not a product setting
+- **System prompt rewritten up front**: who this is for, then "if you don't know their role, ask". A blank scale yields "ask, then set" rather than an empty table — otherwise it scores against nothing and every row comes out as a gap
+- **Goal panel empty state**: shows "还没定岗位" with a one-line prompt instead of an empty table
+- **`set_target` tool card**: the raw requirements JSON used to spill into the transcript like noise; now one line each (`R1 · Python 工程能力 · 要 4 · 项目`)
+- **`dist/ArmilGrid/.env` deleted**: the build carries no key. First run asks for one
+- Both READMEs list the two new tools (ten → twelve); DESIGN directory tree synced; DESIGN §3.7 went from "the author's Python progress" to "who this is for, and that it ships without personal data"
+- Four tests: scale shape validation, profile only after a scale exists, a warning when a new scale orphans old scores, and `rm` staying inside `work/`
+
+### Verified
+
+A live run: "I want an Agent application dev internship, spring 2027, set up the requirements first" → one `set_target` step, four rows tagged 项目, one 笔试, one 面试, with a note that this is industry consensus and a real JD would re-weight it. It never guessed who the user was, and never said "according to your archive".
+
 ## [0.20.0] - 2026-12-16
 
 Now it can actually do things. Before, it could only read what you uploaded and `save` finished artifacts into `out/` — with nowhere to put a draft, any multi-file task was out of reach.

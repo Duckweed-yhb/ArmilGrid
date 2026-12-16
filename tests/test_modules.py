@@ -7,6 +7,26 @@ from pathlib import Path
 
 from armilgrid import tools
 
+# 仓库里的 data/target.json 是空白骨架——新装的软件不预设岗位。
+# 要测"对齐标尺"的用例，自己带一份固定的六项进来。
+SIX = {
+    "role": "测试岗",
+    "requirements": [
+        {"id": f"R{i}", "name": f"能力{i}", "need": 4} for i in range(1, 7)
+    ],
+}
+
+
+def _with_scale(td: str):
+    """把 data/out 换到 td，并放一份六项标尺。返回原来的根，用完要还。"""
+    old = (tools.BASE, tools.DATA, tools.OUT)
+    (Path(td) / "data").mkdir(parents=True, exist_ok=True)
+    (Path(td) / "data" / "target.json").write_text(
+        json.dumps(SIX, ensure_ascii=False), encoding="utf-8"
+    )
+    tools.set_root(td)
+    return old
+
 
 class RadarTest(unittest.TestCase):
     def test_missing_profile(self):
@@ -144,27 +164,35 @@ class SaveTargetsTest(unittest.TestCase):
 
     def test_profile_ids_must_match_target(self):
         with tempfile.TemporaryDirectory() as td:
-            bad = tools.save(
-                "profile",
-                '{"skills":[{"id":"S1","level":2,"evidence":"x"}]}',
-                out_dir=td,
-            )
-            self.assertIn("对不上", bad)
-            self.assertIn("R1", bad, "拒收时要把该用的 id 列全")
+            old = _with_scale(td)
+            try:
+                bad = tools.save(
+                    "profile",
+                    '{"skills":[{"id":"S1","level":2,"evidence":"x"}]}',
+                    out_dir=td,
+                )
+                self.assertIn("对不上", bad)
+                self.assertIn("R1", bad, "拒收时要把该用的 id 列全")
+            finally:
+                tools.BASE, tools.DATA, tools.OUT = old
 
     def test_profile_level_must_be_int(self):
         with tempfile.TemporaryDirectory() as td:
-            six = "、".join(f"R{i}" for i in range(1, 7))
-            skills = ",".join(
-                f'{{"id":"R{i}","level":2,"evidence":"x"}}' for i in range(1, 7)
-            )
-            ok = tools.save("profile", f'{{"skills":[{skills}]}}', out_dir=td)
-            self.assertIn("已写入", ok, f"六个 id 齐了就该过（{six}）")
+            old = _with_scale(td)
+            try:
+                six = "、".join(f"R{i}" for i in range(1, 7))
+                skills = ",".join(
+                    f'{{"id":"R{i}","level":2,"evidence":"x"}}' for i in range(1, 7)
+                )
+                ok = tools.save("profile", f'{{"skills":[{skills}]}}', out_dir=td)
+                self.assertIn("已写入", ok, f"六个 id 齐了就该过（{six}）")
 
-            alias = skills.replace('"level"', '"current"')
-            bad = tools.save("profile", f'{{"skills":[{alias}]}}', out_dir=td)
-            self.assertIn("level", bad)
-            self.assertIn("别名", bad)
+                alias = skills.replace('"level"', '"current"')
+                bad = tools.save("profile", f'{{"skills":[{alias}]}}', out_dir=td)
+                self.assertIn("level", bad)
+                self.assertIn("别名", bad)
+            finally:
+                tools.BASE, tools.DATA, tools.OUT = old
 
 
 if __name__ == "__main__":

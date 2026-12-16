@@ -9,6 +9,7 @@
 import json
 import os
 from contextvars import ContextVar
+from datetime import date
 from pathlib import Path
 
 from .workspace import DOCX_SUFFIX, PDF_SUFFIX, Workspace, has_docx, has_pdf, readable_suffixes
@@ -586,6 +587,14 @@ def _check_profile(data: dict) -> str:
         want = []
 
     got = [s.get("id") for s in skills if isinstance(s, dict)]
+    if not want:
+        # 标尺还是空白：说明还没定岗位。这时候落 profile 没有意义，
+        # 因为 level 是相对"这个岗位要什么"打的，没有标尺就没有参照。
+        return (
+            "还没有岗位标尺，profile 现在没有参照，不写盘。"
+            "先问用户想投什么岗位（公司/方向/级别），给出 4-6 项能力要求、每项 1-5 分，"
+            "用 set_target 存下来，再回头打分。"
+        )
     if want:
         missing = [i for i in want if i not in got]
         extra = [i for i in got if i not in want]
@@ -658,6 +667,118 @@ def save(target: str, content: str, out_dir: str = "") -> str:
     root.mkdir(parents=True, exist_ok=True)
     (root / filename).write_text(content, encoding="utf-8")
     return f"已写入 {root / filename}（{len(content)} 字符）"
+
+
+def _check_target(role: str, rows: list) -> str:
+    """标尺的验收。空标尺是产品的起点，所以这里只认"已经成形"的输入。"""
+    if not role.strip():
+        return "role 不能空。写清楚岗位名，比如「Agent 应用开发实习生」。"
+    if not isinstance(rows, list) or not 2 <= len(rows) <= 6:
+        got = len(rows) if isinstance(rows, list) else "不是数组"
+        return f"requirements 要 2-6 项，现在是 {got} 项。多了记不住，少了看不出差距。"
+    ids: list[str] = []
+    for i, r in enumerate(rows, 1):
+        if not isinstance(r, dict):
+            return f"第 {i} 项不是对象"
+        rid = str(r.get("id") or "").strip()
+        if not rid.startswith("R") or not rid[1:].isdigit():
+            return f'第 {i} 项的 id 要像 "R1"，现在是 {rid!r}'
+        if rid in ids:
+            return f"id 重复了：{rid}"
+        ids.append(rid)
+        if not str(r.get("name") or "").strip():
+            return f"{rid} 缺 name（这条能力叫什么）"
+        stage = r.get("stage")
+        if stage not in ("", None, "项目", "笔试", "面试"):
+            return (
+                f'{rid} 的 stage 是 {stage!r}，只能用「项目」「笔试」「面试」或留空。'
+                "界面按这一栏分组，自己起名字会散成一组一项。"
+            )
+        need = r.get("need")
+        if not isinstance(need, int) or not 1 <= need <= 5:
+            return (
+                f"{rid} 的 need 要 1-5 的整数，现在是 {need!r}。"
+                "这是岗位要求的分量，不是用户的分数。"
+            )
+    return ""
+
+
+def set_target(role: str, requirements: str, source: str = "") -> str:
+    """定这个会话的岗位标尺。以后打分、算差距都以它为准。
+
+    requirements 走 JSON 字符串而不是嵌套数组：模型拼数组时少括号、
+    把数字写成字符串的概率远高于拼一段 JSON 文本。
+    """
+    try:
+        rows = json.loads(requirements)
+    except json.JSONDecodeError as exc:
+        return (
+            f"requirements 要是合法 JSON 数组，当前不是：{exc}\n"
+            '形如 [{"id":"R1","name":"Python 工程能力","need":4,"stage":"项目","why":"JD 原文"}]\n'
+            "stage 只能填耦合的回路层名，没有就留空。"
+        )
+    problem = _check_target(role, rows)
+    if problem:
+        return f"标尺没通过校验，没有写盘。\n{problem}"
+
+    keep = ("id", "name", "need", "stage", "why")
+    clean = [{k: r.get(k, "" if k in ("stage", "why") else None) for k in keep} for r in rows]
+    for r in clean:
+        r["id"] = str(r["id"]).strip()
+        r["need"] = int(r["need"])
+
+    data = {
+        "role": role.strip(),
+        "updated": date.today().isoformat(),
+        "source": source.strip(),
+        "note": (
+            "need 是岗位要求的分值（1-5），不是用户的分数。"
+            "stage 说明这条能力靠哪一层回路练出来。"
+        ),
+        "requirements": clean,
+    }
+    d = _data()
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "target.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    warn = ""
+    prof = _out() / "profile.json"
+    if prof.exists():
+        try:
+            prof_data = json.loads(prof.read_text(encoding="utf-8"))
+            old = [s.get("id") for s in prof_data.get("skills") or []]
+        except (OSError, ValueError, TypeError):
+            old = []
+        gone = [str(i) for i in old if str(i) not in {r["id"] for r in clean}]
+        if gone:
+            warn = f"\n注意：已有的 profile.json 里 {'、'.join(gone)} 不在新标尺里，需要重新打分。"
+    brief = "、".join("{0} {1} {2}".format(r["id"], r["name"], r["need"]) for r in clean)
+    return f"已定岗位「{data['role']}」，{len(clean)} 项要求：{brief}{warn}"
+
+
+def rm(path: str) -> str:
+    """删掉自己写在草稿区的文件。用户给的材料不碰——那是他的原件。"""
+    ws = _WS.get()
+    if ws is None:
+        return "没有工作区，删不了。"
+    p = ws.draft(path)
+    if p is None:
+        return f"workspace/work/{path} 不在草稿区里，删不了。只能删你自己写在 work 里的文件。"
+    if not p.exists():
+        return f"workspace/work/{path} 不存在"
+    if p.is_dir():
+        try:
+            left = [q for q in p.rglob("*") if q.is_file()]
+            if left:
+                return f"workspace/work/{path} 里还有 {len(left)} 个文件，不删非空目录"
+        except OSError:
+            return f"workspace/work/{path} 读不了"
+        p.rmdir()
+        return f"已删除目录 workspace/work/{path}"
+    p.unlink()
+    return f"已删除 workspace/work/{path}"
 
 
 SCHEMAS = [
@@ -805,8 +926,8 @@ SCHEMAS = [
                 "resume（简历草稿）/ portfolio（作品集汇总）。"
                 "profile 的形状是 {\"skills\":[{\"id\":\"R1\",\"level\":2,"
                 "\"evidence\":\"档案依据\"}],\"radar\":{\"语言与框架\":5,...}}；"
-                "id 必须是岗位标尺（本轮 data/target.json）里的 R1-R6，level 是 0-5 的整数，"
-                "不合格会被拒收，不会写盘。"
+                "id 必须和 set_target 定下的标尺一一对应，level 是 0-5 的整数，"
+                "不合格会被拒收，不会写盘。标尺还空着就不能落 profile，先 set_target。"
             ),
             "parameters": {
                 "type": "object",
@@ -821,6 +942,55 @@ SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_target",
+            "description": (
+                "定这个工作区的岗位标尺，之后打分和算差距都以它为准。"
+                "不知道用户投什么就先问，别自己编一个岗位。"
+                "requirements 是 JSON 数组字符串，2-6 项，每项形如 "
+                '{"id":"R1","name":"能力名","need":1-5,"stage":"项目",'
+                '"why":"JD 或用户原话"}。'
+                "need 是岗位对这条能力的要求分量，不是用户当前的分数。"
+                "id 用 R1、R2……按顺序编。"
+                "stage 写这条能力主要靠哪一层练出来，只能用「项目」「笔试」「面试」这三个词"
+                "（界面按它分组，每项各起一个名字会散成六组）；确实说不清的留空。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "role": {"type": "string", "description": "岗位名，如「Agent 应用开发实习生」"},
+                    "requirements": {"type": "string", "description": "JSON 数组字符串"},
+                    "source": {
+                        "type": "string",
+                        "description": "要求从哪来：几份 JD、用户原话、还是行业共识。可留空",
+                    },
+                },
+                "required": ["role", "requirements"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rm",
+            "description": (
+                "删除你写在草稿区的文件或空目录，路径相对 workspace/work。"
+                "用户上传的材料（inbox）和产物（out）删不了——那是原件和交付物。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "相对 workspace/work 的路径，如 draft.md",
+                    }
+                },
+                "required": ["path"],
+            },
+        },
+    },
 ]
 
 REGISTRY = {
@@ -828,10 +998,12 @@ REGISTRY = {
     "read_file": read_file,
     "ls": ls,
     "write_file": write_file,
+    "rm": rm,
     "gap": gap,
     "radar": radar,
     "funnel": funnel,
     "company": company,
     "quiz": quiz,
+    "set_target": set_target,
     "save": save,
 }

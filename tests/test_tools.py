@@ -91,16 +91,53 @@ class SaveTest(unittest.TestCase):
 
     def test_save_profile_then_gap_roundtrip(self):
         with tempfile.TemporaryDirectory() as td:
-            # profile 必须对齐项目真实的 data/target.json（R1-R6），所以六项都要给
-            skills = [{"id": f"R{i}", "level": 4, "evidence": "x"} for i in range(1, 7)]
-            content = json.dumps({"skills": skills}, ensure_ascii=False)
+            # 仓库里的标尺是空白骨架，这里自己放一份六项的（新装的软件没有预设岗位）
+            old = (tools.BASE, tools.DATA, tools.OUT)
+            (Path(td) / "data").mkdir(parents=True, exist_ok=True)
+            (Path(td) / "data" / "target.json").write_text(
+                json.dumps(
+                    {
+                        "role": "测试岗",
+                        "requirements": [
+                            {"id": f"R{i}", "name": f"能力{i}", "need": 4}
+                            for i in range(1, 7)
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            tools.set_root(td)
+            try:
+                skills = [{"id": f"R{i}", "level": 4, "evidence": "x"} for i in range(1, 7)]
+                content = json.dumps({"skills": skills}, ensure_ascii=False)
 
-            msg = tools.save("profile", content, out_dir=td)
-            self.assertIn("已写入", msg)
+                msg = tools.save("profile", content, out_dir=td)
+                self.assertIn("已写入", msg)
 
-            out = tools.gap(profile_path=str(Path(td) / "profile.json"))
-            self.assertIn("缺口合计 0", out)
-            self.assertIn("OK", out)
+                out = tools.gap(profile_path=str(Path(td) / "profile.json"))
+                self.assertIn("缺口合计 0", out)
+                self.assertIn("OK", out)
+            finally:
+                tools.BASE, tools.DATA, tools.OUT = old
+
+    def test_save_profile_refuses_when_scale_is_blank(self):
+        """没定岗位就打分，162 分全是无根的。宁可拒收，让它先去问。"""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "data").mkdir()
+            (root / "data" / "target.json").write_text('{"role": "", "requirements": []}', encoding="utf-8")
+            old = (tools.BASE, tools.DATA, tools.OUT)
+            tools.set_root(td)
+            try:
+                msg = tools.save(
+                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"x"}]}', out_dir=td
+                )
+                self.assertIn("还没有岗位标尺", msg)
+                self.assertIn("set_target", msg)
+                self.assertFalse((root / "profile.json").exists())
+            finally:
+                tools.BASE, tools.DATA, tools.OUT = old
 
     def test_save_report_requires_substance(self):
         with tempfile.TemporaryDirectory() as td:

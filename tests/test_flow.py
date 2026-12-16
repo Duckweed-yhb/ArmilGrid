@@ -33,6 +33,21 @@ class FlowTest(unittest.TestCase):
             doc = docs / "现状.md"
             doc.write_text("# 现状\n会写 Python 脚本，没做过服务，没做过 agent。", encoding="utf-8")
             out = root / "out"
+            data = root / "data"
+            data.mkdir()
+            (data / "target.json").write_text(
+                json.dumps(
+                    {
+                        "role": "Agent 应用开发实习生",
+                        "requirements": [
+                            {"id": f"R{i}", "name": f"能力{i}", "need": 4}
+                            for i in range(1, 7)
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
 
             profile = {
                 "skills": [
@@ -68,6 +83,7 @@ class FlowTest(unittest.TestCase):
             cfg.max_steps = 10
             with (
                 mock.patch.object(tools, "OUT", out),
+                mock.patch.object(tools, "DATA", data),
                 mock.patch.object(loop.llm, "chat", fake_chat),
             ):
                 answer = loop.run("看看我差什么", cfg=cfg, out_dir=str(root / "runs"))
