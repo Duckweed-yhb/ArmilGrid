@@ -6,6 +6,27 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.11.0] - 2026-12-16
+
+### 变更
+
+- **数据边界重做**：从「读环境变量 `ARMIL_DOCS` 指的目录」改为「一次会话一个工作区」（`armilgrid/workspace.py`）。`runs/<时间戳>/` 下四个东西：`inbox`（用户上传）、`out`（产物）、`data`（标尺副本）、`trace.json`。之前那套只能自己用——换个人打开是空目录，然后模型开始猜 `/home`
+- `read_docs` / `read_file` 的路径改为**相对 inbox**，`path` 不再必填。模型的参数里从此不出现盘符
+- 工作区用 `ContextVar` 挂载，界面并发跑多个会话不会串
+- 岗位标尺直接写进 system（六项 id、名字、need 分值），不再给路径。早先给路径，模型就去 `read_file` 一个它读不到的文件，然后在回答里写「标尺我拿不到」
+
+### 新增
+
+- `Workspace.safe()`：`../..`、`/etc/passwd`、`C:/Windows` 一律返回 `None`；上传名带目录会被削成纯文件名
+- 界面右栏「材料」区：点上传或直接拖进去，列文件名与大小；「新会话」开一个干净的；会话 id 存 `localStorage`，刷新接回
+- `POST /api/session` 建会话、`POST /api/upload` 收文件、`GET /api/session` 查材料
+- 空 inbox 时 system 明确要求直接问用户要材料，不许对着空目录调读工具（`test_empty_inbox_makes_agent_ask` 盯着）
+- `tests/test_workspace.py`：6 条边界测试
+
+### 修复
+
+- README 里一处代码块被写成了制表符，渲染坏掉
+
 ## [0.10.0] - 2026-12-16
 
 ### 新增

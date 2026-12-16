@@ -23,8 +23,9 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
 
-左边是它干活的过程——每一把工具、传了什么参数、吐出什么，一条条排在时间线上；
-右边是产物，`career-profile.md`、`profile.json`、`radar.md` 点开就换。
+右栏上半是**材料**——你把自己的简历、笔记、JD 拖进去，它只看得到这些。
+右栏下半是**产物**——`career-profile.md`、`profile.json`、`radar.md`，点开就换。
+左边是它干活的过程：每一把工具、传了什么参数、吐出什么，一条条排在时间线上。
 
 没有 Electron，没有 React，没有 npm。一个 Python 标准库的 HTTP 服务，加一个 HTML 文件。
 
@@ -35,7 +36,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 .\.venv\Scripts\python.exe -m armilgrid "看看我差什么"  # 跑一轮看文字
 ```
 
-页面地址带上 `?run_id=xxx` 能接着看那一轮，刷新不丢。
+页面地址带上 `?session=xxx` 能回到那次会话。会话 id 存在浏览器里，刷新不丢；点「新会话」开一个干净的。
 
 ### 历史与回放
 
@@ -51,7 +52,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 命令行里接着上次聊：
 
 ```powershell
-.\.venv\Scripts\python.exe -m armilgrid --resume runs\20261216-114126.json "接着算我的差距"
+.\.venv\Scripts\python.exe -m armilgrid --resume runs\20261216-121218\trace.json "接着算我的差距"
 ```
 
 ### 上下文预算
@@ -147,26 +148,41 @@ data/companies.json 是空的。没有公司数据时不要编流程和面经，
 
 假模型不是「假装智能」，它只是把模型的话录下来。这里测的是工程，不是模型水平。
 
+## 材料从哪来
+
+以前靠一个环境变量指目录，agent 直接读你的硬盘。那样只能自己用：换个人打开，看到的是空目录，然后它开始猜 `/home`、`/Users`。
+
+现在一次会话一个工作区：
+
+```text
+runs/20261216-121218/
+  inbox/       你上传的东西。agent 只读这里
+  out/         它写出来的报告
+  data/        岗位标尺，从 data/ 复制一份
+  trace.json   这一轮的全过程
+```
+
+界面右栏把简历、笔记、JD 拖进去就行。它碰不到别的任何地方——不是靠它自觉，是 `Workspace.safe()` 对 `../..`、`/etc/passwd`、`C:/Windows` 一律返回 `None`，`read_file` 拿到 `None` 就直说「不在上传目录里」。
+
+什么都没传的时候它不硬算，开口要三样：简历或项目经历、学过的课与做过的题、目标岗位。这条写在 system 里，也有测试盯着（`test_empty_inbox_makes_agent_ask`）。
+
 ## 真跑过的样子
 
-2026-12-16，deepseek-v4.1-flash 经 OpenCode Go：
+2026-12-16，`deepseek-v4.1-flash` 经 OpenCode Go，会话 `20261216-121218`，inbox 里只有一份 11 行的简历：
 
-`	ext
-[1] read_docs(E:\future\yhb\02-职业与发展)   186 个 md
-[1] read_file(data\target.json)              六项，44 行
-[2] 上下文预算  3929 → 2863
-[2] read_file(README.md) / 就业\README.md / 学习进度与近期任务.md
-[3] 上下文预算  17497 → 9784
-[3] read_file(学习回路.md) / 个人工具箱\README.md / 面试准备\README.md
-[4] read_file(公司与招聘\README.md) / OSPP\README.md
-[5] 上下文预算  20430 → 19106
-[5] save(profile)                            六项 + 雷达，一次过
-[6] gap({})                                  缺口合计 12
-[7] save(report)                             2696 字
-`
+```text
+[1] read_docs({})            1 个文件
+[1] read_file("简历.md")      11 行
+[2] save(profile)            六项 + 雷达，一次过
+[3] gap({})                  缺口 15
+[4] save(report)             差距报告
+```
 
-六步收敛。这一轮之前烧过两次：第一次六步全在猜目录，第二次十二步存了三遍错格式。
-修的都是同一件事——把模型必然要问的事，提前写进 system 或工具描述。
+四步收敛，全程没出现过一个绝对路径。
+
+同一件事的另一面：inbox 空着问同一句话，它一步工具都没调，直接要材料。
+
+这一版之前烧过两次：第一次六步全在猜盘符，第二次十二步存了三遍错格式。修的都是同一件事——把模型必然要问的事，提前放进 system 或工具描述。
 
 ## 自检：这个项目现在算什么状态
 
@@ -207,7 +223,8 @@ armilgrid/
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
   budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
   tools.py      八把工具的函数 + schema
-  server.py     本地服务：/api/run 起一轮，/api/state 轮询，/api/runs 列历史
+  workspace.py  一次会话一个工作区：inbox / out / data，以及越界判定
+  server.py     本地服务：/api/session 建会话，/api/upload 收文件，/api/run 起一轮
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      一次运行落一个 JSON：过程 + 上下文
   check.py      自检：离线项打勾，真模型项写「待验」
@@ -217,13 +234,16 @@ armilgrid/
     index.html  界面，原生 JS，无构建
 start.bat       双击启动：起服务 + 开浏览器
 evals/cases/    五个固定任务集，每个带录好的模型回复与断言
-data/
+data/                默认标尺与库，每次开新会话复制一份进去
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
   questions.json     题库（现在空，等你提供）
   companies.json     公司库（现在空，等你提供）
   applications.json  投递记录（现在空，投一次记一条）
-out/                 产物：profile.json / career-profile.md / radar.md / projects.md ...
-runs/                每次运行的记录（过程 + 上下文），界面「历史」读这里
+runs/                会话。每次一个目录：
+  <时间戳>/inbox/      用户上传的材料
+  <时间戳>/out/        这次会话的产物
+  <时间戳>/data/       这次会话的标尺副本
+  <时间戳>/trace.json  全过程 + 上下文
 skill/               配方：九大模块的指令与配套材料
   SKILL.md
   references/        评分口径与数据纪律
