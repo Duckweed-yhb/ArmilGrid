@@ -1197,6 +1197,7 @@
         <span>接口地址（OpenAI 兼容）</span>
         <input id="f-base" placeholder="https://api.deepseek.com/v1" spellcheck="false">
       </label>
+      <div class="hint">OpenCode Go 填 <code>https://opencode.ai/inference/go/v1</code>；DeepSeek 官方填 <code>https://api.deepseek.com/v1</code>；本地 Ollama 填 <code>http://127.0.0.1:11434/v1</code>。</div>
       <label class="field">
         <span>API Key</span>
         <input id="f-key" placeholder="留空就不改现有的" spellcheck="false">
@@ -1205,15 +1206,18 @@
         <span>模型</span>
         <input id="f-model" placeholder="deepseek-chat" spellcheck="false">
       </label>
+      <div class="hint">模型名按服务商给的写，例如 OpenCode Go 的 <code>deepseek-v4.1-flash</code>、DeepSeek 官方的 <code>deepseek-chat</code>。</div>
       <label class="field">
         <span>网关会话头（多数接口不需要，OpenCode Go 填 x-opencode-session）</span>
         <input id="f-header" placeholder="留空就不改现有的" spellcheck="false">
       </label>
       <div class="two">
-        <label class="field"><span>最大步数</span><input id="f-steps" inputmode="numeric"></label>
-        <label class="field"><span>上下文预算（token）</span><input id="f-tokens" inputmode="numeric"></label>
+        <label class="field"><span>最大步数</span><input id="f-steps" inputmode="numeric" min="1" max="60"></label>
+        <label class="field"><span>上下文预算（token）</span><input id="f-tokens" inputmode="numeric" min="4000" max="2000000"></label>
       </div>
-      <div class="hint" id="set-hint">写进项目根目录的 .env，保存后立刻生效，不用重启。</div>
+      <div class="hint">预算按模型的上下文窗口填：64k 窗口填 64000，128k 填 128000。填小了会提前折叠早期步骤，看起来像"它忘了前面说过什么"；填得比窗口大，上游会自己截断，不报错但也白填。</div>
+      <div class="hint" id="set-hint">保存后立刻生效，不用重启。</div>
+      <div class="hint" id="env-hint"></div>
       <div class="row">
         <button class="primary" id="set-save">保存</button>
         <button class="ghost" id="set-cancel">关掉</button>
@@ -1284,6 +1288,9 @@ function fillSetup() {
   const key = document.getElementById('f-key');
   key.value = '';
   key.placeholder = conf.key_hint ? `现在是 ${conf.key_hint}，要换才填` : '粘贴你的 key';
+  if (conf.env_path) {
+    document.getElementById('env-hint').textContent = `配置写在 ${conf.env_path}`;
+  }
 }
 
 function say(text) {
