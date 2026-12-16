@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.27.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.28.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ tests/               99 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.27.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.28.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -255,6 +255,7 @@ copy .env.example .env
 
 - **文件**：上传的简历、笔记、JD，拖入对话区或点输入框左侧回形针，行尾 × 移除。
 - **产物**：应用写出的 `career-profile.md`、`profile.json`、`radar.md` 等，点击切换。
+- **材质**：壁纸给颜色，顶栏与侧栏是半透明玻璃，正文托成一张浮起的厚材质卡；弹窗、会话抽屉与下拉菜单走背景模糊。环境不支持 `backdrop-filter` 时退回不透明面。
 - **主题**：六套（纸白、墨、夜蓝、苔、陶、石墨），选择记在浏览器；`?theme=ink` 临时预览，不覆盖已选。
 - **字体**：四套（黑体、宋体、楷体、仿宋），在主题面板底部切换，默认宋体；`?font=kai` 临时预览。等宽字体只用于工具参数、JSON 与代码块。
 

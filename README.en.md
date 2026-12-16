@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.27.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.28.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.27.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.28.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -255,6 +255,7 @@ The left column is the run itself: every tool, its arguments and its return valu
 
 - **Files**: uploaded resumes, notes and postings, dragged into the chat or added with the paperclip left of the input box; the × at the end of a row removes one.
 - **Artifacts**: what the app wrote, such as `career-profile.md`, `profile.json` and `radar.md`, one tab each.
+- **Materials**: a wallpaper supplies the colour, the toolbar and sidebar are translucent glass, and the reading column sits on a raised thick-material card; sheets, the session drawer and popovers blur what is behind them. Environments without `backdrop-filter` fall back to opaque surfaces.
 - **Themes**: six (paper, ink, dusk, moss, clay, graphite), remembered in the browser; `?theme=ink` previews one without overwriting the choice.
 - **Fonts**: four (sans, Song, Kai, FangSong), switched at the bottom of the theme panel, Song by default; `?font=kai` previews one. Monospace is reserved for tool arguments, JSON and code blocks.
 
