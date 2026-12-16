@@ -12,9 +12,13 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parent.parent
+from .paths import bundle_dir, home
+
+# 模板是只读资源（打包后在临时解包目录里），runs 是可写数据。
+# 分开取，装到 Program Files 也不会因为写不了旁边那个 data/ 而报错。
+PROJECT = bundle_dir()
 TEMPLATE = PROJECT / "data"
-RUNS_DIR = PROJECT / "runs"
+RUNS_DIR = home() / "runs"
 
 # 零依赖就能读的格式。
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}

@@ -1,2 +1,12 @@
-# 当前无第三方依赖：HTTP 走 urllib，配置走 os.environ，JSON 走标准库。
-# 以后要加依赖写在这下面，并同步 README 的安装步骤。
+# 核心不开三方依赖：HTTP 走 urllib，配置走 os.environ，JSON 走标准库。
+# 下面这些只为两种"额外"场景，按需装，不装也能跑浏览器版。
+
+# 可选：读 PDF / Word 简历。不装就只有 md、txt、csv 这些能读。
+pypdf
+python-docx
+
+# 桌面窗口（python -m armilgrid app）要它。只有把项目装成 exe 才需要。
+pywebview
+
+# 打包成 exe（pyinstaller ArmilGrid.spec）
+pyinstaller

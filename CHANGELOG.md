@@ -6,6 +6,26 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.19.0] - 2026-12-16
+
+装成 Windows 应用。以前只能 `start.bat` 开浏览器，地址栏、标签页、书签栏都在——人一眼就觉得这是网页，不是软件。
+
+### 新增
+
+- **桌面窗口**：`armilgrid/desktop.py`，pywebview 开一个 1360×900 的窗口指向本地服务，没有地址栏。关窗即停服务，端口不留着
+- **端口自己找**：从 8770 往上试 40 个，被占就挪。再点一次不该弹 Errno 10048
+- **`ArmilGrid.spec`**：PyInstaller 配置，产物 `dist/ArmilGrid/ArmilGrid.exe`。选 folder 不选单文件：pywebview 底下是 pythonnet 加载 .NET，单文件每次启动都要解包，冷启动几十秒
+- **`armilgrid/paths.py`**：把"东西放哪"从各模块里抽出来。打包后先试 exe 同级（便携），写不进去改 `%APPDATA%\ArmilGrid`；开发时还是仓库根，行为不变
+- **首次运行自建 `.env`**：从打包进去的 `.env.example` 抄一份，用户只需粘 key，地址不用自己填
+- `python -m armilgrid app` 子命令
+
+### 变更
+
+- `server.serve()` 拆出 `make_server()`：窗口模式要自己拿 httpd，关窗时 `shutdown()` + `server_close()`
+- `workspace.py` / `server.py` 的模板目录和 runs 目录分开取：模板是只读资源（打包后在解包目录），runs 是可写数据
+- `requirements.txt` 不再写"无依赖"：列出 pypdf、python-docx、pywebview、pyinstaller，全是可选，不装也能跑浏览器版
+- 四条测试：端口真的空着、被占会跳过、服务起来能应答且关掉后释放、非打包时路径仍指向仓库
+
 ## [0.18.0] - 2026-12-16
 
 把「会话」当「工作区」摆出来。之前工作区其实一直存在——一次会话一个目录，装你的文件、它的产物、多轮对话——但界面上只露成右栏两段小标题，传文件还得瞄准一条窄带，输入框旁边没有入口。

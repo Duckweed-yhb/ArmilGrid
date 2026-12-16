@@ -2,13 +2,16 @@
 
 import json
 import os
+import socket
 import tempfile
+import threading
 import time
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from armilgrid import loop, server
+from armilgrid import desktop, loop, paths, server
 from armilgrid.config import Config, save_env
 from armilgrid.trace import Trace
 from armilgrid.workspace import Workspace
@@ -155,6 +158,44 @@ class WorkspaceInboxTest(unittest.TestCase):
             for bad in ("../outside.txt", str(outside), "", "nope.md", "."):
                 self.assertFalse(ws.remove_inbox(bad), bad)
             self.assertTrue(outside.exists())
+
+
+class DesktopShellTest(unittest.TestCase):
+    """桌面壳：端口自己找，服务能起能停。
+
+    打包之后没人帮他改端口、也没人帮他重启。这两件事错了，
+    双击就是"闪一下就没了"，用户没有任何线索。
+    """
+
+    def test_free_port_is_free(self):
+        port = desktop.free_port()
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", port))  # 能绑上就说明它真的空着
+
+    def test_skips_ports_already_taken(self):
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen(1)
+            taken = busy.getsockname()[1]
+            self.assertNotEqual(desktop.free_port(start=taken, tries=5), taken)
+
+    def test_server_answers_after_start_and_releases_port(self):
+        httpd = server.make_server(0)
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/config", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertIn("has_key", json.loads(r.read()))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_not_frozen_keeps_everything_in_the_repo(self):
+        # 开发时行为必须和以前一样，否则打了包才发现路径变了
+        self.assertFalse(paths.frozen())
+        self.assertEqual(paths.home(), paths.bundle_dir())
+        self.assertTrue(paths.env_file().name == ".env")
 
 
 class FileApiTest(unittest.TestCase):

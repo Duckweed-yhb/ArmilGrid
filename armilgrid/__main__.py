@@ -1,5 +1,6 @@
 """命令行入口。
 
+  python -m armilgrid app               开桌面窗口（双击 exe 就是这条路）
   python -m armilgrid "你的问题"          跑一轮，出结果
   python -m armilgrid --resume runs/x.json "接着问"   接着上次那轮聊
   python -m armilgrid serve [端口]        起界面，浏览器打开
@@ -12,10 +13,12 @@ from pathlib import Path
 
 from .config import Config, load_env
 from .loop import run
+from .paths import env_file
 from .trace import load
 from .workspace import RUNS_DIR, Workspace, seed_from
 
 USAGE = """用法：
+  python -m armilgrid app                      开桌面窗口
   python -m armilgrid "你的问题"                跑一轮
   python -m armilgrid --resume runs/x.json "接着问"  接着上次聊
   python -m armilgrid serve [端口]              起界面（默认 8770）
@@ -24,7 +27,7 @@ USAGE = """用法：
 
 
 def main() -> int:
-    load_env(".env")
+    load_env(str(env_file()))
     args = sys.argv[1:]
 
     if not args:
@@ -36,6 +39,11 @@ def main() -> int:
     if cmd in ("-h", "--help", "help"):
         print(USAGE)
         return 0
+
+    if cmd == "app":
+        from .desktop import main as desktop
+
+        return desktop()
 
     if cmd == "serve":
         from .server import serve

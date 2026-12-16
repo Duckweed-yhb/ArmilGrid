@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.18.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.19.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,22 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## 界面：双击就能用
 
-双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
+有两种打开方式，看你要不要那个地址栏。
+
+**装成 Windows 应用**：`dist\ArmilGrid\ArmilGrid.exe`，双击开一个自己的窗口，没有地址栏、没有标签页、没有书签栏。关掉窗口服务就跟着停。
+
+自己做一份这样的：
+
+```powershell
+.\.venv\Scripts\pip install pywebview pyinstaller
+.\.venv\Scripts\pyinstaller ArmilGrid.spec
+```
+
+产物在 `dist\ArmilGrid\`，整个文件夹可以拷到别的机器上，那台机器不用装 Python。第一次打开会在 exe 旁边生成 `.env` 和一个 `runs\`，key 在界面的「设置」里填。
+
+装在 `Program Files` 这类没写权限的地方也行：写不进去就自动改用 `%APPDATA%\ArmilGrid`。
+
+**源码跑**：双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
 
 右栏最上面是**工作区**：这一趟有几个文件、几件产物，一目了然。
 再往下是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
@@ -40,7 +55,8 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 想用命令行也行：
 
 ```powershell
-.\.venv\Scripts\python.exe -m armilgrid serve        # 起界面
+.\.venv\Scripts\python.exe -m armilgrid app          # 开桌面窗口
+.\.venv\Scripts\python.exe -m armilgrid serve        # 起服务，浏览器打开
 .\.venv\Scripts\python.exe -m armilgrid "看看我差什么"  # 跑一轮看文字
 ```
 
@@ -266,9 +282,12 @@ armilgrid/
   check.py      自检：离线项打勾，真模型项按 runs/ 里的实据判断，没实据就写「待验」
   evals.py      回放跑 case，比对工具序列、产物、确定性
   config.py     环境变量
+  paths.py      东西放在哪：装了 exe 会换到能写的地方，开发时还是仓库根
+  desktop.py    桌面窗口：找一个空端口，起服务，把窗口指过去
   web/
     index.html  界面，原生 JS，无构建
 start.bat       双击启动：起服务 + 开浏览器
+ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
 evals/cases/    五个固定任务集，每个带录好的模型回复与断言
 data/                默认标尺与库，每次开新会话复制一份进去
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
@@ -286,7 +305,7 @@ skill/               配方：九大模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/               49 条测试，含端到端流程、边界与服务端事件收集
+tests/               64 条测试，含端到端流程、边界与服务端事件收集
 ```
 
 ### 验收

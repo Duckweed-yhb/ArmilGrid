@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.18.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.19.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,10 +23,22 @@ The repository holds two layers:
 
 ## The interface: double-click and go
 
-Double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
+Two ways in, depending on whether you want an address bar.
 
-The top of the right pane is **the goal** — which capabilities the role asks for, how much of each, what this round scored you, which one to fix now. It collapses.
-Expanded, it is grouped by stage of the loop: a project group and a written-test group, each carrying its own remaining gap.
+**Install it as a Windows app**: `dist\ArmilGrid\ArmilGrid.exe` opens its own window — no address bar, no tabs, no bookmarks bar. Close the window and the server stops with it.
+
+Build your own copy:
+
+```powershell
+.\.venv\Scripts\pip install pywebview pyinstaller
+.\.venv\Scripts\pyinstaller ArmilGrid.spec
+```
+
+Output lands in `dist\ArmilGrid\`; the whole folder can be copied to a machine with no Python installed. The first launch creates a `.env` and a `runs\` beside the exe; the key goes in through the app's own settings panel.
+
+Installed somewhere unwritable such as `Program Files`? It falls back to `%APPDATA%\ArmilGrid` on its own.
+
+**Run from source**: double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
 
 The top of the right pane is the **workspace**: how many files it holds, how many artifacts it has produced.
 
@@ -44,7 +56,8 @@ The **theme** menu at the top right carries six palettes: paper, ink, dusk, moss
 The command line still works:
 
 ```powershell
-.\.venv\Scripts\python.exe -m armilgrid serve        # start the UI
+.\.venv\Scripts\python.exe -m armilgrid app          # open the desktop window
+.\.venv\Scripts\python.exe -m armilgrid serve        # start the UI for a browser
 .\.venv\Scripts\python.exe -m armilgrid "what am I missing"  # one run, text only
 ```
 
@@ -270,9 +283,12 @@ armilgrid/
   check.py      self-check: offline items tick, real-model items judged on evidence in runs/, "pending" otherwise
   evals.py      replay cases, compare tool sequence, artifacts, determinism
   config.py     environment variables
+  paths.py      where things live: next to the exe once packaged, the repo root otherwise
+  desktop.py    desktop window: find a free port, start the server, point the window at it
   web/
     index.html  the UI. plain JS, no build step
 start.bat       double-click: start the server, open the browser
+ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
 evals/cases/    five fixed tasks, each with a recorded reply and assertions
 data/                default rubric and databases, copied into every new session
   target.json        the role rubric (six axes, 0-5 each)
@@ -290,7 +306,7 @@ skill/               the recipe: nine modules, docs and examples
   templates/         starting skeletons for projects and courses
   examples/          full conversation walkthroughs
 docs/agent/          design doc (§2.6 tech stack, §2.9 acceptance) and roadmap
-tests/               49 tests, end-to-end flow, bounds and server event collection
+tests/               64 tests, end-to-end flow, bounds and server event collection
 ```
 
 ### Acceptance

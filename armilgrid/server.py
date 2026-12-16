@@ -18,12 +18,16 @@ from urllib.parse import parse_qs, urlparse
 
 from .config import Config, load_env, save_env
 from .loop import new_messages, run
+from .paths import bundle_dir, env_file, home
 from .trace import load
 from .workspace import Workspace, find
 
-WEB_DIR = Path(__file__).resolve().parent / "web"
-RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
-ROOT = RUNS_DIR.parent
+# 页面是只读资源（打包后在解包目录里），runs 和 .env 是可写数据（可能在 %APPDATA%）
+WEB_DIR = bundle_dir() / "armilgrid" / "web"
+if not WEB_DIR.is_dir():  # 开发时 __file__ 就在 armilgrid/ 里
+    WEB_DIR = Path(__file__).resolve().parent / "web"
+RUNS_DIR = home() / "runs"
+ROOT = home()
 RUNS: dict[str, dict] = {}
 STOPS: dict[str, threading.Event] = {}
 _LOCK = threading.Lock()
@@ -493,14 +497,25 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": "没有这个路径"}, 404)
 
 
+def make_server(port: int = 8770) -> ThreadingHTTPServer:
+    """起一个只绑本机的服务，返回它但不开始跑。
+
+    分开是因为桌面窗口要自己拿这个对象：窗口点关闭时得把服务一起停掉，
+    不然端口会一直被占着，下次打开就起不来。
+    """
+    load_env(str(env_file()))
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
 def serve(port: int = 8770) -> None:
-    load_env(".env")
+    httpd = make_server(port)
     cfg = Config()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"ArmilGrid 界面：http://127.0.0.1:{port}")
+    print(f"ArmilGrid 界面：http://127.0.0.1:{httpd.server_address[1]}")
     if not cfg.ready():
         print("提醒：还没配 LLM_API_KEY，界面上点发送会报错。")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n已停止")
+    finally:
+        httpd.server_close()

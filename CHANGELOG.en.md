@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-12-16
+
+Ships as a Windows app. Until now the only way in was `start.bat` opening a browser, address bar and tab strip and bookmarks bar included — which reads as a web page, not as software.
+
+### Added
+
+- **Desktop window**: `armilgrid/desktop.py` opens a 1360×900 pywebview window pointed at the local server, no address bar. Closing it stops the server and releases the port
+- **Finds its own port**: tries 40 upward from 8770. Opening a second copy should not surface Errno 10048
+- **`ArmilGrid.spec`**: PyInstaller config, output `dist/ArmilGrid/ArmilGrid.exe`. Folder rather than one-file: pywebview loads .NET via pythonnet, and a one-file build unpacks on every launch — tens of seconds of cold start
+- **`armilgrid/paths.py`**: "where things live" pulled out of each module. Packaged, it prefers the exe's own directory (portable) and falls back to `%APPDATA%\ArmilGrid` when unwritable; from source it stays at the repo root, unchanged
+- **First launch writes `.env`** from the bundled `.env.example`, so only the key has to be pasted
+- `python -m armilgrid app` subcommand
+
+### Changed
+
+- `server.serve()` split into `make_server()`: the window mode needs the httpd object to `shutdown()` and `server_close()` on exit
+- `workspace.py` / `server.py` resolve templates and the runs directory separately: templates are read-only resources (unpacked beside the exe), runs are writable data
+- `requirements.txt` no longer claims zero dependencies: pypdf, python-docx, pywebview, pyinstaller, all optional
+- Four tests: the port really is free, an occupied one is skipped, the server answers and releases the port, and unpackaged paths still point at the repo
+
 ## [0.18.0] - 2026-12-16
 
 The "session" is now shown as what it always was: a workspace. One run, one directory holding your files, its artifacts and the whole conversation — but the UI only ever exposed it as two small headings, and uploading meant aiming at a narrow strip.
