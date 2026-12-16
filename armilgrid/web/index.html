@@ -34,10 +34,12 @@
     --danger-ink: #ffffff;
 
     /* 正文的字体族、字号、行高。主题只管颜色，字体单独一组
-       [data-font=...] 覆盖，见下面 */
+       [data-font=...] 覆盖，见下面。--font-em 是强调用的字族：
+       宋体没有真粗体，浏览器合成出来的粗体发糊，强调改走黑体 */
     --font-body: -apple-system, "Segoe UI Variable Text", "Segoe UI",
       "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
-    --font-size: 14.5px;
+    --font-em: inherit;
+    --font-size: 15px;
     --line-body: 1.7;
 
     /* 圆角：外层 = 内层 + 内边距，避免嵌套面半径打架 */
@@ -252,28 +254,33 @@
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); background-clip: content-box; }
-  /* 正文三套中文字体。字号和行高跟着调：宋体、楷体笔画细，同样 14.5px 会显小 */
+  /* 正文三套中文字体。字号和行高跟着调：宋体、楷体笔画细，同样字号会显小。
+     长文阅读不低于 16px，行距按中文口径 1.75，比西文的 1.5 松一档 */
   [data-font=sans] {
     --font-body: -apple-system, "Segoe UI Variable Text", "Segoe UI",
       "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
-    --font-size: 14.5px;
+    --font-em: inherit;
+    --font-size: 15px;
     --line-body: 1.7;
   }
   [data-font=song] {
     --font-body: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
       "STSong", "SimSun", serif;
-    --font-size: 15px;
-    --line-body: 1.8;
+    --font-em: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-size: 16px;
+    --line-body: 1.75;
   }
   [data-font=kai] {
     --font-body: "Kaiti SC", "STKaiti", "KaiTi", "KaiTi_GB2312", "SimSun", serif;
-    --font-size: 15.5px;
-    --line-body: 1.78;
+    --font-em: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-size: 16.5px;
+    --line-body: 1.75;
   }
   [data-font=fang] {
     --font-body: "FangSong", "STFangsong", "FangSong_GB2312", "SimSun", serif;
-    --font-size: 15px;
-    --line-body: 1.82;
+    --font-em: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-size: 16px;
+    --line-body: 1.78;
   }
 
   body {
@@ -483,6 +490,11 @@
     grid-template-columns: minmax(0, 1fr) 440px;
     min-height: 0;
   }
+  /* 侧栏收起来：右栏整块撤掉，正文卡占满，左右留边对称 */
+  [data-panel=off] main { grid-template-columns: minmax(0, 1fr); }
+  [data-panel=off] aside { display: none; }
+  [data-panel=off] .chat { margin-inline: 14px; }
+  [data-panel=off] form { padding-inline: max(18px, calc((100% - 880px) / 2)); }
   /* 正文托一块厚材质，四周留出壁纸：chrome 是薄玻璃，读字的地方要压得住 */
   .chat {
     display: flex;
@@ -497,10 +509,17 @@
       0 14px 36px -20px rgba(18, 18, 23, .3);
     overflow: hidden;
   }
-  #stream { flex: 1; overflow-y: auto; padding: 24px 26px 8px; }
+  /* 阅读列居中：靠内边距把行宽压到 760px，而不是让文字贴着左边、右边空一片。
+     侧栏收起来时列宽放到 880px，仍然居中 */
+  #stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px max(26px, calc((100% - 760px) / 2)) 8px;
+  }
+  [data-panel=off] #stream { padding-inline: max(26px, calc((100% - 880px) / 2)); }
   .turn { margin-bottom: 22px; }
   .ask {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.6;
     font-weight: 500;
     color: var(--ink);
@@ -534,7 +553,7 @@
     padding: 8px 11px;
     border-radius: var(--r-sm);
     font-size: 12px;
-    max-width: 640px;
+    max-width: none;
   }
   .budget {
     margin: 6px 0 6px 4px;
@@ -553,10 +572,10 @@
   /* 模型说的是 markdown，界面得把它排出来，不能把 # 和 | 直接摊给人看 */
   .md {
     white-space: normal;
-    /* 跟着全局字体走：宋体楷体的字面比雅黑小，正文只比 --font-size 小半档 */
+    /* 跟着全局字体走，不再往下减：长文阅读字号就是 --font-size */
     font-family: inherit;
-    font-size: calc(var(--font-size) - 0.5px);
-    line-height: 1.85;
+    font-size: var(--font-size);
+    line-height: 1.75;
     color: var(--ink-2);
     word-break: break-word;
   }
@@ -565,26 +584,26 @@
   .md h2, .md h3, .md h4, .md h5, .md h6 {
     font-family: inherit;
     font-weight: 600;
-    line-height: 1.4;
-    margin: 20px 0 8px;
+    line-height: 1.35;
+    margin: 26px 0 10px;
     letter-spacing: -.011em;
     text-wrap: balance;
     color: var(--ink);
   }
-  .md h2 { font-size: 17px; }
-  .md h3 { font-size: 15px; }
-  .md h4 { font-size: 14px; }
-  .md h5, .md h6 { font-size: 13px; color: var(--mute); }
-  .md p { margin: 9px 0; }
-  .md ul, .md ol { margin: 9px 0; padding-left: 22px; }
-  /* 长文限制行宽：一行到底会让人找不到下一行 */
-  .final { max-width: 660px; }
-  .saved .md { max-width: 660px; }
+  .md h2 { font-size: 19px; }
+  .md h3 { font-size: 17px; }
+  .md h4 { font-size: 16px; }
+  .md h5, .md h6 { font-size: 14.5px; color: var(--mute); }
+  .md p { margin: 14px 0; }
+  .md ul, .md ol { margin: 14px 0; padding-left: 24px; }
+  /* 行宽由 #stream 的内边距统一管，这里不再各设一个 660 */
+  .final { max-width: none; }
+  .saved .md { max-width: none; }
   .md table, .md pre { max-width: none; }
-  .md li { margin: 3px 0; }
-  .md li > ul, .md li > ol { margin: 3px 0; }
+  .md li { margin: 7px 0; }
+  .md li > ul, .md li > ol { margin: 7px 0; }
   .md code {
-    font: 12.5px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace;
     background: var(--card-2);
     padding: 1px 5px;
     border-radius: 4px;
@@ -592,41 +611,43 @@
   .md pre {
     background: var(--card-2);
     border-radius: var(--r-sm);
-    padding: 11px 13px;
+    padding: 12px 14px;
     overflow-x: auto;
-    margin: 11px 0;
+    margin: 14px 0;
   }
-  .md pre { border-radius: 4px; }
-  .md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; }
+  .md pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; }
   .md table {
     border-collapse: collapse;
-    margin: 12px 0;
-    font-size: 13px;
+    margin: 14px 0;
+    font-size: 14px;
     width: max-content;
     min-width: 100%;
   }
   .md th, .md td {
     border: 1px solid var(--line);
-    padding: 6px 10px;
+    padding: 7px 11px;
     text-align: left;
     vertical-align: top;
+    line-height: 1.6;
   }
   .md th {
     background: var(--card-2);
     font-weight: 600;
     white-space: nowrap;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--ink-2);
   }
   .md blockquote {
-    margin: 11px 0;
-    padding: 3px 13px;
+    margin: 14px 0;
+    padding: 3px 14px;
     border-left: 2px solid var(--line);
     color: var(--ink-2);
   }
-  .md hr { border: 0; border-top: 1px solid var(--line-soft); margin: 20px 0; }
+  .md hr { border: 0; border-top: 1px solid var(--line-soft); margin: 24px 0; }
   .md a { color: var(--accent); text-underline-offset: 2px; }
-  .md strong { font-weight: 600; }
+  /* 宋体、楷体没有真粗体，合成的粗体在 16px 上发糊。强调换成黑体，
+     这也是中文正文的常规做法：宋体行文、黑体着重 */
+  .md strong { font-family: var(--font-em); font-weight: 600; color: var(--ink); }
 
   .saved { margin: 9px 0 2px; }
   .saved .key {
@@ -669,7 +690,7 @@
   .pending { color: var(--mute); font-size: 13px; padding-left: 16px; }
   form {
     border-top: 1px solid var(--line);
-    padding: 13px 18px 14px;
+    padding: 13px max(18px, calc((100% - 760px) / 2)) 14px;
     display: flex;
     gap: 10px;
     align-items: flex-end;
@@ -1055,15 +1076,17 @@
     font-size: calc(var(--font-size) - 0.5px);
     line-height: 1.9;
     padding: 9vh 2px 48px;
-    max-width: 40ch;
+    /* 中文一个 ch 只有半个字宽，40ch 会把句子折在词中间，按 em 算 */
+    max-width: 33em;
     text-wrap: pretty;
   }
   .empty .lead {
     margin: 0 0 9px;
     font: inherit;
-    font-size: 15.5px;
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: -.01em;
+    text-wrap: balance;
     color: var(--ink);
   }
   .empty p { margin: 0; }
@@ -1277,8 +1300,8 @@
   }
 </style>
 <script>
-// 进页面先上色、先选字体，避免先白一下、字跳一下。
-// ?theme=ink 与 ?font=kai 只影响这一次，不覆盖你的选择
+// 进页面先上色、先选字体、先定侧栏开合，避免先白一下、字跳一下、栏闪一下。
+// ?theme=ink / ?font=kai / ?panel=off 只影响这一次，不覆盖你的选择
 (function () {
   try {
     var p = new URLSearchParams(location.search);
@@ -1286,6 +1309,8 @@
       p.get('theme') || localStorage.getItem('armil_theme') || 'paper';
     document.documentElement.dataset.font =
       p.get('font') || localStorage.getItem('armil_font') || 'song';
+    document.documentElement.dataset.panel =
+      p.get('panel') || localStorage.getItem('armil_panel') || 'on';
   } catch (e) {}
 })();
 </script>
@@ -1310,6 +1335,7 @@
       </div>
     </span>
     <button class="ghost" id="hist-btn">会话</button>
+    <button class="ghost" id="panel-btn" aria-pressed="true" title="收起右栏（Ctrl+\）">侧栏</button>
     <span class="picker">
       <button class="ghost" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themes">主题</button>
       <div class="themes" id="themes" hidden></div>
@@ -2408,6 +2434,32 @@ document.addEventListener('keydown', (e) => {
 });
 
 applyTheme(document.documentElement.dataset.theme || 'paper', false);
+
+// 右栏开合。收起后正文占满，行宽放到 880；选择记在浏览器，Ctrl+\ 也能切
+const panelBtn = document.getElementById('panel-btn');
+
+function applyPanel(state, remember) {
+  const on = state !== 'off';
+  swapTokens(() => { document.documentElement.dataset.panel = on ? 'on' : 'off'; });
+  panelBtn.setAttribute('aria-pressed', String(on));
+  panelBtn.textContent = on ? '收起侧栏' : '显示侧栏';
+  panelBtn.title = (on ? '收起右栏' : '展开右栏') + '（Ctrl+\\）';
+  if (remember) {
+    try { localStorage.setItem('armil_panel', on ? 'on' : 'off'); } catch (e) {}
+  }
+}
+
+panelBtn.onclick = () => {
+  applyPanel(document.documentElement.dataset.panel === 'off' ? 'on' : 'off', true);
+};
+
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey && e.key === '\\')) return;
+  e.preventDefault();
+  applyPanel(document.documentElement.dataset.panel === 'off' ? 'on' : 'off', true);
+});
+
+applyPanel(document.documentElement.dataset.panel || 'on', false);
 
 document.getElementById('new-btn').onclick = (e) => {
   e.stopPropagation();
