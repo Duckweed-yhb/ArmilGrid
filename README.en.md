@@ -14,14 +14,14 @@
 
 Give it a target role and a resume. It scores you against the role's requirements line by line, names what is missing, then hands you one project that closes the gap and is worth showing. The project gets split into Markdown lessons, so building it is the studying.
 
-Four steps: pick the role, score, find the gap, get a project.
+Five steps: pick the role, score, find the gap, get a project, practise the interview.
 
 The repository holds two layers:
 
 | Layer | What it is | Where |
 |---|---|---|
 | Skill | One instruction, nine modules. Paste it into any AI assistant and it walks you through the same process | `skill/` |
-| Agent | Those nine modules turned into thirteen tools, plus a loop that decides what to call next, with a window on top | `armilgrid/` |
+| Agent | Those nine modules turned into fifteen tools, plus a loop that decides what to call next, with a window on top | `armilgrid/` |
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool calls on the left, goal panel, files and artifacts on the right" width="900">
 
@@ -122,7 +122,7 @@ To continue from the command line:
 .\.venv\Scripts\python.exe -m armilgrid --resume runs\20261216-121218\trace.json "keep going on my gaps"
 ```
 
-## Thirteen tools
+## Fifteen tools
 
 | Tool | Arguments | What it does |
 |---|---|---|
@@ -135,6 +135,8 @@ To continue from the command line:
 | `gap` | none | Scores the profile against the scale, item by item |
 | `radar` | none | Six-axis capability bars, written to `radar.md` |
 | `quiz` | `action, topic, count, qid` | Draws questions, reveals answers |
+| `resume` | `action, path?, role?, review?` | Resume review: four items at 25 each, every note anchored to a quote, written to `resume-review.md` |
+| `mock` | `action, topic, count, qid, answer, report, score?` | Mock interview: draw, record answers, close with a report in `interview-<time>.md` |
 | `company` | `name` | Looks up hiring areas in the company database |
 | `apply` | `company, role, status?, date?, note?` | Records an application. Same company and role updates the row |
 | `funnel` | none | Counts and ratios at each application stage |
@@ -158,6 +160,21 @@ The largest gap is R2 (agent loop and tool calls): 0 out of 4...
 ```
 
 Those `[step N]` lines are the model choosing what to call and with which arguments. It may read the resume first, or the job description, or pick wrong and try another file. It is not a hard-coded pipeline.
+
+### Resume, questions, interview
+
+Four jobs on this line, and four tools, because they fail in different ways:
+
+| You want | Tool | What it blocks |
+|---|---|---|
+| Which abilities the role wants and which are missing | `gap` | No scale, no score: it refuses to compute a gap against a blank scale |
+| Whether the resume reads well | `resume` | Every comment carries a quote; a quote it cannot find in the file is rejected |
+| Memorising answers | `quiz` | An empty bank is stated as empty, never filled with a template |
+| Saying it out loud | `mock` | No closing before every question is answered; a report shorter than the questions is refused |
+
+The resume review scores four items at 25 each: project evidence, role fit, structure, wording. Each item carries three things: the quote, the problem, the rewritten line. The tool adds the total; a total the model reports itself is ignored.
+
+A mock interview asks one question at a time and records your exact words as you answer. Closing writes two places: the report into `out/interview-<time>.md`, one summary row into `interviews.json` next to the install, beside the application log. Ask in another session how many rounds you have done and the average, and it reads the same file.
 
 ### Why so few parameters
 
@@ -282,7 +299,7 @@ armilgrid/
   __main__.py   CLI entry: one run / --resume / serve / eval / check
   loop.py       the while loop: ask the model, run tools, feed results back, ask again
   budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      thirteen tools, functions plus schemas
+  tools.py      fifteen tools, functions plus schemas
   workspace.py  one workspace per session: inbox / work / out / data, and the bounds check
   server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call. no retry, no swallowed errors
@@ -302,6 +319,7 @@ data/                default scale and databases, copied into every new session
   questions.json     question bank: 52, each with a reference answer
   companies.json     company database: 20, stages and interview reports left blank
   applications.json  template for the log; the live log sits next to the install
+  interviews.json    mock interview rounds; also next to the install, created after round one
 runs/                sessions, one directory each:
   <timestamp>/meta.json     conversation or task, its name, its goal
   <timestamp>/inbox/        what the user uploaded

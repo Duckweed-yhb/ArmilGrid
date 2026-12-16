@@ -281,7 +281,7 @@ ArmilGrid/
 ├── armilgrid/                    Agent 层代码
     ├── loop.py                   while 循环，支持注入 model 与 messages
     ├── budget.py                 上下文预算：截断 + 折叠
-    ├── tools.py                  十三把工具 + schema
+    ├── tools.py                  十五把工具 + schema
     ├── workspace.py              会话工作区：inbox / work / out / data + 越界判定
     ├── server.py                 本地服务：会话、上传、起一轮、历史
     ├── evals.py / check.py       回放评测 / 自检
@@ -391,7 +391,7 @@ python -m armilgrid "我现在能做什么，还差什么"
 这一天暴露了三个问题，全不是逻辑 bug，而是「把模型不知道的事情留给它猜」：
 不知道档案在哪（猜了六步路径）、不知道 profile 长什么样（连存三遍不同格式）、不知道 radar 六维叫什么（自己起了名字）。修法都是同一件事——**在它开口之前，把它必然要问的事情写进 system 或工具描述**。
 
-八把工具、49 条单测、5 个回放 case 全过；`questions.json`、`companies.json`、`applications.json` 三个库仍是空的，对应工具会明确返回"缺什么"而不是编造。
+十五把工具、96 条单测、7 个回放 case 全过；`questions.json` 有 52 题，`companies.json` 20 家但流程一栏全空，`applications.json` 只有模板。数据没到的地方，工具会明确返回"缺什么"，不编。
 
 **同日重构数据边界**：从「读环境变量指的目录」换成「一次会话一个工作区」（§2.8.2）。
 两次实测：inbox 空着问同一句话，**一步工具都没调**，直接开口要简历、要题量、要 JD；

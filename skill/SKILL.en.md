@@ -292,28 +292,26 @@ Help the user find what to improve in their resume. It complements Phase 2 (the 
 1. Resume content — text; if a PDF/DOCX file is uploaded, extract the text first and confirm the extraction is complete
 2. Target role — optional; read from the career profile, and if missing, ask one question before scoring
 
-**Review dimensions (score each 0–10):**
+**Review dimensions (25 each, 100 total):**
 
-1. **Scannability** — can a recruiter see the highlights in 10 seconds? Length, layout, information density
-2. **Results over duties** — does each bullet state an outcome, a number, or an impact — or just list responsibilities?
-3. **Target-role fit** — do keywords, skills, and experience match the target role or job description?
-4. **Project & tech description** — are projects STAR-shaped? Is the user's personal contribution clear versus team work? Is the tech stack named precisely?
-5. **Differentiation** — is there anything a recruiter would remember after reading?
-6. **Polish** — typos, tense/format consistency, contact info, ordering
+1. **Project evidence (E1)** — does each role show what was built, what it was built with, and how much it moved? Duties without outcomes cap this score
+2. **Role fit (E2)** — do keywords, skills, and experience hit the target role? With no target role, judge against common R&D internship postings
+3. **Structure (E3)** — can a reader find contact, school and major, timeline, projects, skills within six seconds? Reverse chronological, one page, no course list
+4. **Wording (E4)** — verb first, one thing per line. Stacked "responsible for / participated in / assisted with" and unquantified adjectives both count against it
 
 **Output:**
 
-- Overall score (0–10, average of dimensions) + a one-sentence diagnosis
-- Dimension scores with a prioritized issue list: **must-fix / should-fix / nice-to-have**
-- For the top 2–3 issues: original line → rewritten example
+- Overall score (the four added up, 100 total) + a one-sentence diagnosis
+- For each item: the quote (verbatim), the problem, the rewritten line
+- Top three fixes, ordered by "what improves the resume most if fixed first"
 - Link to the career profile: update the skill matrix from what the resume reveals, and feed missing items into the Phase 2 gap list
 
 **Rules:**
 
 - Never invent experience, numbers, or achievements that the resume doesn't contain
 - Never help inflate or fabricate a resume — honesty is a hard line
-- Every issue must quote the resume line and explain why it weakens the resume for the target role
-- Prioritize by "what improves the resume most if fixed first", not by ease
+- Every quote must be verbatim from the file; don't polish a line and then cite the polish
+- Every issue must explain why it weakens the resume for the target role
 - If the resume doesn't mention the target role at all, flag fit as the top priority rather than polishing bullets
 
 ## Mock Interview & Written Test (模拟笔试与面试)
@@ -346,9 +344,11 @@ Two practice modes that put the user in the real situation — a timed written t
 **Mock interview:**
 
 - Run one question at a time, like a real interview — wait for the user's answer before the next question
+- Record the answer in the user's own words right after they speak; no closing before every question is answered, and never tidy a vague answer into a polished one
 - After each answer: 1 strength, 1 improvement, a model answer structure, and a **delivery note** — pacing, answer-first structure ("conclusion first, then details"), and fluency under follow-ups (STAR for behavioral, first principles for technical) — keep feedback short, 2–4 sentences
 - Default session: 8 questions (~30–40 min), adjustable; mix round types to match the target role
-- End with a summary: overall impression, top 3 strengths, top 3 gaps, and which gaps flow into the gap list / skill matrix
+- Close with a report: per-question feedback plus what to practise next, length scaled to the question count (at least 70 characters per question)
+- After the report, log one row (date, topic, count, self-score) so the next session can show the average
 
 **Rules:**
 
