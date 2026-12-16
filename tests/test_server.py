@@ -134,6 +134,29 @@ class ConfigApiTest(unittest.TestCase):
             self.assertNotIn("1234567890", json.dumps(d, ensure_ascii=False))
 
 
+class WorkspaceInboxTest(unittest.TestCase):
+    """工作区收文件、删文件。删除比写入更危险，边界同样由代码守。"""
+
+    def test_remove_inbox_deletes_only_that_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace.create(td)
+            (ws.inbox / "a.md").write_text("x", encoding="utf-8")
+            (ws.inbox / "b.md").write_text("y", encoding="utf-8")
+            self.assertTrue(ws.remove_inbox("a.md"))
+            self.assertFalse((ws.inbox / "a.md").exists())
+            # 只删点名的那个，别的一律不动
+            self.assertTrue((ws.inbox / "b.md").exists())
+
+    def test_remove_inbox_refuses_to_escape(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace.create(td)
+            outside = Path(td) / "outside.txt"
+            outside.write_text("keep me", encoding="utf-8")
+            for bad in ("../outside.txt", str(outside), "", "nope.md", "."):
+                self.assertFalse(ws.remove_inbox(bad), bad)
+            self.assertTrue(outside.exists())
+
+
 class FileApiTest(unittest.TestCase):
     def test_file_names_do_not_escape_out(self):
         # Handler 里的路径校验逻辑：含分隔符的直接拒

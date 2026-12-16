@@ -473,6 +473,26 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
+    def do_DELETE(self) -> None:
+        u = urlparse(self.path)
+        qs = parse_qs(u.query)
+
+        if u.path == "/api/upload":
+            sid = (qs.get("session") or [""])[0]
+            name = (qs.get("name") or [""])[0]
+            ws = find(RUNS_DIR, sid)
+            if ws is None:
+                self._json({"error": "没有这个会话"}, 404)
+                return
+            if not ws.remove_inbox(name):
+                self._json({"error": f"工作区里没有这个文件：{name}"}, 404)
+                return
+            self._json({"removed": name, **ws.as_dict()})
+            return
+
+        self._json({"error": "没有这个路径"}, 404)
+
+
 def serve(port: int = 8770) -> None:
     load_env(".env")
     cfg = Config()

@@ -137,6 +137,21 @@ class Workspace:
         target.write_bytes(data)
         return target
 
+    def remove_inbox(self, name: str) -> bool:
+        """从 inbox 删一个文件，删掉返回 True。
+
+        走 safe()，所以 '../x' 和绝对路径一律 False——
+        删东西这件事更要靠代码拦，不能靠调用方守规矩。
+        """
+        target = self.safe(name)
+        if target is None or not target.is_file():
+            return False
+        try:
+            target.unlink()
+        except OSError:
+            return False
+        return True
+
     def id(self) -> str:
         return self.root.name
 

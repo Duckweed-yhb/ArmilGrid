@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-12-16
+
+The "session" is now shown as what it always was: a workspace. One run, one directory holding your files, its artifacts and the whole conversation — but the UI only ever exposed it as two small headings, and uploading meant aiming at a narrow strip.
+
+### Added
+
+- **Attach from the input box**: a paperclip left of the textarea; pick files and they land in the workspace. The whole chat pane also accepts dropped files, not just the sidebar
+- **It says so**: after files land, a line appears in the conversation — "put into the workspace: resume.md" — otherwise there is no feedback
+- **Workspace header**: file count and artifact count for this run, top right of the sidebar
+- **Remove a file**: hovering a row reveals ×, confirming deletes it from the inbox, so a wrong upload stops being read as your material next turn
+- `DELETE /api/upload?session=&name=`, backed by `Workspace.remove_inbox`, which reuses `safe()` — `../` and absolute paths are refused
+- Two tests: removal only touches the named file; escaping paths all return `False`
+
+### Changed
+
+- "New session" → "New workspace", "History" → "Workspaces", "Materials" → "Files". Same thing, the user's word for it
+- Empty state and input placeholder reworded to match
+
 ## [0.17.0] - 2026-12-16
 
 Six themes, switchable at the top right. There used to be one palette: if it did not suit you, there was no way out. Every colour is a variable now, so a theme is just a different set of values.

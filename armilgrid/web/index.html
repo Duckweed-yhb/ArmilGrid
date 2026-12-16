@@ -529,12 +529,65 @@
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
+  .clip {
+    flex: none;
+    width: 36px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--card);
+    color: var(--ink-2);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition-property: background-color, color, border-color, transform;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+  .clip:hover { background: var(--card-2); color: var(--ink); border-color: var(--rail); }
+  .clip:active { transform: scale(.96); }
+  #stream.drag {
+    outline: 2px dashed var(--accent);
+    outline-offset: -10px;
+    border-radius: var(--r-lg);
+    background: var(--accent-soft);
+  }
+  /* 对话里插一句"东西放进去了"，别让人以为没反应 */
+  .sys {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--mute);
+    padding: 0 0 12px;
+  }
+  .sys b { font-weight: 600; color: var(--ink-2); }
+
   button[type=submit]:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
   button[type=submit]:active { transform: scale(.96); }
   button:disabled { opacity: .4; cursor: default; }
   button:disabled:hover { background: var(--ink); border-color: var(--ink); }
   button:disabled:active { transform: none; }
   aside { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-left: 1px solid var(--line); }
+
+  /* 工作区头：这一趟的名字和家底 */
+  .ws-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 13px 18px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ws-name { font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.005em; }
+  .ws-meta {
+    margin-left: auto;
+    font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 
   /* 目标面板：岗位要什么 + 我被评到哪，条子里同时画出"已有"和"还差" */
   .goal { border-bottom: 1px solid var(--line); }
@@ -710,6 +763,24 @@
     color: var(--ink-2);
   }
   .mat .size { margin-left: auto; color: var(--mute); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  /* 传错了得能拿走，不然它会一直被当成你的材料读 */
+  .mat-x {
+    flex: none;
+    border: 0;
+    padding: 0 0 0 4px;
+    background: none;
+    color: var(--mute);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition-property: opacity, color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+  .mat:hover .mat-x, .mat-x:focus-visible { opacity: 1; }
+  .mat-x:hover { color: var(--danger-ink); }
   #tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 18px 0; }
   #tabs span {
     font: 12px ui-monospace, monospace;
@@ -935,8 +1006,8 @@
   <h1>ArmilGrid</h1>
   <span class="sub">读完档案，算出差距，给出下一步</span>
   <span class="right">
-    <button class="ghost" id="new-btn">新会话</button>
-    <button class="ghost" id="hist-btn">历史</button>
+    <button class="ghost" id="new-btn">新工作区</button>
+    <button class="ghost" id="hist-btn">工作区</button>
     <span class="picker">
       <button class="ghost" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themes">主题</button>
       <div class="themes" id="themes" hidden></div>
@@ -948,15 +1019,21 @@
 
 <main>
   <section class="chat">
-    <div id="stream"><div class="empty"><p class="lead">还没开始</p><p>把简历或笔记拖到右边，也可以直接说你想投什么岗位、现在什么水平。</p></div></div>
+    <div id="stream"><div class="empty"><p class="lead">还没开始</p><p>左边提问，右边是这一趟的工作区：文件、产物、目标都在那儿。文件可以直接拖进来。</p></div></div>
     <form id="ask">
-      <textarea id="q" placeholder="看看我差什么（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button type="button" class="clip" id="attach" title="把文件放进工作区" aria-label="上传文件"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.4l-7.7 7.7a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.6-2.5l7.4-7.4"/></svg></button>
+      <input type="file" id="pick-chat" multiple hidden>
+      <textarea id="q" placeholder="说说你现在的情况，或者要它做什么（Enter 发送，Shift+Enter 换行）"></textarea>
       <button type="submit" id="go">发送</button>
       <button type="button" id="stop" hidden>停止</button>
     </form>
   </section>
 
   <aside>
+    <div class="ws-head">
+      <span class="ws-name">工作区</span>
+      <span class="ws-meta" id="ws-meta">还没建</span>
+    </div>
     <div class="goal" id="goal">
       <button class="goal-head" id="goal-toggle" aria-expanded="true" aria-controls="goal-body">
         <span class="goal-label">目标</span>
@@ -968,19 +1045,19 @@
       <div class="goal-body" id="goal-body"></div>
     </div>
     <div class="files-head">
-      材料 · 你给的
-      <label class="upload">＋ 上传<input type="file" id="pick" multiple hidden></label>
+      文件 · 你给的
+      <label class="upload">＋ 加文件<input type="file" id="pick" multiple hidden></label>
     </div>
     <div id="materials"></div>
     <div class="files-head">产物 · 它写的</div>
     <div id="tabs"></div>
-    <pre id="view">选一个文件看看</pre>
+    <pre id="view"></pre>
   </aside>
 </main>
 
 <div id="drawer" class="drawer hidden">
   <div class="drawer-head">
-    跑过每一次
+    工作区
     <button class="ghost" id="hist-close">×</button>
   </div>
   <div id="hist-list"></div>
@@ -1033,6 +1110,7 @@ const drawer = document.getElementById('drawer');
 const histList = document.getElementById('hist-list');
 const materials = document.getElementById('materials');
 const pick = document.getElementById('pick');
+const ask = document.getElementById('ask');
 
 let timer = null;
 let renderedUpTo = 0;
@@ -1043,7 +1121,7 @@ let conf = { has_key: false };
 const stopBtn = document.getElementById('stop');
 const setup = document.getElementById('setup');
 
-// 一次会话一个工作区。刷新页面接回上一次，换人就点「新会话」。
+// 一次会话一个工作区。刷新页面接回上一次，换一个就点「新工作区」。
 let session = new URLSearchParams(location.search).get('session')
   || localStorage.getItem('armil_session') || '';
 
@@ -1445,7 +1523,7 @@ async function loadGoal() {
     body.innerHTML = '<p class="goal-note">' + note + '</p>';
   };
   if (!session) {
-    blank('还没定岗位', '标尺来自会话里的 <code>data/target.json</code>，新建会话就有了。');
+    blank('还没定岗位', '标尺来自工作区里的 <code>data/target.json</code>，新建工作区就有了。');
     return;
   }
   const r = await fetch('/api/goal?session=' + encodeURIComponent(session));
@@ -1475,29 +1553,62 @@ async function loadGoal() {
   }
   html += '<p class="goal-note">'
     + (d.assessed
-      ? '彩色块是评估出来的水平，灰块是还差的。条子按 5 格算，右边留白是岗位没要求那么高。依据只有这一会话里的材料。'
-      : '还没评估。跑一轮，它读完材料才给分；现在只能看到岗位要求。')
+      ? '彩色块是评估出来的水平，灰块是还差的。条子按 5 格算，右边留白是岗位没要求那么高。依据只有这个工作区里的文件。'
+      : '还没评估。跑一轮，它读完文件才给分；现在只能看到岗位要求。')
     + '</p>';
   body.innerHTML = html;
+}
+
+// ---------- 工作区 ----------
+// 一次会话就是一个工作区：有它自己的文件、产物、多轮对话。
+let wsFiles = 0;
+let wsOuts = 0;
+
+function paintWsMeta() {
+  const meta = document.getElementById('ws-meta');
+  if (!session) {
+    meta.textContent = '还没建';
+    return;
+  }
+  meta.textContent = wsFiles + ' 文件 · ' + wsOuts + ' 产物';
+}
+
+function sysNote(html) {
+  const empty = stream.querySelector('.empty');
+  if (empty) empty.remove();
+  const n = el('div', 'sys');
+  n.innerHTML = html;
+  stream.appendChild(n);
+  stream.scrollTop = stream.scrollHeight;
 }
 
 async function loadMaterials() {
   if (!session) {
     materials.innerHTML = '';
-    materials.appendChild(el('div', 'empty', '还没有材料。先传简历或笔记，或者直接问。'));
+    materials.appendChild(el('div', 'empty', '还没有文件。传简历或笔记，或者直接问。'));
+    wsFiles = 0;
+    paintWsMeta();
     return;
   }
   const r = await fetch('/api/session?session=' + encodeURIComponent(session));
   const d = await r.json();
   materials.innerHTML = '';
+  wsFiles = (d.inbox || []).length;
+  paintWsMeta();
   if (!d.inbox || !d.inbox.length) {
-    materials.appendChild(el('div', 'empty', '空的。把你的简历、笔记、目标岗位传上来，它只看得到这些。'));
+    materials.appendChild(el('div', 'empty', '空的。把简历、笔记、目标岗位放进来，它只看得到这些。'));
     return;
   }
   d.inbox.forEach((f) => {
     const row = el('div', 'mat');
     row.appendChild(el('span', '', f.name));
     row.appendChild(el('span', 'size', (f.size / 1024).toFixed(1) + ' KB'));
+    const x = el('button', 'mat-x', '×');
+    x.type = 'button';
+    x.title = '从工作区删掉';
+    x.setAttribute('aria-label', '删掉 ' + f.name);
+    x.onclick = () => removeFile(f.name);
+    row.appendChild(x);
     materials.appendChild(row);
   });
 }
@@ -1506,16 +1617,34 @@ async function uploadFiles(files) {
   if (!files || !files.length) return;
   await ensureSession();
   stateEl.textContent = '上传中';
+  const ok = [];
+  const bad = [];
   for (const f of files) {
     const url = '/api/upload?session=' + encodeURIComponent(session)
       + '&name=' + encodeURIComponent(f.name);
     const r = await fetch(url, { method: 'POST', body: f });
     const d = await r.json();
-    if (d.error) {
-      materials.appendChild(el('div', 'err', d.error));
-    }
+    if (d.error) bad.push(f.name + '：' + d.error);
+    else ok.push(f.name);
   }
   stateEl.textContent = '空闲';
+  if (ok.length) sysNote('已放进工作区：<b>' + ok.map(esc).join('、') + '</b>');
+  for (const b of bad) sysNote(esc(b));
+  loadMaterials();
+}
+
+async function removeFile(name) {
+  if (!session) return;
+  if (!confirm('从工作区删掉「' + name + '」？删了要重新上传。')) return;
+  const url = '/api/upload?session=' + encodeURIComponent(session)
+    + '&name=' + encodeURIComponent(name);
+  const r = await fetch(url, { method: 'DELETE' });
+  const d = await r.json();
+  if (d.error) {
+    sysNote(esc(d.error));
+    return;
+  }
+  sysNote('已从工作区删掉 <b>' + esc(name) + '</b>');
   loadMaterials();
 }
 
@@ -1523,16 +1652,20 @@ async function loadFiles() {
   if (!session) {
     tabs.innerHTML = '';
     tabs.appendChild(el('div', 'empty', '还没有产物'));
-    view.textContent = '选一个文件看看';
+    view.textContent = '';
+    wsOuts = 0;
+    paintWsMeta();
     return;
   }
   const r = await fetch('/api/files?session=' + encodeURIComponent(session));
   const data = await r.json();
   const list = data.out || [];
   tabs.innerHTML = '';
+  wsOuts = list.length;
+  paintWsMeta();
   if (!list.length) {
     tabs.appendChild(el('div', 'empty', '还没有产物'));
-    view.textContent = '选一个文件看看';
+    view.textContent = '';
     return;
   }
   list.forEach((name, i) => {
@@ -1579,7 +1712,7 @@ async function loadRuns() {
     if (run.title) item.appendChild(el('div', 'hist-ask', run.title));
     item.appendChild(el('div', 'hist-time', stamp(run.name)));
     item.appendChild(el('div', 'hist-meta',
-      `${run.steps} 步 · 上下文 ${run.messages} 条` + (run.inbox ? ` · 材料 ${run.inbox}` : '')));
+      `${run.steps} 步 · 上下文 ${run.messages} 条` + (run.inbox ? ` · 文件 ${run.inbox}` : '')));
     item.onclick = () => {
       drawer.classList.add('hidden');
       // 会话目录能接着聊，老格式的单文件只能看
@@ -1695,6 +1828,39 @@ pick.addEventListener('change', () => {
   pick.value = '';
 });
 
+// 输入区的 ＋：不离开对话就能往工作区里加东西
+const attach = document.getElementById('attach');
+const pickChat = document.getElementById('pick-chat');
+attach.addEventListener('click', () => pickChat.click());
+pickChat.addEventListener('change', () => {
+  uploadFiles(pickChat.files);
+  pickChat.value = '';
+});
+
+// 整个对话区都能接住拖进来的文件，不用非得瞄右边的窄条
+['dragover', 'dragenter'].forEach((t) =>
+  stream.addEventListener(t, (e) => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.types.includes('Files')) stream.classList.add('drag');
+  }));
+['dragleave', 'drop'].forEach((t) =>
+  stream.addEventListener(t, (e) => {
+    e.preventDefault();
+    stream.classList.remove('drag');
+  }));
+stream.addEventListener('drop', (e) => uploadFiles(e.dataTransfer.files));
+['dragover', 'dragenter'].forEach((t) =>
+  ask.addEventListener(t, (e) => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.types.includes('Files')) stream.classList.add('drag');
+  }));
+ask.addEventListener('dragleave', () => stream.classList.remove('drag'));
+ask.addEventListener('drop', (e) => {
+  e.preventDefault();
+  stream.classList.remove('drag');
+  uploadFiles(e.dataTransfer.files);
+});
+
 ['dragover', 'dragenter'].forEach((t) =>
   materials.addEventListener(t, (e) => {
     e.preventDefault();
@@ -1765,11 +1931,11 @@ applyTheme(document.documentElement.dataset.theme || 'paper', false);
 document.getElementById('new-btn').onclick = () => {
   localStorage.removeItem('armil_session');
   session = '';
-  stream.innerHTML = '<div class="empty"><p class="lead">新会话</p><p>先传材料，或者直接说你想投什么岗位。</p></div>';
+  stream.innerHTML = '<div class="empty"><p class="lead">新工作区</p><p>先放文件，或者直接说你想投什么岗位、现在什么水平。</p></div>';
   currentTurn = null;
   tabs.innerHTML = '';
   view.className = '';
-  view.textContent = '选一个文件看看';
+  view.textContent = '';
   stateEl.textContent = '空闲';
   loadMaterials();
   loadGoal();

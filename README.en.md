@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.17.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.18.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -28,7 +28,12 @@ Double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
 The top of the right pane is **the goal** — which capabilities the role asks for, how much of each, what this round scored you, which one to fix now. It collapses.
 Expanded, it is grouped by stage of the loop: a project group and a written-test group, each carrying its own remaining gap.
 
-The middle of the right pane is **materials** — you drag your resume, notes and job descriptions in, and that is all it can see.
+The top of the right pane is the **workspace**: how many files it holds, how many artifacts it has produced.
+
+Below that is the **goal** — which abilities the role wants, how much of each, what you were rated, what to fix next, collapsible.
+Expanded, it groups by layer: a projects row and a written-test row, each showing the remaining gap.
+
+**Files** — drag your resume, notes and job descriptions anywhere onto the chat, or use the paperclip left of the input box. That is all it can see. Uploaded the wrong thing? The × at the end of the row takes it back.
 The bottom of the right pane is **artifacts** — `career-profile.md`, `profile.json`, `radar.md`; click a tab to switch.
 On the left is the work itself: every tool call, the arguments it passed, what came back, one line at a time.
 
@@ -43,7 +48,7 @@ The command line still works:
 .\.venv\Scripts\python.exe -m armilgrid "what am I missing"  # one run, text only
 ```
 
-Append `?session=xxx` to the URL to return to that session. The session id lives in the browser, so a refresh keeps it; "new session" starts clean.
+Append `?session=xxx` to the URL to return to that workspace. The id lives in the browser, so a refresh keeps it; "new workspace" starts clean, "workspaces" lists the old ones.
 
 The model writes markdown, and the UI lays it out — headings, lists, tables and code blocks look the way they should instead of leaving you to read `#` and `|`. Long text inside tool arguments gets its own card, folded when it runs past a screenful. The renderer is written into the page with no external library, because this page has to open offline.
 

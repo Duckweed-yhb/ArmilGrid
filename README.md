@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.17.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.18.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -25,11 +25,12 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
 
-右栏最上面是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
+右栏最上面是**工作区**：这一趟有几个文件、几件产物，一目了然。
+再往下是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
 展开后按回路分层排：项目一层、笔试一层，各自写着还差多少。
 
-右栏中间是**材料**——你把自己的简历、笔记、JD 拖进去，它只看得到这些。
-右栏下面是**产物**——`career-profile.md`、`profile.json`、`radar.md`，点开就换。
+**文件**——简历、笔记、JD 拖进对话区就行，输入框左边的回形针也能选，它只看得到这些。传错了点行尾的 × 拿走。
+**产物**——`career-profile.md`、`profile.json`、`radar.md`，点开就换。
 左边是它干活的过程：每一把工具、传了什么参数、吐出什么，一条条排在时间线上。
 
 没有 Electron，没有 React，没有 npm。一个 Python 标准库的 HTTP 服务，加一个 HTML 文件。
@@ -43,7 +44,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 .\.venv\Scripts\python.exe -m armilgrid "看看我差什么"  # 跑一轮看文字
 ```
 
-页面地址带上 `?session=xxx` 能回到那次会话。会话 id 存在浏览器里，刷新不丢；点「新会话」开一个干净的。
+页面地址带上 `?session=xxx` 能回到那个工作区。工作区 id 存在浏览器里，刷新不丢；点「新工作区」开一个干净的，点「工作区」翻以前那些。
 
 模型写的是 markdown，界面把它排出来——标题、列表、表格、代码块都按该有的样子显示，不用对着 `#` 和 `|` 读。工具参数里那种整篇的正文会单独排成一张卡片，长的折起来。这套渲染是页面里自己写的，不引外部库：这个页面要能离线打开。
 
