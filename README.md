@@ -19,7 +19,25 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 已可用（v0.8.0） |
 | **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 跑通第一环 |
 
-## Agent 层：现在能跑什么
+## 界面：双击就能用
+
+双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
+
+左边是它干活的过程——每一把工具、传了什么参数、吐出什么，一条条排在时间线上；
+右边是产物，`career-profile.md`、`profile.json`、`radar.md` 点开就换。
+
+没有 Electron，没有 React，没有 npm。一个 Python 标准库的 HTTP 服务，加一个 HTML 文件。
+
+想用命令行也行：
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid serve        # 起界面
+.\.venv\Scripts\python.exe -m armilgrid "看看我差什么"  # 跑一轮看文字
+```
+
+页面地址带上 `?run_id=xxx` 能接着看那一轮，刷新不丢。
+
+## Agent 层：有哪些能力
 
 八把工具，一个循环。
 
@@ -81,21 +99,30 @@ data/companies.json 是空的。没有公司数据时不要编流程和面经，
 python -m venv .venv
 copy .env.example .env
 # 打开 .env，填 LLM_API_KEY（任何 OpenAI 兼容接口都行）
+```
+
+然后双击 `start.bat`，或者：
+
+```powershell
 .\.venv\Scripts\python.exe -m armilgrid "看看我的职业档案里都有什么"
 ```
 
-没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`。`pip install` 现在是空的。
+没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`。`pip install` 现在是空的。
 
 ### 目录
 
 ```
 armilgrid/
-  __main__.py   命令行入口
+  __main__.py   命令行入口：跑一轮 / serve 起界面
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
-  tools.py      四个工具的函数 + schema
+  tools.py      八把工具的函数 + schema
+  server.py     本地服务：/api/run 起一轮，/api/state 轮询进度
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      每一步落盘到 runs/
   config.py     环境变量
+  web/
+    index.html  界面，原生 JS，无构建
+start.bat       双击启动：起服务 + 开浏览器
 data/
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
   questions.json     题库（现在空，等你提供）
@@ -108,7 +135,7 @@ skill/               配方：九大模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/               26 条测试，含一条端到端流程（假模型跑完全链）
+tests/               29 条测试，含端到端流程与服务端事件收集
 ```
 
 ### 验收

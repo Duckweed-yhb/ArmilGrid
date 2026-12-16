@@ -250,7 +250,7 @@ ArmilGrid Agent（本项目，目标）
 | 第三方依赖 | 零。`urllib` + `json` + `pathlib` | requests、httpx、pydantic | 数据量小；每多一个包，就多一个面试时答不上来的东西 |
 | 存储 | 档案 Markdown，运行状态 JSON | SQLite | 没有并发和查询需求；JSON 打开就能改 |
 | 检索 | 文件名 + 关键词过滤 | 向量库 / embedding | 186 个 md 里真正相关的只有几十个，上向量是解决不存在的问题 |
-| 入口 | `python -m armilgrid "..."` | Web 面板 | CLI 每一步输入输出都看得见，Web 会把日志藏起来 |
+| 入口 | CLI + 本地 Web 界面（标准库 `http.server` + 单页 HTML） | Electron / React / 打包 | 前者三个文件能跑，后者要 node 和构建链；界面把每步工具调用摊在屏幕上，不比终端差 |
 
 > 定稿于 2026-12-15。改动上表任何一行的前提，是那一行的"为什么否掉"不再成立，不是为了用上新技术。
 
