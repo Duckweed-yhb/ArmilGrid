@@ -280,6 +280,70 @@ class GoalPanelTest(unittest.TestCase):
         d = server.goal_view(None)
         self.assertIn("error", d)
 
+    def test_posting_shows_up_as_a_summary(self):
+        """面板上一行要能看出"这份标尺有原文可依"，所以只回摘要，不回十几条正文。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = self._ws(td, with_profile=False)
+            self.assertIsNone(server.goal_view(ws)["posting"], "没 JD 就不要凭空给一个")
+            target = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+            target["posting"] = {
+                "title": "Agent开发实习生",
+                "company": "抖音研发中台",
+                "city": "深圳",
+                "kind": "日常实习",
+                "job_id": "A63006",
+                "duties": ["1、深度参与大模型落地", "2、构建 Agent 核心引擎"],
+                "requirements": ["1、本科及以上学历在读"],
+            }
+            (ws.data / "target.json").write_text(
+                json.dumps(target, ensure_ascii=False), encoding="utf-8")
+            d = server.goal_view(ws)["posting"]
+            self.assertEqual(d["company"], "抖音研发中台")
+            self.assertEqual(d["city"], "深圳")
+            self.assertEqual(d["duties"], 2)
+            self.assertEqual(d["requirements"], 1)
+            self.assertNotIn("深度参与", json.dumps(d, ensure_ascii=False))
+
+
+class SessionApiTest(unittest.TestCase):
+    """新建任务时粘进来的 JD 要落成文件。
+
+    模型被要求"照 JD 原文"，原文得真的在 inbox 里，不然那句话是空的。
+    """
+
+    def _post(self, port, body):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/session",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"content-type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read())
+
+    def test_jd_becomes_inbox_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(server, "RUNS_DIR", td):
+                httpd = server.make_server(0)
+                port = httpd.server_address[1]
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                try:
+                    with_jd = self._post(port, {
+                        "kind": "task",
+                        "title": "2027 春 Agent 实习",
+                        "jd": "Agent开发实习生 - 抖音研发中台\n\n职位要求\n1、本科及以上",
+                    })
+                    no_jd = self._post(port, {"kind": "chat"})
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
+            self.assertIn("JD.md", [f["name"] for f in with_jd["inbox"]])
+            jd_text = (Path(td) / with_jd["session"] / "inbox" / "JD.md").read_text(encoding="utf-8")
+            self.assertIn("职位要求", jd_text)
+            self.assertIn("抖音研发中台", jd_text)
+            self.assertNotIn("JD.md", [f["name"] for f in no_jd["inbox"]])
+
 
 if __name__ == "__main__":
     unittest.main()

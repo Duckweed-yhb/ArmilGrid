@@ -197,6 +197,21 @@ def goal_view(ws: Workspace | None) -> dict:
             {"name": name, "gap": sum(g) if g else None, "ids": [r["id"] for r in rs]}
         )
 
+    # JD 只回摘要那几栏：面板上一行放公司、城市、类型就够，
+    # 职责和要求十几条回过去，界面也得再折一次。
+    p = target.get("posting") or {}
+    posting = None
+    if p:
+        posting = {
+            "title": p.get("title", ""),
+            "company": p.get("company", ""),
+            "city": p.get("city", ""),
+            "kind": p.get("kind", ""),
+            "job_id": p.get("job_id", ""),
+            "duties": len(p.get("duties") or []),
+            "requirements": len(p.get("requirements") or []),
+        }
+
     return {
         "role": target.get("role", ""),
         "note": target.get("note", ""),
@@ -208,6 +223,7 @@ def goal_view(ws: Workspace | None) -> dict:
         "total_gap": total,
         "stage": (focus["stage"] if focus and focus["gap"] else None),
         "focus": (focus["id"] if focus and focus["gap"] else None),
+        "posting": posting,
     }
 
 
@@ -469,6 +485,12 @@ class Handler(BaseHTTPRequestHandler):
                 title=str(body.get("title") or "").strip()[:60],
                 goal=str(body.get("goal") or "").strip()[:200],
             )
+            # 粘贴进来的 JD 落成 inbox/JD.md，不进 target.json：原文动辄几千字，
+            # 标尺那份每轮都要发进 system、还要回给界面，塞进去就重了。
+            # 用户上传的简历和它是同类，都躺在用户给的文件那一栏。
+            jd = str(body.get("jd") or "").strip()
+            if jd:
+                ws.write_inbox("JD.md", jd[:20000].encode("utf-8"))
             self._json(ws.as_dict())
             return
 

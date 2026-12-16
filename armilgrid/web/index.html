@@ -672,6 +672,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .goal-posting {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 8px;
+    font-size: 11.5px;
+    color: var(--mute);
+    min-width: 0;
+  }
+  .goal-posting span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .goal-posting .jd-tag {
+    flex: none;
+    font-size: 10px;
+    line-height: 1.5;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--mute);
+  }
   .goal-stage {
     flex: none;
     font-size: 11px;
@@ -910,6 +929,10 @@
     color: var(--ink);
   }
   .empty p { margin: 0; }
+  .empty .steps { margin: 10px 0 0; padding-left: 1.15em; }
+  .empty .steps li { margin: 7px 0; }
+  .empty .steps b { color: var(--ink); font-weight: 600; }
+  .empty-acts { display: flex; gap: 8px; margin-top: 18px; }
   #materials .empty, #tabs .empty {
     padding: 8px 0;
     font-size: 12.5px;
@@ -1049,10 +1072,32 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
+  /* 弹窗里的多行框：粘 JD 用。全局 textarea 是输入栏那根（flex:1、56px），
+     这里要反过来，按内容长高 */
+  #newtask .sheet { width: 556px; }
+  .sheet-body textarea {
+    flex: none;
+    width: 100%;
+    height: auto;
+    min-height: 172px;
+    max-height: 38vh;
+    resize: vertical;
+    font: 12.5px/1.7 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .sheet-body textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
   .two { display: flex; gap: 12px; }
   .two .field { flex: 1; }
   .row { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
-  .row .primary {
+  /* 主要动作那颗黑按钮。弹窗里、首屏里都用得上，所以不绑 .row */
+  .primary {
     padding: 9px 18px;
     border-radius: var(--r-sm);
     cursor: pointer;
@@ -1064,8 +1109,8 @@
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  .row .primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
-  .row .primary:active { transform: scale(.96); }
+  .primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
+  .primary:active { transform: scale(.96); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -1116,7 +1161,18 @@
 
 <main>
   <section class="chat">
-    <div id="stream"><div class="empty"><p class="lead">还没开始</p><p>左上「＋ 新建」有两个入口：<b>对话</b>问一句答一句，<b>工作任务</b>有名字和目标，产物留在右边。文件直接拖进来。</p></div></div>
+    <div id="stream"><div class="empty">
+      <p class="lead">先把自己的底子说清，再对着一个岗位算</p>
+      <ol class="steps">
+        <li><b>说清底子</b>：简历、项目笔记直接拖进来，或者先说一句读到哪、做过什么。</li>
+        <li><b>定一个岗位</b>：把一份 JD 整段粘进去。右栏的标尺照它的原文列，不是按"热门岗位"编。</li>
+        <li><b>算差在哪</b>：逐项打分，告诉你先补哪条、哪几条是硬门槛过不去。</li>
+      </ol>
+      <div class="empty-acts">
+        <button class="primary" id="empty-task">新建一个任务</button>
+        <button class="ghost" id="empty-chat">先聊两句</button>
+      </div>
+    </div></div>
     <form id="ask">
       <button type="button" class="clip" id="attach" title="把文件放进工作区" aria-label="上传文件"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.4l-7.7 7.7a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.8 1.8 0 0 1-2.6-2.5l7.4-7.4"/></svg></button>
       <input type="file" id="pick-chat" multiple hidden>
@@ -1177,7 +1233,11 @@
         <span>要达成什么（一句话，可以先留空）</span>
         <input id="nt-goal" placeholder="三月底前拿到一份 Agent 应用开发实习的 offer" maxlength="200">
       </label>
-      <div class="hint">它会先问清缺什么材料，再按这个目标一步步往下做。目标写得不满意，之后说一声就能改。</div>
+      <label class="field">
+        <span>岗位 JD（可选。整段粘进来，标尺就照原文来）</span>
+        <textarea id="nt-jd" rows="10" spellcheck="false" placeholder="Agent开发实习生 - 抖音研发中台&#10;深圳 / 日常实习&#10;&#10;职位描述&#10;1、……&#10;&#10;职位要求&#10;1、本科及以上学历在读，计算机相关专业优先……"></textarea>
+      </label>
+      <div class="hint">它会先问清缺什么材料，再按这个目标一步步往下做。目标写得不满意，之后说一声就能改。JD 存在这一次会话里，下次换个岗位就另开一个任务。</div>
       <div class="row">
         <button class="primary" id="nt-create">开始</button>
         <button class="ghost" id="nt-cancel">取消</button>
@@ -1695,6 +1755,17 @@ async function loadGoal() {
   const focus = d.rows.find((x) => x.id === d.focus);
   const byId = new Map(d.rows.map((x) => [x.id, x]));
   let html = '';
+  // 有 JD 就把出处摆出来：公司、城市、类型，以及职责/要求各几条。
+  // 这几项是从 JD 抄的，不是模型猜的，用户一眼能看出标尺有没有原文可依。
+  if (d.posting) {
+    const p = d.posting;
+    const bits = [p.company, p.city, p.kind].filter(Boolean);
+    const title = 'JD：' + [p.title, p.company, p.city, p.kind].filter(Boolean).join(' · ')
+      + '；职责 ' + p.duties + ' 条、要求 ' + p.requirements + ' 条';
+    html += '<div class="goal-posting" title="' + esc(title) + '">'
+      + '<span class="jd-tag">JD</span>'
+      + '<span>' + esc(bits.join(' · ') || p.title || '') + '</span></div>';
+  }
   if (focus) {
     html += '<div class="goal-focus">现在：' + esc(focus.id + ' ' + focus.name)
       + ' · 差 ' + focus.gap + '</div>';
@@ -2152,12 +2223,18 @@ newMenu.addEventListener('click', (e) => {
   else startSession('chat');
 });
 
+// 首屏那三步下面的两个按钮。还没会话，所以只能新建，不能直接上传
+const emptyTask = document.getElementById('empty-task');
+if (emptyTask) emptyTask.onclick = () => openNewTask();
+const emptyChat = document.getElementById('empty-chat');
+if (emptyChat) emptyChat.onclick = () => startSession('chat');
+
 // 清空屏幕、换一个会话，两种类型只有开场白不同
-function startSession(kind, title, goal) {
+function startSession(kind, title, goal, jd) {
   return fetch('/api/session', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ kind, title: title || '', goal: goal || '' }),
+    body: JSON.stringify({ kind, title: title || '', goal: goal || '', jd: jd || '' }),
   })
     .then((r) => r.json())
     .then((d) => {
@@ -2194,6 +2271,7 @@ function startSession(kind, title, goal) {
 function openNewTask() {
   document.getElementById('nt-title').value = '';
   document.getElementById('nt-goal').value = '';
+  document.getElementById('nt-jd').value = '';
   newTask.classList.remove('hidden');
   setTimeout(() => document.getElementById('nt-title').focus(), 30);
 }
@@ -2203,12 +2281,13 @@ document.getElementById('nt-cancel').onclick = () => newTask.classList.add('hidd
 document.getElementById('nt-create').onclick = () => {
   const title = document.getElementById('nt-title').value.trim();
   const goal = document.getElementById('nt-goal').value.trim();
+  const jd = document.getElementById('nt-jd').value.trim();
   if (!title) {
     document.getElementById('nt-title').focus();
     return;
   }
   newTask.classList.add('hidden');
-  startSession('task', title, goal);
+  startSession('task', title, goal, jd);
 };
 newTask.addEventListener('click', (e) => {
   if (e.target === newTask) newTask.classList.add('hidden');
