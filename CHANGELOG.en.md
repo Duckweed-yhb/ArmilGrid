@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.2] - 2026-12-16
+
+The README read like a design document: a metaphor up top, a paragraph defending each decision below, and 13 topics where half were synonyms. This version cuts the document and the storefront down to something you can finish, and replaces three list-of-three sentences in the UI with plain statements.
+
+### Changed
+
+- **README rewritten in both languages**: 397 lines to 343, dropping the self-defence and keeping the numbers you can check (52 questions, 20 companies, five steps, a gap of 15)
+- **Repository description is now one factual sentence**: a Windows desktop app that turns a target role into a capability scale and closes the gap with one real project
+- **Topics cut from 13 to 5**: `ai-agent`, `career`, `desktop-app`, `python`, `pywebview`
+- **Three strings in the UI**: the top-bar subtitle, the conversation line in the new menu, the first-screen empty state
+- **Directory tree corrected**: test count 64 to 86, plus the session's `work/` and `meta.json`
+
+### Tests
+
+- 86, all passing
+
 ## [0.24.1] - 2026-12-16
 
 That settings screen used to say "fill in the base URL, key and model name", but OpenCode Go, DeepSeek official and a local Ollama all differ in address and session header, and getting one wrong earned a bare 400. The default context budget was also stuck at 24000 — a number chosen for small windows, which on a 128k model folds history away early, and the user sees "it forgot what I told it".
