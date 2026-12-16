@@ -375,7 +375,7 @@ Items 4 and 5 are 🟡 rather than ✅ because they need a real run or another m
 That day exposed three problems, none of them logic bugs — all of them "leaving something the model does not know for it to guess":
 it did not know where the profile was (spent six steps guessing paths), did not know the profile shape (saved the wrong shape three times), did not know the names of the six radar axes (invented its own). The fix was always the same — **write down, before it speaks, the things it will inevitably ask about**, in the system prompt or the tool description.
 
-Fifteen tools, 96 unit tests and 7 replay cases all pass; `questions.json` holds 52 questions, `companies.json` has 20 companies with the process column blank, and `applications.json` is a template only. Where the data stops, the tool says what is missing instead of inventing it.
+Fifteen tools, 99 unit tests and 7 replay cases all pass; `questions.json` holds 52 questions, `companies.json` has 20 companies with the process column blank, and `applications.json` is a template only. Where the data stops, the tool says what is missing instead of inventing it.
 
 **Data boundary rebuilt the same day**: from "a directory named by an environment variable" to "one workspace per session" (§2.8.2).
 Two measurements: with an empty inbox and the same question it **called no tools at all**, asking directly for a resume, a problem count and a job description;

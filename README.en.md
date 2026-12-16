@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.25.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.26.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@ The repository holds two layers:
 | Skill | One instruction, nine modules. Paste it into any AI assistant and it walks you through the same process | `skill/` |
 | Agent | Those nine modules turned into fifteen tools, plus a loop that decides what to call next, with a window on top | `armilgrid/` |
 
-The fifteen tools live in 13 modules, about 3000 lines of Python. The UI is one HTML file with no build step, and there are 96 tests. `pywebview` is the only third-party package at runtime, and the packed exe does not even need Python installed.
+The fifteen tools live in 13 modules, about 3000 lines of Python. The UI is one HTML file with no build step, and there are 99 tests. `pywebview` is the only third-party package at runtime, and the packed exe does not even need Python installed.
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool calls on the left, goal panel, files and artifacts on the right" width="900">
 
@@ -89,14 +89,14 @@ skill/               the recipe: nine modules, docs and examples
   templates/         starting skeletons for projects and courses
   examples/          full conversation walkthroughs
 docs/agent/          design doc (tech stack in 2.6, acceptance in 2.9) and roadmap
-tests/               96 tests: end-to-end flow, bounds, server event collection
+tests/               99 tests: end-to-end flow, bounds, server event collection
 ```
 
 Acceptance lives in `docs/agent/DESIGN.md` 2.9, five items, missing one means not done. Every row of the tech stack records who was rejected and why, in 2.6.
 
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.25.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.26.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save. It takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 
@@ -177,6 +177,12 @@ Two paths under **+ New** in the top left:
 
 A task asks for a name (required) and a one-line goal (optional). The name is how it shows up in the list; the goal is how it decides whether the job is done. Both stay editable.
 
+The third field is the **job description**. Paste it whole and the app first writes it to `inbox/JD.md`, then quotes it line by line while building the scale; the goal panel gains a line under the role with company, city and job type, so you can see which posting the scale came from. A bare job title is not a posting: it asks for the real text instead of inventing requirements.
+
+<img src="docs/screenshots/05-jd.png" alt="New task: paste a posting and the scale quotes it; the panel shows where it came from" width="900">
+
+The scale holds only abilities practice can move. Degree, days per week and internship length are hard gates: they do not take a slot, they go into the hard-conditions section of the gap report.
+
 <img src="docs/screenshots/02-chat.png" alt="A conversation: ask, answer; the right column holds files and artifacts only" width="900">
 
 A conversation carries no scale. Ask "which part of Python should I fix first" and it answers. Ask the same thing inside a task and it scores you against the role first, then picks.
@@ -211,7 +217,7 @@ To continue from the command line:
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `set_target` | `role, requirements, source?` | Sets the role scale: 2 to 6 abilities, 1 to 5 each. Empty on install, so this is the first thing it does |
+| `set_target` | `role, requirements, source?, posting?` | Sets the role scale: 2 to 6 abilities, 1 to 5 each. Empty on install, so this is the first thing it does. Given a posting, it keeps the summary too, so the panel can show what the scale was based on |
 | `read_docs` | `path?` (relative, optional) | Lists everything in the upload area; with `path`, just that file |
 | `read_file` | `path, offset, limit` | Reads a file in pages; PDF and Word come out as text; its own drafts read back too |
 | `ls` | `path?` | All three areas at once: what you gave, its drafts, shipped artifacts |

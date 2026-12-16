@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.25.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.26.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@
 | Skill | 一份指令，九个模块。贴进任何 AI 助手，它按同一套流程带你走 | `skill/` |
 | Agent | 把九个模块做成十五把工具，加一个自己决定下一步调什么的循环，套上界面 | `armilgrid/` |
 
-十五把工具写在 13 个模块里，约 3000 行 Python；界面是一个 HTML 文件，没有构建步骤；测试 96 条。运行时只有 `pywebview` 一个第三方包，打包成 exe 后连 Python 都不用装。
+十五把工具写在 13 个模块里，约 3000 行 Python；界面是一个 HTML 文件，没有构建步骤；测试 99 条。运行时只有 `pywebview` 一个第三方包，打包成 exe 后连 Python 都不用装。
 
 <img src="docs/screenshots/01-task.png" alt="任务视图：左边是工具调用过程，右边是目标面板、文件和产物" width="900">
 
@@ -89,14 +89,14 @@ skill/               配方：九大模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/               96 条测试，含端到端流程、边界与服务端事件收集
+tests/               99 条测试，含端到端流程、边界与服务端事件收集
 ```
 
 验收标准在 `docs/agent/DESIGN.md` §2.9，五条，缺一条不算做完。技术栈每一行都记了否掉了谁、为什么，见 §2.6。
 
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.25.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.26.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开会在 exe 旁边生成 `.env` 和 `runs\`。点右上「设置」填接口地址、API Key、模型名，保存就生效。默认指向 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
@@ -177,6 +177,12 @@ copy .env.example .env
 
 任务要填名字（必填）和一句话目标（可填）。名字是它在列表里的身份，目标是它判断做没做完的依据，之后都能改。
 
+弹窗第三栏是**岗位 JD**，可以整段粘进来。粘了的，它先落成 `inbox/JD.md`，再逐条抄原文定标尺；右栏目标下面会多一行「公司 · 城市 · 类型」，告诉你这份标尺是从哪份岗位描述来的。只写个岗位名、没有原文的，它不会替你把要求编出来，会问你要。
+
+<img src="docs/screenshots/05-jd.png" alt="新建任务：粘一份 JD，标尺照原文来；右栏能看出这份标尺的出处" width="900">
+
+标尺只放能靠练补上的能力。JD 里的学历、每周出勤天数、实习月数这类硬门槛不占名额，写进差距报告的「硬条件」。
+
 <img src="docs/screenshots/02-chat.png" alt="对话：问一句答一句，右栏只有文件和产物" width="900">
 
 对话不挂标尺。问「Python 先补哪块」，它直接答。任务里问同一句，它先按你的岗位打分，再据此挑。
@@ -211,7 +217,7 @@ copy .env.example .env
 
 | 工具 | 参数 | 干什么 |
 |---|---|---|
-| `set_target` | `role, requirements, source?` | 定岗位标尺：2 到 6 项能力，每项 1 到 5 分。装完是空的，所以这是它第一步要做的事 |
+| `set_target` | `role, requirements, source?, posting?` | 定岗位标尺：2 到 6 项能力，每项 1 到 5 分。装完是空的，所以这是它第一步要做的事。给了 JD 就把岗位摘要一起存下来，右栏能看出标尺是照着哪份岗位描述定的 |
 | `read_docs` | `path?`（相对路径，可省） | 列出上传目录里所有文件；给了 path 就只看那一个 |
 | `read_file` | `path, offset, limit` | 分页读文件，PDF 和 Word 读出文字，自己的草稿也能读回来 |
 | `ls` | `path?` | 三块区域一起看：你给的、它的草稿、成品 |

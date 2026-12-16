@@ -5,17 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.26.0] - 2026-12-16
 
-The README explained how to use each feature but not how it is put together or what it refuses to do, so a reader could not tell which parts of those four thousand lines were engineering judgement. This version reorganises it around structure, trade-offs and limits. No feature description was cut.
+The app installs empty, yet the first screen was a single input box: a new user had no idea what to bring first. This version turns the entry into three steps and lets you paste a posting when you create a task, so the scale quotes real text instead of whatever a "popular role" happens to require.
+
+### Added
+
+- **Paste a posting when creating a task**: third field in the sheet; the text lands in `inbox/JD.md` first. `set_target` takes an optional `posting` with title, company, city, job type, id, duties and requirements; a posting without duties or requirements is rejected
+- **The panel shows where the scale came from**: one line under the role with company, city and job type; hover gives the duty and requirement counts
+- **Hard gates stay out of the scale**: degree, days per week and internship length go into the hard-conditions section of the gap report instead of taking one of the 2-6 slots
+- **Three-step first screen**: state your baseline, pick one posting, see the gap, with a task button and a chat button
 
 ### Changed
 
-- **New "How it is built"**: one data-flow diagram (UI, local server, loop, tools, workspace), three design notes, then the directory tree
-- **"Why so few parameters" becomes "Three places it does not improvise"**: few parameters, validate before writing, missing data stated as missing, each with its cost
-- **New "Limits"**: five things it will not do (OCR, cloud sync, RAG, real questions, judging), each with the reason; packaging explicitly Windows x64 only
-- **Section order fixed**: "Running from source" and "Layout" move out from under "Self-check", and "Layout" joins "How it is built"
-- **Counts corrected**: tests 86 to 96, replay cases 5 to 7
+- With an empty scale the system checks `inbox/JD.md` first: quote it if present, ask for a role only when it is not
+- Tests 96 to 99: the posting lands on disk, `set_target` accepts and rejects postings, the panel returns a summary only
+- **README reorganised around structure, trade-offs and limits**: new "How it is built" (one data-flow diagram plus three notes) and "Limits" (five things it will not do); "Why so few parameters" becomes "Three places it does not improvise"
+
+### Docs
+
+- Chinese and English README gain a "Starting from one posting" section and `05-jd.png`
 
 ## [0.25.0] - 2026-12-16
 
