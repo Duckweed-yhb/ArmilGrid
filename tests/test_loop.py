@@ -89,6 +89,44 @@ class LoopTest(unittest.TestCase):
 
             self.assertIn("工具不存在", answer)
 
+    def test_wrong_tool_args_do_not_crash(self):
+        """给无参工具塞 action，模型该收到一条「参数不对」，而不是把进程炸了。
+
+        真模型干过这事：gap(action="show") 直接 TypeError，整轮白屏。
+        """
+        with tempfile.TemporaryDirectory() as td:
+            replies = [
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "c1",
+                            "type": "function",
+                            "function": {"name": "gap", "arguments": json.dumps({"action": "show"})},
+                        }
+                    ],
+                },
+                {"role": "assistant", "content": "参数传错了，我重来。"},
+            ]
+            rounds = []
+            seen = []
+
+            def fake_chat(messages, tools, cfg):
+                rounds.append(1)
+                for m in messages:
+                    if m.get("role") == "tool":
+                        seen.append(m["content"])
+                return replies[len(rounds) - 1]
+
+            with mock.patch.object(loop.llm, "chat", fake_chat):
+                answer = loop.run("看看差距", cfg=_cfg(), out_dir=str(Path(td) / "runs"))
+
+            self.assertIn("重来", answer)
+            self.assertTrue(seen, "参数错误要作为 tool 消息回给模型")
+            self.assertIn("不接受这些参数", seen[-1])
+            self.assertIn("action", seen[-1])
+
 
     def test_trace_round_trip(self):
         with tempfile.TemporaryDirectory() as td:

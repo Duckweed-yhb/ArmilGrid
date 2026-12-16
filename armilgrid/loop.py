@@ -36,6 +36,8 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 - save(profile) 的 skills 必须用岗位标尺的 id（R1-R6），每项 level 是 0-5 的整数；
   用 current / target / score 这类别名会被拒收，然后你会白烧一步去改。
 - 数据不在就直说缺什么：题库空、公司库空、没有投递记录时，等用户补，不要拿模板充当结果。
+- 回答里给了差距、项目、课程这类结论，就要 save 落盘一份——用户要在右边看到文件，
+  不能只停在聊天记录里。差距结论一律 save(target="report")。
 - 同一个工具、同样的参数，不要重复调用。gap 返回过了就直接用，别重存一次再算一遍。
 - 报告里不写鼓励的话，只写事实和下一步动作。
 - 前面步骤的结果被折叠了，就重新调用工具去取，不许凭记忆补细节。"""
@@ -169,7 +171,21 @@ def _loop(question, cfg, out_dir, on_event, messages, model, ws) -> str:
                 args = {}
             else:
                 fn = REGISTRY.get(name)
-                result = fn(**args) if fn else f"没有这个工具：{name}"
+                if fn is None:
+                    result = f"没有这个工具：{name}"
+                else:
+                    # 模型传错参数是常事（比如给无参工具塞 action），
+                    # 那是它该被纠正的一条消息，不是让整个循环崩掉的理由。
+                    try:
+                        result = fn(**args)
+                    except TypeError as exc:
+                        given = "、".join(args) or "空"
+                        result = (
+                            f"{name} 不接受这些参数（给的是：{given}）：{exc}。"
+                            "照它的参数说明重来一次，多余的别传。"
+                        )
+                    except Exception as exc:
+                        result = f"{name} 执行出错：{type(exc).__name__}: {exc}"
 
             print(f"[step {step}] {name}({args})")
             msgs.append({"role": "tool", "tool_call_id": call["id"], "content": str(result)})
