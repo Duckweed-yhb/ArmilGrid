@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-16
+
+All six themes were opaque surfaces stacked on opaque surfaces, separated by borders alone. This version moves to translucent materials: a wallpaper supplies colour, the toolbar and sidebar let it through, the reading column stays thick, and overlays blur what is actually behind them.
+
+### Added
+
+- Three glass materials: thin for the toolbar, regular for the sidebar and overlays, thick for the reading card and inputs; the split exists so text stays legible
+- A wallpaper layer: three soft radial gradients tinted per theme, fixed while the page scrolls; graphite uses greys only
+- The reading column becomes a raised card: 14px radius, an inset from the window edge, a top highlight and a drop shadow, distinct from the translucent sidebar
+- `backdrop-filter` on the modal scrim, session drawer, theme panel and New menu (24-30px, 180% saturation)
+- Environments without `backdrop-filter` fall back to opaque surfaces: the glass is absent, not broken
+
+### Changed
+
+- Radii up one notch: 12 / 9 / 6, sheets 16
+- The toolbar and sidebar take the translucent material without the blur: behind them is a smooth gradient, so blurring it does nothing, and a filtered parent clips popovers into its own strip
+- Theme and font switches disable transitions for the swap, so the page snaps instead of smearing
+- Three hardcoded light colours (pressed state, placeholder, tab hover border) now use theme variables and no longer glow white in dark themes
+- The fold mask fades from transparent instead of white, removing a white band in dark themes
+- All five documentation screenshots re-taken with the new materials
+
 ## [0.27.0] - 2026-12-16
 
 The window had one typeface: Segoe and YaHei. Legible, but reading a report or a resume critique in it felt like reading a control panel, not a document. This version pulls type out into a few variables, ships four choices, and makes Song the default.
