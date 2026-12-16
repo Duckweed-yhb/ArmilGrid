@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-16
+
+The window had one typeface: Segoe and YaHei. Legible, but reading a report or a resume critique in it felt like reading a control panel, not a document. This version pulls type out into a few variables, ships four choices, and makes Song the default.
+
+### Added
+
+- Four typefaces: sans, Song, Kai, FangSong, switched at the bottom of the theme panel; each button is drawn in its own face, so the difference shows before you commit
+- The choice is remembered in the browser; `?font=song|kai|fang|sans` previews one without overwriting it
+
+### Changed
+
+- Body type now comes from `--font-body`, `--font-size` and `--line-body`; Song is 15px/1.8, Kai 15.5px/1.78, FangSong 15px/1.82, each a notch above YaHei because serif strokes are thin
+- The markdown the model writes, and the empty first screen, follow those variables instead of a hardcoded 14px
+- The name, goal and posting fields follow body type; URL and key in settings stay monospace
+- All five documentation screenshots re-taken with the new default
+
 ## [0.26.0] - 2026-12-16
 
 The app installs empty, yet the first screen was a single input box: a new user had no idea what to bring first. This version turns the entry into three steps and lets you paste a posting when you create a task, so the scale quotes real text instead of whatever a "popular role" happens to require.

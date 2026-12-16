@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.26.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.27.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -96,7 +96,7 @@ Acceptance lives in `docs/agent/DESIGN.md` 2.9, five items, missing one means no
 
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.26.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.27.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save. It takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 
@@ -150,6 +150,8 @@ At the top sits the session name, the one you typed for a task or 对话 for a c
 **Artifacts** are what it wrote: `career-profile.md`, `profile.json`, `radar.md`, one tab each.
 
 Six palettes under **theme**: paper, ink, dusk, moss, clay, graphite. Your pick is remembered in the browser; `?theme=ink` previews one without overwriting it.
+
+Four typefaces sit at the bottom of the same panel: sans, Song, Kai and FangSong; also remembered, and `?font=kai` previews one. The default is Song — body text and every report you read use it, while monospace is kept for tool arguments, JSON and code blocks.
 
 No Electron, no React, no npm. A standard-library `http.server` plus one HTML file.
 

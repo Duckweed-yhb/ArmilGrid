@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.26.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.27.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -96,7 +96,7 @@ tests/               99 条测试，含端到端流程、边界与服务端事�
 
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.26.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.27.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开会在 exe 旁边生成 `.env` 和 `runs\`。点右上「设置」填接口地址、API Key、模型名，保存就生效。默认指向 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
@@ -150,6 +150,8 @@ copy .env.example .env
 **产物**是它写出来的：`career-profile.md`、`profile.json`、`radar.md`，点开切换。
 
 主题有六套：纸白、墨、夜蓝、苔、陶、石墨。选完记在浏览器里，下次进来还是这套；`?theme=ink` 可以临时看一套，不覆盖已选的。
+
+字体四套：黑体、宋体、楷体、仿宋，在主题面板底部那排里换，同样记着；`?font=kai` 临时看一套。默认宋体——正文和你读的报告都是它，等宽只留给工具参数、JSON 和代码块。
 
 没有 Electron、React、npm。一个标准库的 `http.server` 加一个 HTML 文件。
 
