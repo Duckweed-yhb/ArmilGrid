@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.20.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.22.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -18,30 +18,30 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 | 层 | 是什么 | 在哪 | 状态 |
 |---|---|---|---|
-| **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 已可用（v0.8.0） |
+| **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 可用 |
 | **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 十二把工具 + 界面 + 回放评测 |
 
-## 界面：双击就能用
+## 装起来用
 
-有两种打开方式，看你要不要那个地址栏。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.22.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
-**装成 Windows 应用**：`dist\ArmilGrid\ArmilGrid.exe`，双击开一个自己的窗口，没有地址栏、没有标签页、没有书签栏。关掉窗口服务就跟着停。
+第一次打开，exe 旁边会生成 `.env` 和一个 `runs\`。点右上「设置」填接口地址、key、模型名，保存就生效。默认填的是 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
-自己做一份这样的：
+装在 `Program Files` 这类没写权限的地方也能用：写不进去就自动改用 `%APPDATA%\ArmilGrid`。
+
+不想下二进制就自己打一份：
 
 ```powershell
 .\.venv\Scripts\pip install pywebview pyinstaller
 .\.venv\Scripts\pyinstaller ArmilGrid.spec
 ```
 
-产物在 `dist\ArmilGrid\`，整个文件夹可以拷到别的机器上，那台机器不用装 Python。第一次打开会在 exe 旁边生成 `.env` 和一个 `runs\`，key 在界面的「设置」里填。
+产物在 `dist\ArmilGrid\`，整个文件夹可以拷到别的机器上。
 
-装在 `Program Files` 这类没写权限的地方也行：写不进去就自动改用 `%APPDATA%\ArmilGrid`。
+只想看源码跑起来：双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。差别只是多一个地址栏。
 
-**源码跑**：双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
-
-右栏最上面是**工作区**：这一趟有几个文件、几件产物，一目了然。
-再往下是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
+右栏最上面是这个会话的名字——任务写你起的名字，对话就写「对话」，后面跟着几个文件、几件产物。
+任务再往下是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
 展开后按回路分层排：项目一层、笔试一层，各自写着还差多少。
 
 **文件**——简历、笔记、JD 拖进对话区就行，输入框左边的回形针也能选，它只看得到这些。传错了点行尾的 × 拿走。
@@ -52,7 +52,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 右上角「主题」里有六套配色：纸白、墨、夜蓝、苔、陶、石墨。前两套是浅色和深色，后面几套换的是冷暖倾向。选完记在浏览器里，下次进来还是那套；想临时看一眼，地址上加 `?theme=ink`，不会覆盖你已经选好的。
 
-想用命令行也行：
+克隆源码之后，命令行也能用：
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid app          # 开桌面窗口

@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.20.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.22.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -18,31 +18,30 @@ The repository holds two layers:
 
 | Layer | What it is | Where | Status |
 |---|---|---|---|
-| **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available (v0.8.0) |
-| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Ten tools + a UI + replay evals |
+| **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available |
+| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Twelve tools + a UI + replay evals |
 
-## The interface: double-click and go
+## Install and run
 
-Two ways in, depending on whether you want an address bar.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.22.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
-**Install it as a Windows app**: `dist\ArmilGrid\ArmilGrid.exe` opens its own window — no address bar, no tabs, no bookmarks bar. Close the window and the server stops with it.
+The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save — it takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 
-Build your own copy:
+Installed somewhere unwritable such as `Program Files`? It falls back to `%APPDATA%\ArmilGrid` on its own.
+
+Prefer to build your own copy:
 
 ```powershell
 .\.venv\Scripts\pip install pywebview pyinstaller
 .\.venv\Scripts\pyinstaller ArmilGrid.spec
 ```
 
-Output lands in `dist\ArmilGrid\`; the whole folder can be copied to a machine with no Python installed. The first launch creates a `.env` and a `runs\` beside the exe; the key goes in through the app's own settings panel.
+Output lands in `dist\ArmilGrid\`; the whole folder can be copied to a machine with no Python installed.
 
-Installed somewhere unwritable such as `Program Files`? It falls back to `%APPDATA%\ArmilGrid` on its own.
+Just want to run the source: double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself. The only difference is the address bar.
 
-**Run from source**: double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
-
-The top of the right pane is the **workspace**: how many files it holds, how many artifacts it has produced.
-
-Below that is the **goal** — which abilities the role wants, how much of each, what you were rated, what to fix next, collapsible.
+The top of the right pane is this session's name — the one you typed for a task, or just 对话 (conversation) — followed by file and artifact counts.
+For a task, below that is the **goal** — which abilities the role wants, how much of each, what you were rated, what to fix next, collapsible.
 Expanded, it groups by layer: a projects row and a written-test row, each showing the remaining gap.
 
 **Files** — drag your resume, notes and job descriptions anywhere onto the chat, or use the paperclip left of the input box. That is all it can see. Uploaded the wrong thing? The × at the end of the row takes it back.
@@ -53,7 +52,7 @@ No Electron, no React, no npm. A standard-library `http.server` plus a single HT
 
 The **theme** menu at the top right carries six palettes: paper, ink, dusk, moss, clay, graphite — two of them dark, the rest shifting warm or cool. Your pick is remembered in the browser; `?theme=ink` previews one without overwriting it.
 
-The command line still works:
+After cloning, the command line works too:
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid app          # open the desktop window
