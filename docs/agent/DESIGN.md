@@ -1,9 +1,9 @@
 # ArmilGrid Agent · 设计方案
 
 > 版本：v1.0（对应 0.27.0，已实现）
-> 状态：第一、二部分是实现前的设计，第三部分是 2026-12-16 回头核对的结果
-> 一份文档说清三件事：这个 Agent 有哪些能力、怎么搭、自己动手实现要先补到哪一步。
-> 关联：`../../README.md`（门面） · skill 层 `../../SKILL.md`（能力来源） · `../../references/methodology.md`（决策规则与数据纪律）
+> 状态：写于实现之前，实现完成后按代码校正过
+> 一份文档说清两件事：这个 Agent 有哪些能力、怎么搭。
+> 关联：`../../README.md`（门面）
 
 ---
 
@@ -11,14 +11,12 @@
 
 - [一、功能：有哪些能力](#一功能有哪些能力)
 - [二、架构：怎么搭](#二架构怎么搭)
-- [三、Python 先修：当初估的门槛，和实际用到的](#三python-先修当初估的门槛和实际用到的)
-- [附：与 skill 层的映射](#附与-skill-层的映射)
 
 ---
 
 ## 一、功能：有哪些能力
 
-> **一句话**：ArmilGrid Agent 是本仓库 skill 层的 Agent 化升级——保留九大职业能力，新增**主动编排、跨会话记忆、可视化看板**三层，让它从「你问它答」变成「自主运转的职业成长陪练」。
+> **一句话**：一个 Windows 桌面上的 AI 职业教练——把岗位拆成标尺、体检简历、模拟面试，产物落盘可查。
 > **状态约定**：⚪ 待确认 / 🟢 已明确 / 🔵 进行中
 
 ### 1.1 能力总览
@@ -287,9 +285,8 @@ ArmilGrid/
     ├── evals.py / check.py       回放评测 / 自检
     ├── trace.py                  过程 + 上下文落一个文件
     └── web/index.html            单页界面
-├── evals/cases/                  五个固定任务集
-├── skill/                        skill 层（SKILL.md 九模块 + 参考 + 模板 + 示例）
-├── docs/agent/DESIGN.md          本文档（功能 + 架构 + Python 先修）
+├── evals/cases/                  七个回放用例
+├── docs/agent/DESIGN.md          本文档（功能 + 架构）
 └── data/ · runs/                 空白标尺与空库 · 每次会话一个目录（数据都在会话里）
 ```
 
@@ -400,87 +397,3 @@ python -m armilgrid "我现在能做什么，还差什么"
 
 **同日补 PDF 与 Word**：`read_file` 现在能读 PDF 文字（`pypdf`，可选）和 Word（`python-docx`，可选），Word 的表格拍平成 `a | b | c`——简历大量用表格排版，只读段落等于只看一半。上限从"前 30 页"改成"8 万字停"：页数是坏代理，扫描页 0 字、文字页上万字，而简历只有一两页。
 三次实测（md 简历 / 单页 PDF / 表格 docx）都在 4–5 步收敛，三份产物全落。docx 那轮（会话 `20261216-124313`），模型把表格里"抓取脚本 600 行 Python"读成 R1 的依据、把"课设 85 分"读成 R6 的依据——表格没读丢，报告才站得住。测试增至 49 条。
-
----
-
-## 三、Python 先修：当初估的门槛，和实际用到的
-
-> 回答一个问题：**为了做这个项目，`python-100-days` 要学到哪里、学到什么程度。**
-> 撰写 2026-10-18 ｜ 复核 2026-12-16（项目已到 0.27.0，功能全部落地）
-> 结论：**`Day22` 够用。当初加的 `Day31` asyncio，最后没派上用场。**
-
-### 3.1 一句话
-
-`Day22` 就够开工，做到 0.27.0 也没越过它。理由：本项目与 hello-agents 是同一种形态（Agent 运行时 + 工具集 + 记忆），**它的 Python 门槛就是 hello-agents 的门槛**。
-
-`Day22` = `02-Python语言应用\Day22.对象的序列化和反序列化.md`（JSON / pickle）
-
-上面这条是纸面推断。复核时按代码数了一遍：`armilgrid/` 十四个 py 共 3181 行，`from typing` 零处，`dataclass` 零处，`asyncio` 零处；第三方只有 pywebview（只在 `desktop.py`，不装也能跑 `serve`）。其余十七个标准库模块全在 100-days 前 22 天的射程里。
-
-### 3.2 当初写的两个前提，现在都不成立
-
-1. ~~本项目只处在"规划阶段"~~：已到 0.27.0，可安装、可发布。
-2. ~~技术栈还没定稿~~：定稿为「标准库 + pywebview」，没有框架、没有 ORM、没有向量库、没有 pandas。§2.6 里被否掉的那几项（pydantic、向量检索、LangGraph），到 0.27.0 都没回头。
-
-两条留在这里，是因为它们解释了当初为什么把门槛定成"够开工"而不是"够改"。实际做下来：**写出来比估的容易，改起来比估的难**——后面几轮里最花时间的不是加功能，是把已经走歪的数据边界（§2.8.2）和提示词（§2.8）掰回来。
-
-### 3.3 当初的验收标准，对应到实际代码
-
-| # | 当初写的能力 | 落在哪 |
-|---|---|---|
-| 1 | 函数 + 类（工具集就是一个类的方法集合） | 15 把工具是 `tools.py` 里的模块级函数，靠 `REGISTRY` 按名字分发；`Workspace`、`Trace`、`Config` 才是类 |
-| 2 | 文件读写 + `try/except` | `Workspace.safe_in()` 是唯一安全边界，`../..`、绝对路径、盘符一律返回 `None`；异常一律窄捕 |
-| 3 | **JSON 序列化/反序列化** | `json.load(s)` 25 处、`json.dump(s)` 10 处；`target.json`、`meta.json`、`trace.json`、`interviews.json` 全是它 |
-| 4 | 能读懂 `typing`（`List/Dict/Optional/Any`） | 一处没用。签名写 `dict`、`list[str]`、`str | None`，内置泛型够了 |
-| 5 | venv + pip + `.env` | `.venv`；`.env` 自己读写（`config.py` 六十行，`load_env` / `save_env`），**没引 `python-dotenv`** |
-| 6 | （阶段五才需要）看板的数据接口 | 没做看板。右栏是手写 HTML 调 `goal_view()`，直接给 JSON |
-
-**下限验收**（跑通 hello-agents ch1）是 2026-10 的说法。**上限验收**——自己写一个"带工具调用 + 读写记忆文件"的最小 Agent——现在就是本项目本身，只是做大了：多了工作区隔离、轨迹回放、15 把工具和 7 个 case 的回归。
-
-### 3.4 对应表：100-days 的哪几篇，实际用在哪
-
-| 100-days | 内容 | 本项目里的用途 |
-|---|---|---|
-| Day01–17 | 语法 → 函数 | `tools.py` 十五把工具、`workspace.py` 的路径解析 |
-| Day18–20 | 面向对象 | `Workspace`、`Trace`、`Config` 三个类 |
-| Day21 | 文件读写与异常 | `workspace.py`、`trace.py`、`config.py`；没有裸 `except` |
-| **Day22** | **JSON 序列化** | 四种落盘文件全用它（`target` / `meta` / `trace` / `interviews`） |
-| ~~Day31（asyncio 节）~~ | ~~异步~~ | **没用**。并发靠 `threading`：`server.py` 每请求一线程，`contextvars` 传当前会话 |
-| ~~Day72–75~~ | ~~pandas~~ | **没用**。看板没做 |
-
-### 3.5 不必先学
-
-Django（Day46–60）｜爬虫（Day61–65）｜Excel/PDF/图像/邮件（Day23–29）｜机器学习（Day81–90）
-
-> 数据库（Day36–45）：**最终没碰**。数据全在文件里，会话多了靠 `meta.json` 索引，没有 SQL。
-
-### 3.6 python-100-days 不教、实际补了什么
-
-| 缺口 | 说明 | 最后怎么解决 |
-|---|---|---|
-| **venv + pip 系统用法** | 第一天就要 | 看一遍命令即可（100-days 只零散提） |
-| **HTTP 服务** | `http.server` 不在 100-days 里 | 手写 `BaseHTTPRequestHandler` 加一张路由表，没换框架 |
-| **并发** | 一个请求得能中途停 | `threading.Thread` + `contextvars` |
-| **桌面壳** | 打开是一个窗口，不是浏览器标签页 | `pywebview`，`desktop.py` 六十行 |
-| **打包** | 对方电脑没有 Python | PyInstaller，一个 `.spec` 文件 |
-| ~~pydantic~~ | 已否：零依赖，结构化输出用 dict + 手工校验（§2.6） | 一路手写到 0.27.0，没后悔 |
-| ~~向量索引 / embedding 检索~~ | 已否：关键词过滤够用，等档案上千再说 | 仍然没需要 |
-| ~~Agent 编排框架（LangGraph）~~ | 已否：自研循环，不上框架 | 循环在 `loop.py`，两百多行 |
-| **前端** | §2.6：ECharts / HTML 面板；100-days 的「Day32-33 Web 前端入门」不够 | 手写一个单文件 `index.html`（约 2400 行），没有构建步骤 |
-
-### 3.7 谁适合用
-
-不是教学项目：它假定使用者已经能写 Python 脚本、看得懂 traceback、用过 pathlib 与 json。怎么走到这一步不归它管。
-
-软件本身不带任何人的档案、岗位标尺或 API key——装完是空的，岗位由使用者自己定（set_target），材料由使用者自己传。
-
----
-
-## 附：与 skill 层的映射
-
-```
-skill 层的九大模块          ──→  ArmilGrid Agent 的工具层（tools）
-references/methodology.md  ──→  Agent 的决策规则库（评分/校准/纪律）
-career-profile.md          ──→  Agent 的长期档案（升级为可检索记忆）
-课程/验收标准               ──→  学习进度跟踪（Agent 主动跟进的数据源）
-```

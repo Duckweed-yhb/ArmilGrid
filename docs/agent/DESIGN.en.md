@@ -1,9 +1,9 @@
 # ArmilGrid Agent · Design
 
 > Version: 1.0 (matches 0.27.0, implemented)
-> Status: Parts I and II are the pre-build design; Part III is the 2026-12-16 check against the code
-> One document answers three things: what this agent can do, how it is put together, and how far your Python has to go before building it yourself.
-> Related: [README.en.md](../../README.en.md) (front page) · skill layer [SKILL.en.md](../../SKILL.en.md) (capability source) · [methodology.en.md](../../references/methodology.en.md) (decision rules and data discipline)
+> Status: written before the build, corrected against the code afterwards
+> One document answers two things: what this agent can do, and how it is put together.
+> Related: [README.en.md](../../README.en.md) (front page)
 
 ---
 
@@ -11,14 +11,12 @@
 
 - [Part I — Capabilities](#part-i--capabilities)
 - [Part II — Architecture](#part-ii--architecture)
-- [Part III — Python prerequisites: what was estimated, what was actually used](#part-iii--python-prerequisites-what-was-estimated-what-was-actually-used)
-- [Appendix — Mapping to the skill layer](#appendix--mapping-to-the-skill-layer)
 
 ---
 
 ## Part I — Capabilities
 
-> **In one line**: ArmilGrid Agent is the agent-side upgrade of this repository's skill layer — it keeps the nine career modules and adds three new layers (proactive orchestration, cross-session memory, a visual dashboard), turning "you ask, it answers" into a career coach that runs on its own.
+> **In one line**: An AI career coach on the Windows desktop — it turns a posting into a rubric, checks a resume against it, runs mock interviews, and writes every artifact to disk.
 > **Status legend**: ⚪ to confirm / 🟢 settled / 🔵 in progress
 
 ### 1.1 Capability overview
@@ -271,9 +269,8 @@ ArmilGrid/
 │   ├── evals.py / check.py       replay evals / self-check
 │   ├── trace.py                  process + context into one file
 │   └── web/index.html            the single-page UI
-├── evals/cases/                  five fixed tasks
-├── skill/                        skill layer (SKILL.md nine modules + references + templates + examples)
-├── docs/agent/DESIGN.md          this document (capabilities + architecture + Python prerequisites)
+├── evals/cases/                  seven replay cases
+├── docs/agent/DESIGN.md          this document (capabilities + architecture)
 └── data/ · runs/                 blank rubric and empty databases · one directory per session (data lives there)
 ```
 
@@ -384,87 +381,3 @@ Six bounds tests were added (`tests/test_workspace.py`, covering `../..`, `/etc/
 
 **PDF and Word added the same day**: `read_file` now reads PDF text (`pypdf`, optional) and Word (`python-docx`, optional), with Word tables flattened to `a | b | c` — resumes use tables heavily, and reading paragraphs alone reads half. The limit moved from "first 30 pages" to "stop at 80000 characters": page count is a bad proxy, a scanned page holds 0 characters while a text page holds tens of thousands, and a resume is one or two pages.
 Three real runs (md resume / one-page PDF / table-formatted docx) all converged in 4–5 steps with three artifacts written. In the docx run (session `20261216-124313`) the model turned the table row "scraper, 600 lines of Python" into the evidence for R1 and "course project, 85" into the evidence for R6 — the tables were not lost, so the report held up. The suite grew to 49 tests.
-
----
-
-## Part III — Python prerequisites: what was estimated, what was actually used
-
-> Answers one question: **to build this project, how far into `python-100-days` do you have to go?**
-> Written 2026-10-18 · revisited 2026-12-16 (the project is at 0.27.0, every feature shipped)
-> Conclusion: **`Day22` is enough. The asyncio lesson in `Day31`, added back then, was never needed.**
-
-### 3.1 In one line
-
-`Day22` is enough to start, and 0.27.0 never went past it. Why: this project has the same shape as hello-agents (agent runtime + tool set + memory), so **its Python bar is hello-agents' bar**.
-
-`Day22` = `02-Python语言应用\Day22.对象的序列化和反序列化.md` (JSON / pickle)
-
-That was an inference on paper. Counting the actual code: fourteen Python files, 3181 lines, zero `from typing`, zero `dataclass`, zero `asyncio`; the only third-party import is pywebview (in `desktop.py` alone, and `serve` runs without it). The other seventeen standard-library modules all sit inside the first 22 lessons.
-
-### 3.2 Two premises written back then, neither still true
-
-1. ~~The project is still in the "planning stage"~~: it is at 0.27.0, installable and released.
-2. ~~The stack is not settled~~: settled as standard library plus pywebview — no framework, no ORM, no vector store, no pandas. The options §2.6 rejected (pydantic, vector search, LangGraph) were never revisited on the way to 0.27.0.
-
-Both are kept because they explain why the bar was set at "enough to start" rather than "enough to change". In practice: **building was easier than estimated, changing was harder** — the most expensive rounds were not features but pulling the data boundaries (§2.8.2) and the prompts (§2.8) back into line.
-
-### 3.3 The acceptance criteria, mapped to actual code
-
-| # | Ability as written then | Where it landed |
-|---|---|---|
-| 1 | Functions and classes (a tool set is a class's methods) | The 15 tools are module-level functions in `tools.py`, dispatched by name through `REGISTRY`; `Workspace`, `Trace` and `Config` are the classes |
-| 2 | File IO and `try/except` | `Workspace.safe_in()` is the single boundary: `../..`, absolute paths and drive letters all return `None`; every `except` is narrow |
-| 3 | **JSON serialisation** | 25 `json.load(s)` and 10 `json.dump(s)` calls; `target.json`, `meta.json`, `trace.json`, `interviews.json` are all JSON |
-| 4 | Read `typing` (`List/Dict/Optional/Any`) | Not used once. Signatures say `dict`, `list[str]`, `str | None` — builtin generics were enough |
-| 5 | venv + pip + `.env` | `.venv`; `.env` is read and written by hand (`config.py`, sixty lines, `load_env` / `save_env`), **no `python-dotenv`** |
-| 6 | (Stage five) a data interface for the dashboard | No dashboard. The right column is hand-written HTML calling `goal_view()`, which returns JSON directly |
-
-**Lower bound** (run hello-agents ch1) was the 2026-10 wording. **Upper bound** — write a minimal agent of your own with tool calling and memory files — is now this project itself, only bigger: workspace isolation, trace replay, 15 tools and 7 regression cases.
-
-### 3.4 Mapping: which 100-days lessons went where
-
-| 100-days | Content | Where it is used here |
-|---|---|---|
-| Day01–17 | Syntax → functions | The 15 tools in `tools.py`, path resolution in `workspace.py` |
-| Day18–20 | Object orientation | `Workspace`, `Trace`, `Config` |
-| Day21 | File IO and exceptions | `workspace.py`, `trace.py`, `config.py`; not one bare `except` |
-| **Day22** | **JSON serialisation** | All four on-disk formats (`target` / `meta` / `trace` / `interviews`) |
-| ~~Day31 (asyncio lesson)~~ | ~~Async~~ | **Not used.** Concurrency comes from `threading`: one thread per request in `server.py`, `contextvars` for the current session |
-| ~~Day72–75~~ | ~~pandas~~ | **Not used.** No dashboard |
-
-### 3.5 Skip for now
-
-Django (Day46–60) · web scraping (Day61–65) · Excel/PDF/image/email (Day23–29) · machine learning (Day81–90)
-
-> Databases (Day36–45): **never touched**. Everything lives in files; sessions are indexed by `meta.json`, there is no SQL.
-
-### 3.6 Gaps: not taught by python-100-days, as actually filled
-
-| Gap | Note | How it was solved |
-|---|---|---|
-| **venv + pip usage** | Needed on day one | Read the commands once (100-days only mentions them in passing) |
-| **HTTP serving** | `http.server` is not in 100-days | Hand-rolled `BaseHTTPRequestHandler` plus a route table; no framework |
-| **Concurrency** | A request has to be interruptible | `threading.Thread` + `contextvars` |
-| **Desktop shell** | It opens as a window, not a tab | `pywebview`, sixty lines in `desktop.py` |
-| **Packaging** | The other machine has no Python | PyInstaller, one `.spec` file |
-| ~~pydantic~~ | Rejected: zero dependencies, structured output as dicts with manual checks (§2.6) | Hand-written all the way to 0.27.0, no regrets |
-| ~~Vector index / embedding search~~ | Rejected: keyword filtering suffices | Still not needed |
-| ~~Agent framework (LangGraph)~~ | Rejected: hand-rolled loop | The loop is `loop.py`, a bit over two hundred lines |
-| **Front end** | §2.6 suggested ECharts / HTML panel; "Day32-33 Web front end" is not enough | One hand-written `index.html` (about 2400 lines), no build step |
-
-### 3.7 Who this is for
-
-Not a tutorial: it assumes the reader can already write a Python script, read a traceback, and use pathlib and json. How you get there is out of scope.
-
-The app ships with no one's files, job scale or API key. After install it is empty: the role comes from whoever uses it (set_target), the material is whatever they upload.
-
----
-
-## Appendix — Mapping to the skill layer
-
-```
-nine modules of the skill layer   ──→  ArmilGrid Agent's tool layer (tools)
-references/methodology.md         ──→  the agent's rule book (scoring / calibration / discipline)
-career-profile.md                 ──→  the agent's long-term profile (upgraded to searchable memory)
-courses / acceptance criteria     ──→  learning progress tracking (the follow-up layer's data source)
-```
