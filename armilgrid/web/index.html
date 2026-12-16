@@ -150,7 +150,32 @@
     font-size: 13px;
     color: var(--mute);
     letter-spacing: .05em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
+  .files-head .upload {
+    margin-left: auto;
+    color: var(--accent);
+    cursor: pointer;
+    letter-spacing: .02em;
+  }
+  .files-head .upload:hover { text-decoration: underline; }
+  #materials {
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 8px 18px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  #materials.drag { background: #f4eee2; outline: 1px dashed var(--accent); outline-offset: -6px; }
+  .mat {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    font: 12px/1.9 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: #3f3a36;
+  }
+  .mat .size { margin-left: auto; color: var(--mute); }
   #tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px 0; }
   #tabs span {
     font: 12px ui-monospace, monospace;
@@ -211,6 +236,7 @@
   <h1>ArmilGrid</h1>
   <span class="sub">读完档案，算出差距，给出下一步</span>
   <span class="right">
+    <button class="ghost" id="new-btn">新会话</button>
     <button class="ghost" id="hist-btn">历史</button>
     <span class="state" id="state">空闲</span>
   </span>
@@ -218,7 +244,7 @@
 
 <main>
   <section class="chat">
-    <div id="stream"><div class="empty">还没开始。下面问一句，它自己决定读哪些文件。</div></div>
+    <div id="stream"><div class="empty">还没开始。先把简历或笔记传到右边，或者直接说你想投什么岗位、现在什么水平。</div></div>
     <form id="ask">
       <textarea id="q" placeholder="看看我差什么（Enter 发送，Shift+Enter 换行）"></textarea>
       <button type="submit" id="go">发送</button>
@@ -226,7 +252,12 @@
   </section>
 
   <aside>
-    <div class="files-head">产物 · out/</div>
+    <div class="files-head">
+      材料 · 你给的
+      <label class="upload">＋ 上传<input type="file" id="pick" multiple hidden></label>
+    </div>
+    <div id="materials"></div>
+    <div class="files-head">产物 · 它写的</div>
     <div id="tabs"></div>
     <pre id="view">选一个文件看看</pre>
   </aside>
@@ -249,10 +280,29 @@ const tabs = document.getElementById('tabs');
 const view = document.getElementById('view');
 const drawer = document.getElementById('drawer');
 const histList = document.getElementById('hist-list');
+const materials = document.getElementById('materials');
+const pick = document.getElementById('pick');
 
 let timer = null;
 let renderedUpTo = 0;
 let currentTurn = null;
+
+// 一次会话一个工作区。刷新页面接回上一次，换人就点「新会话」。
+let session = new URLSearchParams(location.search).get('session')
+  || localStorage.getItem('armil_session') || '';
+
+function remember(id) {
+  session = id;
+  localStorage.setItem('armil_session', id);
+}
+
+async function ensureSession() {
+  if (session) return session;
+  const r = await fetch('/api/session', { method: 'POST' });
+  const d = await r.json();
+  remember(d.session);
+  return session;
+}
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -315,6 +365,7 @@ async function poll(runId) {
   renderEvents(s.events);
   if (s.done) {
     finish();
+    loadMaterials();
     loadFiles();
     loadRuns();
   } else {
@@ -344,7 +395,7 @@ async function submit() {
   const r = await fetch('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question: text }),
+    body: JSON.stringify({ question: text, session }),
   });
   const data = await r.json();
   if (data.error) {
@@ -352,18 +403,66 @@ async function submit() {
     finish();
     return;
   }
+  if (data.session) remember(data.session);
+  loadMaterials();
   poll(data.run_id);
 }
 
-async function loadFiles() {
-  const r = await fetch('/api/files');
-  const data = await r.json();
-  tabs.innerHTML = '';
-  if (!data.files.length) {
-    tabs.appendChild(el('span', 'empty', '还没有产物'));
+async function loadMaterials() {
+  if (!session) {
+    materials.innerHTML = '';
+    materials.appendChild(el('div', 'empty', '还没有材料。先传简历或笔记，或者直接问。'));
     return;
   }
-  data.files.forEach((name, i) => {
+  const r = await fetch('/api/session?session=' + encodeURIComponent(session));
+  const d = await r.json();
+  materials.innerHTML = '';
+  if (!d.inbox || !d.inbox.length) {
+    materials.appendChild(el('div', 'empty', '空的。把你的简历、笔记、目标岗位传上来，它只看得到这些。'));
+    return;
+  }
+  d.inbox.forEach((f) => {
+    const row = el('div', 'mat');
+    row.appendChild(el('span', '', f.name));
+    row.appendChild(el('span', 'size', (f.size / 1024).toFixed(1) + ' KB'));
+    materials.appendChild(row);
+  });
+}
+
+async function uploadFiles(files) {
+  if (!files || !files.length) return;
+  await ensureSession();
+  stateEl.textContent = '上传中';
+  for (const f of files) {
+    const url = '/api/upload?session=' + encodeURIComponent(session)
+      + '&name=' + encodeURIComponent(f.name);
+    const r = await fetch(url, { method: 'POST', body: f });
+    const d = await r.json();
+    if (d.error) {
+      materials.appendChild(el('div', 'err', d.error));
+    }
+  }
+  stateEl.textContent = '空闲';
+  loadMaterials();
+}
+
+async function loadFiles() {
+  if (!session) {
+    tabs.innerHTML = '';
+    tabs.appendChild(el('span', 'empty', '还没有产物'));
+    view.textContent = '选一个文件看看';
+    return;
+  }
+  const r = await fetch('/api/files?session=' + encodeURIComponent(session));
+  const data = await r.json();
+  const list = data.out || [];
+  tabs.innerHTML = '';
+  if (!list.length) {
+    tabs.appendChild(el('span', 'empty', '还没有产物'));
+    view.textContent = '选一个文件看看';
+    return;
+  }
+  list.forEach((name, i) => {
     const t = el('span', i === 0 ? 'on' : '', name);
     t.onclick = () => {
       tabs.querySelectorAll('span').forEach((s) => s.classList.remove('on'));
@@ -372,11 +471,12 @@ async function loadFiles() {
     };
     tabs.appendChild(t);
   });
-  showFile(data.files[0]);
+  showFile(list[0]);
 }
 
 async function showFile(name) {
-  const r = await fetch('/api/file?name=' + encodeURIComponent(name));
+  const r = await fetch('/api/file?session=' + encodeURIComponent(session)
+    + '&name=' + encodeURIComponent(name));
   const data = await r.json();
   view.textContent = data.error || data.content;
 }
@@ -392,7 +492,8 @@ async function loadRuns() {
   d.runs.forEach((run) => {
     const item = el('div', 'hist-item');
     item.appendChild(el('div', 'hist-time', stamp(run.name)));
-    item.appendChild(el('div', 'hist-meta', `${run.steps} 步 · 上下文 ${run.messages} 条`));
+    item.appendChild(el('div', 'hist-meta',
+      `${run.steps} 步 · 上下文 ${run.messages} 条` + (run.inbox ? ` · 材料 ${run.inbox}` : '')));
     item.onclick = () => {
       drawer.classList.add('hidden');
       showTrace(run.name);
@@ -434,6 +535,34 @@ document.getElementById('ask').addEventListener('submit', (e) => {
   submit();
 });
 
+pick.addEventListener('change', () => {
+  uploadFiles(pick.files);
+  pick.value = '';
+});
+
+['dragover', 'dragenter'].forEach((t) =>
+  materials.addEventListener(t, (e) => {
+    e.preventDefault();
+    materials.classList.add('drag');
+  }));
+['dragleave', 'drop'].forEach((t) =>
+  materials.addEventListener(t, (e) => {
+    e.preventDefault();
+    materials.classList.remove('drag');
+  }));
+materials.addEventListener('drop', (e) => uploadFiles(e.dataTransfer.files));
+
+document.getElementById('new-btn').onclick = () => {
+  localStorage.removeItem('armil_session');
+  session = '';
+  stream.innerHTML = '<div class="empty">新会话。先传材料，或者直接说你想投什么岗位。</div>';
+  currentTurn = null;
+  tabs.innerHTML = '';
+  view.textContent = '选一个文件看看';
+  stateEl.textContent = '空闲';
+  loadMaterials();
+};
+
 document.getElementById('hist-btn').onclick = () => {
   drawer.classList.remove('hidden');
   loadRuns();
@@ -447,6 +576,7 @@ q.addEventListener('keydown', (e) => {
   }
 });
 
+loadMaterials();
 loadFiles();
 loadRuns();
 

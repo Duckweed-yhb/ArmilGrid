@@ -37,7 +37,7 @@ class ReadTest(unittest.TestCase):
             (root / "sub" / "y.md").write_text("c\n", encoding="utf-8")
 
             out = tools.read_docs(td)
-            self.assertIn("共 2 个 md", out)
+            self.assertIn("共 2 个文件", out)
 
 
 class GapTest(unittest.TestCase):

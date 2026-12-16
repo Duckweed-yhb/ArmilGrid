@@ -1,9 +1,11 @@
 """一个循环：问模型 → 执行工具 → 把结果塞回去 → 再问，直到它不再调工具。"""
 
 import json
+from pathlib import Path
 
 from . import budget as budget_mod
 from . import llm
+from . import tools as tools_mod
 from .config import Config
 from .tools import BASE as PROJECT_ROOT
 from .tools import REGISTRY, SCHEMAS
@@ -11,22 +13,27 @@ from .trace import Trace
 
 SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 
+用户会把自己的简历、笔记、目标岗位发进来。你看得到的就是工作目录里那些文件，
+看不到他电脑上的任何其他目录——不要猜路径，也不要假设某个文件存在。
+
 你有八把工具，按用户要的东西选路子：
-- 摸清现状、算差什么：read_docs / read_file 读档案 → 按 R1-R6 打分（每分要有依据）
+- 摸现状、算差什么：read_docs / read_file 读用户给的材料 → 按 R1-R6 打分（每分要有依据）
   → save(profile) → gap
 - 能力雷达：profile 里带 radar 六维（0-10）→ radar
 - 要项目：按缺口最大的一项给 2-3 个候选，每个写清定位、技术栈、业务逻辑、
   边界、阶段、验收 → save(projects)
 - 要课程：把选中的项目拆成 Markdown 大纲，每课带验收标准 → save(course)
 - 要简历：只从已有素材取事实，每条要点后面能挂住一个链接或数字 → save(resume)
-- 要作品集：汇总 out/ 下已有的项目与报告 → save(portfolio)
+- 要作品集：汇总已有的项目与报告 → save(portfolio)
 - 练题：quiz 抽题，答完用 quiz(reveal) 对答案，判分由你按答案给
 - 查公司：company 查库；查不到就说"库里没有"，不要编流程和面经
 - 看投递：funnel
 
 硬性要求：
-- 只能通过工具读真实数据，不许凭印象编造用户的情况。
-- save(profile) 的 skills 必须用 data/target.json 的 id（R1-R6），每项 level 是 0-5 的整数；
+- 只能通过工具读真实材料，不许凭印象编造用户的情况。
+- 材料不够就先要，别硬算。缺简历、缺项目经历、缺目标岗位，一次说清缺哪几样，
+  让用户补，补完再往下走。对着空目录反复调 read_docs 是纯浪费。
+- save(profile) 的 skills 必须用岗位标尺的 id（R1-R6），每项 level 是 0-5 的整数；
   用 current / target / score 这类别名会被拒收，然后你会白烧一步去改。
 - 数据不在就直说缺什么：题库空、公司库空、没有投递记录时，等用户补，不要拿模板充当结果。
 - 同一个工具、同样的参数，不要重复调用。gap 返回过了就直接用，别重存一次再算一遍。
@@ -34,18 +41,60 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 - 前面步骤的结果被折叠了，就重新调用工具去取，不许凭记忆补细节。"""
 
 
-def new_messages(question: str, docs_root: str = "") -> list[dict]:
-    system = SYSTEM
-    if docs_root:
-        system += (
-            f"\n\n用户档案的根目录是：{docs_root}\n"
-            "读档案一律用这个绝对路径。不要猜 '/'、'/home'、'/Users'、'./docs' 这类路径，"
-            "猜一次就是浪费一步。"
-        )
-    system += (
-        f"\n\n能力标尺在 {PROJECT_ROOT / 'data' / 'target.json'}，要对照 R1-R6 的分数要求就读它，"
-        "别去猜它可能在哪个子目录里。"
+def _target_block(path) -> str:
+    """把六项标尺直接写进 system。
+
+    早先只写了路径，模型就去 read_file 读它——而工具只让读用户上传的东西，
+    于是它读不到，还在回答里写「标尺我拿不到」。告诉它一件事却不给必要条件，
+    跟让它猜路径是同一个错误，只是绕了一圈。
+    """
+    try:
+        t = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return f"\n\n岗位标尺在 {path}，但读不出来。"
+    rows = t.get("requirements") or []
+    if not rows:
+        return f"\n\n岗位标尺在 {path}，里面没有 requirements。"
+    lines = [
+        f"\n\n岗位标尺（{t.get('role', '目标岗位')}）固定六项，id 和名字都不能改，"
+        "括号里是要求的分值（0-5）："
+    ]
+    for r in rows:
+        lines.append(f"- {r['id']} {r['name']}（要 {r['need']} 分）")
+    lines.append(
+        "打分就按这六个 id 逐项给 0-5，不要自己另起 id，也不用去读 target.json——"
+        "内容就在这里。"
     )
+    return "\n".join(lines)
+
+
+def new_messages(question: str, ws=None, docs_root: str = "") -> list[dict]:
+    system = SYSTEM
+
+    if ws is not None:
+        files = ws.files()
+        if files:
+            names = "\n".join(f"- {p.relative_to(ws.inbox).as_posix()}" for p in files[:40])
+            system += (
+                f"\n\n用户给了 {len(files)} 个文件，就在工作目录里：\n{names}\n"
+                '读的时候写相对路径（如 read_file("简历.md")），不要写盘符，也不要写绝对路径。'
+            )
+        else:
+            system += (
+                "\n\n用户还什么都没给。不要调 read_docs 或 read_file——那里是空的，"
+                "调一次就浪费一步。直接用文字问他要：简历或项目经历、学过的课与做过的题、"
+                "想投什么岗位。"
+            )
+        system += _target_block(ws.data / "target.json")
+    else:
+        if docs_root:
+            system += (
+                f"\n\n用户档案的根目录是：{docs_root}\n"
+                "读档案一律用这个绝对路径。不要猜 '/'、'/home'、'/Users'、'./docs' 这类路径，"
+                "猜一次就是浪费一步。"
+            )
+        system += _target_block(PROJECT_ROOT / "data" / "target.json")
+
     return [
         {"role": "system", "content": system},
         {"role": "user", "content": question},
@@ -59,20 +108,32 @@ def run(
     on_event=None,
     messages: list[dict] | None = None,
     model=None,
+    ws=None,
 ) -> str:
     """跑一轮。
 
-    四个可选注入，都是为了让"跑一轮"这件事能被测试和回放包围：
+    可选注入都是为了让"跑一轮"这件事能被测试、回放和界面包围：
     `messages` 接着上一轮聊，`model` 换掉模型（评测用假模型），
-    `on_event` 把每一步推给界面，`out_dir` 把 trace 写到别处。
+    `on_event` 把每一步推给界面，`out_dir` 换 trace 落点，
+    `ws` 换工作区（界面下每次会话一个）。
     """
     cfg = cfg or Config()
+    token = tools_mod.use(ws) if ws is not None else None
+    try:
+        return _loop(question, cfg, out_dir, on_event, messages, model, ws)
+    finally:
+        # 一定要还回去，否则同一个线程后续的调用会掉进别人的工作区
+        if token is not None:
+            tools_mod.reset(token)
+
+
+def _loop(question, cfg, out_dir, on_event, messages, model, ws) -> str:
     chat = model or llm.chat
-    trace = Trace(out_dir)
+    trace = Trace(str(ws.root), "trace") if ws is not None else Trace(out_dir)
     if messages:
         msgs = [*messages, {"role": "user", "content": question}] if question else list(messages)
     else:
-        msgs = new_messages(question or "（接着上一轮）", cfg.docs_root)
+        msgs = new_messages(question or "（接着上一轮）", ws, cfg.docs_root)
 
     def emit(kind: str, **payload) -> None:
         if on_event:

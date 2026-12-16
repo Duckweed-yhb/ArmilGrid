@@ -15,10 +15,11 @@ from pathlib import Path
 
 
 class Trace:
-    def __init__(self, out_dir: str = "runs") -> None:
+    def __init__(self, out_dir: str = "runs", name: str = "") -> None:
         self.out_dir = Path(out_dir)
+        # 会话模式下叫 trace.json，就在会话目录里；一次性跑还是时间戳。
+        self.stamp = name or time.strftime("%Y%m%d-%H%M%S")
         self.steps: list[dict] = []
-        self.stamp = time.strftime("%Y%m%d-%H%M%S")
 
     def add(self, step: int, role: str, content, extra=None) -> None:
         self.steps.append({"step": step, "role": role, "content": content, "extra": extra})

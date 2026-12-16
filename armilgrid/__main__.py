@@ -8,10 +8,12 @@
 """
 
 import sys
+from pathlib import Path
 
 from .config import Config, load_env
 from .loop import run
 from .trace import load
+from .workspace import RUNS_DIR, Workspace, seed_from
 
 USAGE = """用法：
   python -m armilgrid "你的问题"                跑一轮
@@ -66,10 +68,21 @@ def main() -> int:
             print(f"{args[1]} 里没有对话上下文，起不了。老的 trace 只存过程，不存上下文。")
             return 1
         question = " ".join(args[2:]) or "接着上次继续"
+        parent = Path(args[1]).resolve().parent
+        ws = Workspace(parent) if (parent / "inbox").is_dir() else None
         print(f"接上 {len(messages)} 条消息，共 {len(steps)} 步记录。")
-        answer = run(question, cfg, messages=messages)
+        if ws:
+            print(f"[会话] {ws.root}")
+        answer = run(question, cfg, messages=messages, ws=ws)
     else:
-        answer = run(" ".join(args), cfg)
+        ws = Workspace.create(RUNS_DIR)
+        if cfg.docs_root:
+            n = seed_from(ws, cfg.docs_root)
+            print(f"[材料] 从 {cfg.docs_root} 拷了 {n} 个文本文件进来")
+        print(f"[会话] {ws.root}")
+        print("      下次接着聊：python -m armilgrid --resume "
+              f"{ws.root / 'trace.json'} \"接着问\"")
+        answer = run(" ".join(args), cfg, ws=ws)
 
     print()
     print(answer)

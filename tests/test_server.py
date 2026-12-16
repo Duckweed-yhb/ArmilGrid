@@ -3,17 +3,16 @@
 import tempfile
 import time
 import unittest
-from pathlib import Path
 from unittest import mock
 
-from armilgrid import loop, server, tools
+from armilgrid import loop, server
 from armilgrid.config import Config
+from armilgrid.workspace import Workspace
 
 
 class RunStateTest(unittest.TestCase):
     def test_events_collected_in_order(self):
         with tempfile.TemporaryDirectory() as td:
-            out = Path(td) / "out"
             replies = [
                 {
                     "role": "assistant",
@@ -37,11 +36,9 @@ class RunStateTest(unittest.TestCase):
             cfg = Config()
             cfg.api_key = "test"
             cfg.max_steps = 4
-            with (
-                mock.patch.object(loop.llm, "chat", fake_chat),
-                mock.patch.object(tools, "OUT", out),
-            ):
-                rid = server.start_run("看看差距", cfg, out_dir=str(Path(td) / "runs"))
+            ws = Workspace.create(td)
+            with mock.patch.object(loop.llm, "chat", fake_chat):
+                rid = server.start_run("看看差距", cfg, ws)
                 state = server.RUNS[rid]
                 for _ in range(100):
                     if state["done"]:
@@ -65,7 +62,8 @@ class RunStateTest(unittest.TestCase):
             cfg.api_key = "test"
             cfg.max_steps = 2
             with mock.patch.object(loop.llm, "chat", boom):
-                rid = server.start_run("随便问问", cfg, out_dir=str(Path(td) / "runs"))
+                ws = Workspace.create(td)
+                rid = server.start_run("随便问问", cfg, ws)
                 state = server.RUNS[rid]
                 for _ in range(100):
                     if state["done"]:

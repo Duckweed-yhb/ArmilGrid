@@ -2,6 +2,10 @@
 
 选轮询不选 SSE/WebSocket：一轮对话才七八步，500ms 拉一次的状态接口
 比长连接少一半代码，也不会有代理缓冲的坑。
+
+一次会话一个工作区（runs/<时间戳>/）：
+inbox 收用户上传的东西，out 放产物，data 放标尺。agent 只能在这个目录里走，
+所以换台电脑、换个人用，都是同一套行为。
 """
 
 import json
@@ -15,11 +19,14 @@ from urllib.parse import parse_qs, urlparse
 from .config import Config, load_env
 from .loop import run
 from .trace import load
+from .workspace import Workspace, find
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
 RUNS: dict[str, dict] = {}
 _LOCK = threading.Lock()
+
+MAX_UPLOAD = 8 * 1024 * 1024  # 单个文件 8MB，文本够用了
 
 
 def _safe_name(name: str) -> bool:
@@ -27,22 +34,45 @@ def _safe_name(name: str) -> bool:
 
 
 def list_runs() -> list[dict]:
-    """runs/ 下每一次跑过的记录，新的在前。"""
+    """跑过的每一次，新的在前。会话目录和老的单文件 trace 都认。"""
     if not RUNS_DIR.exists():
         return []
     out = []
+    for d in sorted([p for p in RUNS_DIR.iterdir() if p.is_dir()], reverse=True):
+        t = d / "trace.json"
+        if not t.exists():
+            continue
+        try:
+            steps, messages = load(t)
+        except (OSError, ValueError):
+            continue
+        ws = Workspace(d)
+        out.append(
+            {
+                "name": d.name,
+                "steps": len(steps),
+                "messages": len(messages),
+                "inbox": len(ws.files()),
+            }
+        )
     for p in sorted(RUNS_DIR.glob("*.json"), reverse=True):
         try:
             steps, messages = load(p)
         except (OSError, ValueError):
             continue
-        out.append({"name": p.name, "steps": len(steps), "messages": len(messages)})
+        out.append({"name": p.name, "steps": len(steps), "messages": len(messages), "inbox": 0})
     return out
 
 
-def start_run(question: str, cfg: Config, out_dir: str = "runs") -> str:
+def start_run(question: str, cfg: Config, ws: Workspace | None = None) -> str:
     rid = uuid.uuid4().hex[:8]
-    state: dict = {"question": question, "events": [], "done": False, "error": None}
+    state: dict = {
+        "question": question,
+        "session": ws.id() if ws else "",
+        "events": [],
+        "done": False,
+        "error": None,
+    }
     with _LOCK:
         RUNS[rid] = state
 
@@ -51,7 +81,7 @@ def start_run(question: str, cfg: Config, out_dir: str = "runs") -> str:
 
     def work() -> None:
         try:
-            run(question, cfg, out_dir=out_dir, on_event=on_event)
+            run(question, cfg, on_event=on_event, ws=ws)
         except Exception as exc:  # 界面上要看到真实报错，不是白屏
             state["error"] = f"{type(exc).__name__}: {exc}"
             state["traceback"] = traceback.format_exc()
@@ -80,6 +110,14 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, code: int = 200) -> None:
         self._send(code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
 
+    def _body(self) -> bytes:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > MAX_UPLOAD:
+            return b""
+        return self.rfile.read(length) if length else b""
+
+    # ---------- 读 ----------
+
     def do_GET(self) -> None:
         u = urlparse(self.path)
         qs = parse_qs(u.query)
@@ -98,10 +136,19 @@ class Handler(BaseHTTPRequestHandler):
             self._json(state)
             return
 
+        if u.path == "/api/session":
+            sid = (qs.get("session") or [""])[0]
+            ws = find(RUNS_DIR, sid)
+            if ws is None:
+                self._json({"session": "", "inbox": [], "out": []})
+                return
+            self._json(ws.as_dict())
+            return
+
         if u.path == "/api/files":
-            out = Path(__file__).resolve().parent.parent / "out"
-            names = sorted(p.name for p in out.glob("*") if p.is_file()) if out.exists() else []
-            self._json({"files": names})
+            sid = (qs.get("session") or [""])[0]
+            ws = find(RUNS_DIR, sid)
+            self._json(ws.as_dict() if ws else {"session": "", "inbox": [], "out": []})
             return
 
         if u.path == "/api/runs":
@@ -110,10 +157,12 @@ class Handler(BaseHTTPRequestHandler):
 
         if u.path == "/api/trace":
             name = (qs.get("name") or [""])[0]
-            if not _safe_name(name):
-                self._json({"error": "只允许 runs/ 下的文件名"}, 400)
+            if not name or "/" in name or "\\" in name or ".." in name:
+                self._json({"error": "只允许 runs/ 下的名字"}, 400)
                 return
             path = RUNS_DIR / name
+            if path.is_dir():
+                path = path / "trace.json"
             if not path.exists():
                 self._json({"error": f"没有 {name}"}, 404)
                 return
@@ -127,10 +176,15 @@ class Handler(BaseHTTPRequestHandler):
 
         if u.path == "/api/file":
             name = (qs.get("name") or [""])[0]
+            sid = (qs.get("session") or [""])[0]
             if not _safe_name(name):
-                self._json({"error": "只允许 out/ 下的文件名"}, 400)
+                self._json({"error": "只允许产物目录下的文件名"}, 400)
                 return
-            path = Path(__file__).resolve().parent.parent / "out" / name
+            ws = find(RUNS_DIR, sid)
+            if ws is None:
+                self._json({"error": "没有这个会话"}, 404)
+                return
+            path = ws.out / name
             if not path.exists():
                 self._json({"error": f"没有 {name}"}, 404)
                 return
@@ -139,14 +193,41 @@ class Handler(BaseHTTPRequestHandler):
 
         self._json({"error": "没有这个路径"}, 404)
 
+    # ---------- 写 ----------
+
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/api/run":
+        u = urlparse(self.path)
+        qs = parse_qs(u.query)
+
+        if u.path == "/api/session":
+            ws = Workspace.create(RUNS_DIR)
+            self._json(ws.as_dict())
+            return
+
+        if u.path == "/api/upload":
+            sid = (qs.get("session") or [""])[0]
+            name = (qs.get("name") or [""])[0]
+            ws = find(RUNS_DIR, sid)
+            if ws is None:
+                self._json({"error": "没有这个会话，先建一个"}, 404)
+                return
+            data = self._body()
+            if not data:
+                self._json({"error": "文件是空的，或者超过了 8MB"}, 400)
+                return
+            saved = ws.write_inbox(name, data)
+            if saved is None:
+                self._json({"error": f"文件名不行：{name!r}"}, 400)
+                return
+            self._json({"saved": saved.name, **ws.as_dict()})
+            return
+
+        if u.path != "/api/run":
             self._json({"error": "没有这个路径"}, 404)
             return
 
-        length = int(self.headers.get("Content-Length") or 0)
         try:
-            body = json.loads(self.rfile.read(length) or b"{}")
+            body = json.loads(self._body() or b"{}")
         except json.JSONDecodeError:
             self._json({"error": "请求体不是 JSON"}, 400)
             return
@@ -161,7 +242,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "没有配置 LLM_API_KEY，先把 .env 填好"}, 400)
             return
 
-        self._json({"run_id": start_run(question, cfg)})
+        # 没带会话就现开一个，让「打开就用」不需要先点「新建」
+        ws = find(RUNS_DIR, (body.get("session") or "").strip()) or Workspace.create(RUNS_DIR)
+        self._json({"run_id": start_run(question, cfg, ws), "session": ws.id()})
 
 
 def serve(port: int = 8770) -> None:

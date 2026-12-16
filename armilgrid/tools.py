@@ -8,6 +8,7 @@
 
 import json
 import os
+from contextvars import ContextVar
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -18,6 +19,24 @@ MAX_FILES = 300
 MAX_CHARS = 6000
 MAX_READ_LINES = 400
 
+# 当前会话的工作区。用 ContextVar 不用模块变量，是因为界面下
+# ThreadingHTTPServer 会同时跑几个会话，模块变量一定会串。
+# 没有挂工作区时回落到项目根，CLI 和评测照旧。
+_WS: ContextVar = ContextVar("armil_ws", default=None)
+
+
+def use(ws) -> object:
+    """把工作区挂到当前线程，返回的 token 用完要 reset。"""
+    return _WS.set(ws)
+
+
+def reset(token) -> None:
+    _WS.reset(token)
+
+
+def current():
+    return _WS.get()
+
 
 def set_root(path) -> None:
     """把 data/ 和 out/ 换到别处。评测要一个干净沙盒，跑完连根拔掉。"""
@@ -25,6 +44,17 @@ def set_root(path) -> None:
     BASE = Path(path)
     DATA = BASE / "data"
     OUT = BASE / "out"
+
+
+def _out() -> Path:
+    ws = _WS.get()
+    return ws.out if ws is not None else OUT
+
+
+def _data() -> Path:
+    ws = _WS.get()
+    return ws.data if ws is not None else DATA
+
 
 
 RADAR_AXES = ["语言与框架", "数据与存储", "工程实践", "架构与设计", "领域知识", "软技能"]
@@ -41,7 +71,14 @@ SAVE_RULES = {
 
 
 def _path_hint() -> str:
-    """路径不存在时，把正确的根直接塞给它，别让它一步一步猜。"""
+    """路径不对时，把"该怎么给"直接塞回去，别让它一步一步猜。"""
+    ws = _WS.get()
+    if ws is not None:
+        return (
+            "\n读文件用相对路径，相对于用户上传的目录。"
+            "read_docs() 不带参数列出全部，read_file(\"简历.md\") 读其中一个。"
+            "不要写盘符，也不要写绝对路径。"
+        )
     root = os.environ.get("ARMIL_DOCS", "").strip()
     if root:
         return f"\n档案根目录是 {root}，用这个绝对路径重试，不要猜别的。"
@@ -60,19 +97,34 @@ def _load(path: Path, default: dict) -> dict:
 # ---------- 读 ----------
 
 
-def read_docs(path: str) -> str:
-    """列出目录下所有 Markdown，带行数。没有副作用，可以反复调。"""
-    root = Path(path)
+def read_docs(path: str = "") -> str:
+    """列出用户给的文本文件，带行数。没有副作用，可以反复调。"""
+    ws = _WS.get()
+    if ws is not None:
+        root = ws.safe(path)
+        if root is None:
+            return (
+                f"「{path}」不在用户上传的目录里。只能读用户给的东西，"
+                '用相对路径：read_docs() 列全部，read_file("文件名") 读一个。'
+            )
+    else:
+        root = Path(path) if path else BASE
+
     if not root.exists():
         return f"路径不存在：{root}" + _path_hint()
     if not root.is_dir():
-        return f"不是目录：{root}" + _path_hint()
+        return f"{root} 是文件不是目录，用 read_file 读它"
 
-    files = sorted(root.rglob("*.md"))[:MAX_FILES]
+    kinds = {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}
+    files = [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() in kinds]
+    files = files[:MAX_FILES]
     if not files:
-        return f"{root} 下没有 Markdown"
+        return (
+            f"{root} 下没有可读的文本文件。支持 md、txt、json、csv、yaml。"
+            "别的格式就读不了，直说，不要凭文件名猜内容。"
+        )
 
-    lines = [f"{root} 下共 {len(files)} 个 md"]
+    lines = [f"{root} 下共 {len(files)} 个文件"]
     for f in files:
         text = f.read_text(encoding="utf-8", errors="replace")
         lines.append(f"{len(text.splitlines()):>5}  {f.relative_to(root)}")
@@ -82,12 +134,25 @@ def read_docs(path: str) -> str:
 
 def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     """读一个文件的正文，分页。大文件不要一次读完。"""
-    p = Path(path)
+    ws = _WS.get()
+    if ws is not None:
+        p = ws.safe(path)
+        if p is None:
+            return f"「{path}」不在用户上传的目录里。" + _path_hint()
+    else:
+        p = Path(path)
+
     if not p.exists():
         return f"文件不存在：{p}" + _path_hint()
 
     if p.is_dir():
         return f"这是目录不是文件：{p}，先用 read_docs 看里面有什么"
+
+    if p.suffix.lower() not in {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}:
+        return (
+            f"{p.name} 是 {p.suffix or '无后缀'}，读不了。"
+            "只支持文本格式，让用户换成 md 或 txt，或者直接把内容贴进来。"
+        )
 
     lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
     if not lines:
@@ -108,8 +173,8 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
 
 def gap(profile_path: str = "", target_path: str = "") -> str:
     """拿 out/profile.json 和 data/target.json 对齐，算每一项差多少。"""
-    pp = Path(profile_path) if profile_path else OUT / "profile.json"
-    tp = Path(target_path) if target_path else DATA / "target.json"
+    pp = Path(profile_path) if profile_path else _out() / "profile.json"
+    tp = Path(target_path) if target_path else _data() / "target.json"
 
     if not pp.exists():
         return f"还没有 {pp.name}，先判断能力分值并用 save(target=\"profile\") 存下来"
@@ -149,7 +214,7 @@ def gap(profile_path: str = "", target_path: str = "") -> str:
 
 def radar(out_dir: str = "") -> str:
     """把 profile 里的六维分值画成条形图，落一份 radar.md。"""
-    root = Path(out_dir) if out_dir else OUT
+    root = Path(out_dir) if out_dir else _out()
     pp = root / "profile.json"
     if not pp.exists():
         return "还没有 profile.json，先 save(target=\"profile\")，并在里面带 radar 字段"
@@ -178,7 +243,7 @@ def radar(out_dir: str = "") -> str:
 
 def funnel(path: str = "") -> str:
     """统计投递记录，算每一级的转化率。"""
-    p = Path(path) if path else DATA / "applications.json"
+    p = Path(path) if path else _data() / "applications.json"
     data = _load(p, {"items": []})
     items = data.get("items", [])
     if not items:
@@ -208,7 +273,7 @@ def funnel(path: str = "") -> str:
 
 def company(name: str = "", path: str = "") -> str:
     """查公司库。name 为空就列出库里有哪些公司。"""
-    p = Path(path) if path else DATA / "companies.json"
+    p = Path(path) if path else _data() / "companies.json"
     data = _load(p, {"companies": []})
     items = data.get("companies", [])
 
@@ -241,7 +306,7 @@ def quiz(
     action: str = "draw", topic: str = "", count: int = 3, qid: str = "", path: str = ""
 ) -> str:
     """抽题或揭晓答案。不判分——判分交给读答案的模型。"""
-    p = Path(path) if path else DATA / "questions.json"
+    p = Path(path) if path else _data() / "questions.json"
     data = _load(p, {"questions": []})
     items = data.get("questions", [])
 
@@ -290,7 +355,7 @@ def _check_profile(data: dict) -> str:
         )
 
     try:
-        target = json.loads((DATA / "target.json").read_text(encoding="utf-8"))
+        target = json.loads((_data() / "target.json").read_text(encoding="utf-8"))
         want = [r["id"] for r in target.get("requirements", [])]
     except (OSError, json.JSONDecodeError, KeyError):
         want = []
@@ -348,7 +413,7 @@ def save(target: str, content: str, out_dir: str = "") -> str:
         return f'target 只能是 {" / ".join(SAVE_RULES)}'
 
     kind, min_len, filename = rule
-    root = Path(out_dir) if out_dir else OUT
+    root = Path(out_dir) if out_dir else _out()
 
     if kind == "json":
         try:
@@ -375,13 +440,15 @@ SCHEMAS = [
         "type": "function",
         "function": {
             "name": "read_docs",
-            "description": "列出某个目录下所有 Markdown 文件及其行数。用来了解目录里有哪些档案。",
+            "description": (
+                "列出用户上传的文件和行数。用户会在界面上传简历、笔记、JD 这类文本文件，"
+                "能读的只有这些。path 留空列全部，给了就列那个子目录。"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "目录的绝对路径"}
+                    "path": {"type": "string", "description": "相对上传目录的子路径，一般留空"}
                 },
-                "required": ["path"],
             },
         },
     },
@@ -389,11 +456,14 @@ SCHEMAS = [
         "type": "function",
         "function": {
             "name": "read_file",
-            "description": "读一个 Markdown 文件的正文，默认前 200 行。文件长就分段读。",
+            "description": (
+                "读一个文件的正文，默认前 200 行。只能读用户上传的文本文件"
+                "（md、txt、json、csv、yaml）。"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "文件绝对路径"},
+                    "path": {"type": "string", "description": "文件名或相对路径，如 \"简历.md\""},
                     "offset": {"type": "integer", "description": "从第几行开始，默认 0"},
                     "limit": {"type": "integer", "description": "读多少行，默认 200，最多 400"},
                 },
@@ -469,7 +539,7 @@ SCHEMAS = [
                 "resume（简历草稿）/ portfolio（作品集汇总）。"
                 "profile 的形状是 {\"skills\":[{\"id\":\"R1\",\"level\":2,"
                 "\"evidence\":\"档案依据\"}],\"radar\":{\"语言与框架\":5,...}}；"
-                "id 必须是 data/target.json 里的 R1-R6，level 是 0-5 的整数，"
+                "id 必须是岗位标尺（本轮 data/target.json）里的 R1-R6，level 是 0-5 的整数，"
                 "不合格会被拒收，不会写盘。"
             ),
             "parameters": {
