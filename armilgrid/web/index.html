@@ -41,15 +41,33 @@
     --line-body: 1.7;
 
     /* 圆角：外层 = 内层 + 内边距，避免嵌套面半径打架 */
-    --r-lg: 10px;
-    --r-md: 8px;
-    --r-sm: 5px;
+    --r-lg: 12px;
+    --r-md: 9px;
+    --r-sm: 6px;
 
     /* 浮层用阴影抬起来，页面里的分隔仍然用 border */
     --shadow-sheet:
       0 0 0 1px rgba(18, 18, 23, .06),
       0 8px 24px -8px rgba(18, 18, 23, .14),
       0 32px 64px -24px rgba(18, 18, 23, .2);
+
+    /* 毛玻璃三档材质：薄给 chrome（顶栏、输入栏），常规给侧栏与浮层，
+       厚给正文与输入框——字压在玻璃上，透明度越高越难读，所以正文那档压到 .86 */
+    --glass-thin: rgba(255, 255, 255, .5);
+    --glass-regular: rgba(255, 255, 255, .6);
+    --glass-thick: rgba(255, 255, 255, .86);
+    --glass-blur: saturate(180%) blur(24px);
+    /* 玻璃上沿那道高光，是它跟半透明塑料的区别 */
+    --glass-edge: rgba(255, 255, 255, .7);
+    --glass-ring: 0 0 0 1px rgba(18, 18, 23, .07);
+    --glass-lift:
+      inset 0 1px 0 var(--glass-edge),
+      0 0 0 1px rgba(18, 18, 23, .06),
+      0 10px 30px -12px rgba(18, 18, 23, .18);
+    /* 壁纸：模糊要有东西可折，纯色底上开模糊等于没开 */
+    --wall-a: rgba(63, 76, 216, .30);
+    --wall-b: rgba(60, 170, 255, .26);
+    --wall-c: rgba(170, 110, 255, .22);
 
     --ease: cubic-bezier(.2, 0, 0, 1);
   }
@@ -83,6 +101,18 @@
       0 0 0 1px rgba(0, 0, 0, .55),
       0 10px 28px -8px rgba(0, 0, 0, .6),
       0 40px 72px -24px rgba(0, 0, 0, .72);
+    --glass-thin: rgba(40, 40, 48, .58);
+    --glass-regular: rgba(33, 33, 40, .74);
+    --glass-thick: rgba(29, 29, 35, .88);
+    --glass-edge: rgba(255, 255, 255, .1);
+    --glass-ring: 0 0 0 1px rgba(255, 255, 255, .08);
+    --glass-lift:
+      inset 0 1px 0 var(--glass-edge),
+      0 0 0 1px rgba(0, 0, 0, .5),
+      0 12px 32px -12px rgba(0, 0, 0, .66);
+    --wall-a: rgba(139, 151, 255, .34);
+    --wall-b: rgba(90, 166, 255, .24);
+    --wall-c: rgba(255, 120, 200, .18);
   }
 
   /* 夜蓝：比墨更冷、更蓝，强调是亮蓝 */
@@ -114,6 +144,18 @@
       0 0 0 1px rgba(0, 0, 0, .55),
       0 10px 28px -8px rgba(0, 0, 0, .6),
       0 40px 72px -24px rgba(0, 0, 0, .72);
+    --glass-thin: rgba(28, 38, 50, .58);
+    --glass-regular: rgba(22, 30, 40, .74);
+    --glass-thick: rgba(19, 26, 35, .88);
+    --glass-edge: rgba(255, 255, 255, .1);
+    --glass-ring: 0 0 0 1px rgba(255, 255, 255, .08);
+    --glass-lift:
+      inset 0 1px 0 var(--glass-edge),
+      0 0 0 1px rgba(0, 0, 0, .5),
+      0 12px 32px -12px rgba(0, 0, 0, .66);
+    --wall-a: rgba(90, 166, 255, .34);
+    --wall-b: rgba(60, 220, 220, .2);
+    --wall-c: rgba(120, 130, 255, .22);
   }
 
   /* 苔：浅底留一点绿，强调压到深绿 */
@@ -138,6 +180,9 @@
     --scroll-hover: #c0cebf;
     --sel: rgba(44, 107, 74, .16);
     --scrim: rgba(16, 26, 18, .3);
+    --wall-a: rgba(44, 107, 74, .26);
+    --wall-b: rgba(150, 190, 120, .3);
+    --wall-c: rgba(210, 190, 110, .24);
   }
 
   /* 陶：沙底配赤陶红 */
@@ -162,6 +207,9 @@
     --scroll-hover: #d1beb1;
     --sel: rgba(176, 82, 46, .16);
     --scrim: rgba(30, 20, 14, .3);
+    --wall-a: rgba(176, 82, 46, .26);
+    --wall-b: rgba(230, 150, 90, .3);
+    --wall-c: rgba(190, 110, 140, .2);
   }
 
   /* 石墨：一点彩色都没有，黑白灰走到底 */
@@ -186,6 +234,10 @@
     --scroll-hover: #c3c3c3;
     --sel: rgba(0, 0, 0, .14);
     --scrim: rgba(0, 0, 0, .3);
+    /* 这套一点彩色都不要，壁纸也只用灰 */
+    --wall-a: rgba(0, 0, 0, .1);
+    --wall-b: rgba(0, 0, 0, .07);
+    --wall-c: rgba(0, 0, 0, .09);
   }
   * { box-sizing: border-box; }
   *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -226,7 +278,13 @@
 
   body {
     margin: 0;
-    background: var(--bg);
+    /* 三团柔光当壁纸，玻璃才有东西可折。固定 attachment，滚动时不跟着走 */
+    background:
+      radial-gradient(46vw 44vh at 6% -6%, var(--wall-a), transparent 66%),
+      radial-gradient(40vw 40vh at 96% 6%, var(--wall-b), transparent 64%),
+      radial-gradient(44vw 52vh at 88% 82%, var(--wall-c), transparent 66%),
+      var(--bg);
+    background-attachment: fixed;
     color: var(--ink);
     font-family: var(--font-body);
     font-size: var(--font-size);
@@ -242,7 +300,7 @@
     gap: 12px;
     padding: 14px 24px 12px;
     border-bottom: 1px solid var(--line);
-    background: var(--card);
+    background: var(--glass-thin);
   }
   .mark {
     flex: none;
@@ -287,7 +345,7 @@
     transition-timing-function: var(--ease);
   }
   .ghost:hover { background: var(--card-2); color: var(--ink); }
-  .ghost:active { background: #ebebef; }
+  .ghost:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 
   /* 主题切换：一个小面板，色块比名字更好认 */
   .picker { position: relative; display: flex; }
@@ -298,10 +356,12 @@
     z-index: 20;
     width: 156px;
     padding: 5px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-sheet);
+    background: var(--glass-regular);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 0;
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-sheet);
     display: grid;
     gap: 1px;
   }
@@ -370,10 +430,12 @@
     z-index: 20;
     width: 236px;
     padding: 5px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-sheet);
+    background: var(--glass-regular);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 0;
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-sheet);
     display: grid;
     gap: 1px;
   }
@@ -421,7 +483,20 @@
     grid-template-columns: minmax(0, 1fr) 440px;
     min-height: 0;
   }
-  .chat { display: flex; flex-direction: column; min-height: 0; }
+  /* 正文托一块厚材质，四周留出壁纸：chrome 是薄玻璃，读字的地方要压得住 */
+  .chat {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 12px 10px 14px 14px;
+    border-radius: 14px;
+    background: var(--glass-thick);
+    box-shadow:
+      var(--glass-ring),
+      inset 0 1px 0 var(--glass-edge),
+      0 14px 36px -20px rgba(18, 18, 23, .3);
+    overflow: hidden;
+  }
   #stream { flex: 1; overflow-y: auto; padding: 24px 26px 8px; }
   .turn { margin-bottom: 22px; }
   .ask {
@@ -429,8 +504,9 @@
     line-height: 1.6;
     font-weight: 500;
     color: var(--ink);
-    background: var(--card);
-    border: 1px solid var(--line);
+    background: var(--glass-thick);
+    border: 0;
+    box-shadow: var(--glass-ring), inset 0 1px 0 var(--glass-edge);
     border-radius: var(--r-md);
     padding: 8px 13px;
     margin-bottom: 16px;
@@ -562,8 +638,9 @@
   .saved .md {
     border-radius: var(--r-md);
     padding: 12px 14px;
-    background: var(--card);
-    border: 1px solid var(--line);
+    background: var(--glass-thick);
+    border: 0;
+    box-shadow: var(--glass-ring), inset 0 1px 0 var(--glass-edge);
   }
   .fold { position: relative; max-height: 240px; overflow: hidden; }
   .fold.open { max-height: none; }
@@ -573,7 +650,7 @@
     position: absolute;
     left: 0; right: 0; bottom: 0;
     height: 52px;
-    background: linear-gradient(rgba(255, 255, 255, 0), var(--card) 82%);
+    background: linear-gradient(transparent, var(--card) 82%);
   }
   .fold-bar {
     font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -592,11 +669,11 @@
   .pending { color: var(--mute); font-size: 13px; padding-left: 16px; }
   form {
     border-top: 1px solid var(--line);
-    padding: 13px 24px 16px;
+    padding: 13px 18px 14px;
     display: flex;
     gap: 10px;
     align-items: flex-end;
-    background: var(--card);
+    background: transparent;
   }
   textarea {
     flex: 1;
@@ -615,7 +692,7 @@
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  textarea::placeholder { color: #a3a3ab; }
+  textarea::placeholder { color: var(--mute); }
   textarea:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
@@ -642,7 +719,7 @@
     padding: 0;
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    background: var(--card);
+    background: var(--glass-thick);
     color: var(--ink-2);
     font: inherit;
     line-height: 1;
@@ -676,7 +753,16 @@
   button:disabled { opacity: .4; cursor: default; }
   button:disabled:hover { background: var(--ink); border-color: var(--ink); }
   button:disabled:active { transform: none; }
-  aside { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-left: 1px solid var(--line); }
+  /* 顶栏与侧栏只上透明材质，不上 backdrop-filter：背后是平滑渐变壁纸，
+     模糊它是空转；而带 backdrop-filter 的父元素会成了 backdrop root，
+     把浮层（主题面板、新建菜单）裁到父元素那一条里去。模糊留给真的压在内容上的浮层 */
+  aside {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--glass-regular);
+    border-left: 1px solid var(--line);
+  }
 
   /* 工作区头：这一趟的名字和家底 */
   .ws-head {
@@ -930,12 +1016,12 @@
     border-radius: 999px;
     color: var(--mute);
     cursor: pointer;
-    background: var(--card);
+    background: var(--glass-thick);
     transition-property: background-color, border-color, color;
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  #tabs span:hover { border-color: #cfcfd6; color: var(--ink); }
+  #tabs span:hover { border-color: var(--rail); color: var(--ink); }
   #tabs span.on {
     border-color: var(--accent);
     background: var(--accent);
@@ -997,9 +1083,11 @@
     position: fixed;
     top: 0; right: 0; bottom: 0;
     width: 328px;
-    background: var(--card);
+    background: var(--glass-regular);
+    -webkit-backdrop-filter: saturate(180%) blur(30px);
+    backdrop-filter: saturate(180%) blur(30px);
     border-left: 1px solid var(--line);
-    box-shadow: -8px 0 32px rgba(18, 18, 23, .08);
+    box-shadow: inset 1px 0 0 var(--glass-edge), -8px 0 32px rgba(18, 18, 23, .1);
     display: flex;
     flex-direction: column;
     z-index: 10;
@@ -1084,7 +1172,8 @@
     align-items: center;
     justify-content: center;
     background: var(--scrim);
-    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
   }
   .modal.hidden { display: none; }
   .sheet {
@@ -1092,9 +1181,11 @@
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 40px);
     overflow: auto;
-    background: var(--card);
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-sheet);
+    background: var(--glass-regular);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-sheet);
   }
   .sheet-head {
     display: flex;
@@ -1113,7 +1204,7 @@
     padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
-    background: var(--card);
+    background: var(--glass-thick);
     color: var(--ink);
     outline: none;
     transition-property: border-color, box-shadow;
@@ -1142,7 +1233,7 @@
     padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
-    background: var(--card);
+    background: var(--glass-thick);
     color: var(--ink);
   }
   .sheet-body textarea:focus {
@@ -1167,6 +1258,16 @@
   }
   .primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
   .primary:active { transform: scale(.96); }
+
+  /* 老 WebView 或关掉硬件加速时没有 backdrop-filter，半透明面直接叠在壁纸上，
+     字会发糊。这种环境退回不透明面，玻璃只是没有，不是坏掉 */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root, [data-theme] {
+      --glass-thin: var(--card);
+      --glass-regular: var(--card);
+      --glass-thick: var(--card);
+    }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -2224,8 +2325,19 @@ const FONTS = [
 const themeBtn = document.getElementById('theme-btn');
 const themeBox = document.getElementById('themes');
 
+// 换主题时几乎每个面的颜色、阴影、玻璃透明度一起变，transition 会让整页拖影。
+// 先掐掉过渡、强制回流按新值画一帧，下一帧再放开
+function swapTokens(fn) {
+  const s = document.createElement('style');
+  s.textContent = '*,*::before,*::after{transition:none !important}';
+  document.head.appendChild(s);
+  fn();
+  void document.documentElement.offsetHeight;
+  requestAnimationFrame(() => s.remove());
+}
+
 function applyTheme(id, remember) {
-  document.documentElement.dataset.theme = id;
+  swapTokens(() => { document.documentElement.dataset.theme = id; });
   if (remember) {
     try { localStorage.setItem('armil_theme', id); } catch (e) {}
   }
@@ -2247,7 +2359,7 @@ themeBox.innerHTML = THEMES.map(
 const fontRow = themeBox.querySelector('.font-row');
 
 function applyFont(id, remember) {
-  document.documentElement.dataset.font = id;
+  swapTokens(() => { document.documentElement.dataset.font = id; });
   if (remember) {
     try { localStorage.setItem('armil_font', id); } catch (e) {}
   }
