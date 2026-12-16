@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.28.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.28.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.29.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -251,13 +251,16 @@ A conversation carries no scale: ask "which part of Python should I fix first" a
 
 ### Interface
 
-The left column is the run itself: every tool, its arguments and its return value in time order. The right column is what the session produced, headed by the session name and file/artifact counts; a task adds a collapsible goal panel that groups the remaining gap by project and written test.
+The left column is the run itself: every tool, its arguments and its return value in time order. The right column is what the session produced, headed by the session name and file/artifact counts; a task adds a collapsible goal panel that groups the remaining gap by project and written test. The reading column is centred at a 760px measure, and the composer aligns with it.
 
 - **Files**: uploaded resumes, notes and postings, dragged into the chat or added with the paperclip left of the input box; the × at the end of a row removes one.
 - **Artifacts**: what the app wrote, such as `career-profile.md`, `profile.json` and `radar.md`, one tab each.
+- **Sidebar**: "hide sidebar" in the toolbar, or `Ctrl+\`, collapses the right column so the reading area fills the window and the measure widens to 880px; the state is remembered in the browser and `?panel=off` previews it.
 - **Materials**: a wallpaper supplies the colour, the toolbar and sidebar are translucent glass, and the reading column sits on a raised thick-material card; sheets, the session drawer and popovers blur what is behind them. Environments without `backdrop-filter` fall back to opaque surfaces.
 - **Themes**: six (paper, ink, dusk, moss, clay, graphite), remembered in the browser; `?theme=ink` previews one without overwriting the choice.
-- **Fonts**: four (sans, Song, Kai, FangSong), switched at the bottom of the theme panel, Song by default; `?font=kai` previews one. Monospace is reserved for tool arguments, JSON and code blocks.
+- **Fonts**: four (sans, Song, Kai, FangSong), switched at the bottom of the theme panel, Song by default; `?font=kai` previews one. Body text is 16px at 1.75 line height, and emphasis under a serif face switches to sans so the browser does not synthesise a smudged bold. Monospace is reserved for tool arguments, JSON and code blocks.
+
+<img src="docs/screenshots/06-wide.png" alt="Sidebar collapsed: the reading area fills the window with a wider centred column" width="900">
 
 The model writes Markdown and the built-in renderer lays out headings, lists, tables and code blocks with no external library, so the page opens offline. Long text inside tool arguments gets its own card, folded past a screenful.
 

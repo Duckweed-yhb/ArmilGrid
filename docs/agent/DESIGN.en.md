@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.28.0, implemented)
+> Version: 1.0 (matches 0.29.0, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)

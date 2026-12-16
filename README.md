@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.28.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ tests/               99 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.28.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.29.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -251,13 +251,16 @@ copy .env.example .env
 
 ### 界面
 
-左栏是运行过程：每个工具、传入参数、返回结果按时间排列。右栏是本次会话的产出，顶部为会话名与文件、产物计数，任务另有可折叠的目标面板，展开后按项目、笔试分组显示剩余差距。
+左栏是运行过程：每个工具、传入参数、返回结果按时间排列。右栏是本次会话的产出，顶部为会话名与文件、产物计数，任务另有可折叠的目标面板，展开后按项目、笔试分组显示剩余差距。正文阅读列居中，行宽 760px，输入栏与它对齐。
 
 - **文件**：上传的简历、笔记、JD，拖入对话区或点输入框左侧回形针，行尾 × 移除。
 - **产物**：应用写出的 `career-profile.md`、`profile.json`、`radar.md` 等，点击切换。
+- **侧栏**：顶栏「收起侧栏」或 `Ctrl+\` 收起右栏，正文占满窗口，行宽放到 880px；开合记在浏览器，`?panel=off` 临时预览。
 - **材质**：壁纸给颜色，顶栏与侧栏是半透明玻璃，正文托成一张浮起的厚材质卡；弹窗、会话抽屉与下拉菜单走背景模糊。环境不支持 `backdrop-filter` 时退回不透明面。
 - **主题**：六套（纸白、墨、夜蓝、苔、陶、石墨），选择记在浏览器；`?theme=ink` 临时预览，不覆盖已选。
-- **字体**：四套（黑体、宋体、楷体、仿宋），在主题面板底部切换，默认宋体；`?font=kai` 临时预览。等宽字体只用于工具参数、JSON 与代码块。
+- **字体**：四套（黑体、宋体、楷体、仿宋），在主题面板底部切换，默认宋体；`?font=kai` 临时预览。正文 16px、行距 1.75，衬线字体下的强调改用黑体，避免浏览器合成粗体发糊。等宽字体只用于工具参数、JSON 与代码块。
+
+<img src="docs/screenshots/06-wide.png" alt="收起侧栏：正文占满窗口，阅读列居中放宽" width="900">
 
 模型输出 Markdown，界面内置渲染器排版标题、列表、表格与代码块，不引外部库，以保证页面可离线打开。工具参数中的长正文单独成卡片，超过一屏折叠。
 
