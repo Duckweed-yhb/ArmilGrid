@@ -322,10 +322,25 @@ class LibraryTest(unittest.TestCase):
             one = tools.company("月之暗面")
             self.assertIn("未记录", one)
 
-            # 空投递记录要给出字段说明，不是报错
-            self.assertIn("还没有投递记录", tools.funnel())
+            # 空投递记录要给出怎么加，不是报错。投递记录是全局一份，
+            # 这里显式给临时路径，不然会读到开发机上真实的那份
+            with tempfile.TemporaryDirectory() as td:
+                p = Path(td) / "applications.json"
+                p.write_text(json.dumps({"items": []}), encoding="utf-8")
+                self.assertIn("还没有投递记录", tools.funnel(path=str(p)))
+                self.assertIn("apply(", tools.funnel(path=str(p)))
         finally:
             tools.BASE = old
+
+    def test_session_does_not_copy_the_application_log(self):
+        """投递记录不随会话复制：换一个会话再看，还是同一份事实。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(Path(td) / "s")
+            ws.ensure()
+            names = {p.name for p in ws.data.glob("*.json")}
+            self.assertIn("questions.json", names)
+            self.assertIn("companies.json", names)
+            self.assertNotIn("applications.json", names)
 
 
 class PdfTest(unittest.TestCase):

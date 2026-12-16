@@ -47,6 +47,9 @@ coverage/
 
 # --- 运行时产物 ---
 runs/
+# 投递记录。开发时落在仓库根（打包后是 exe 旁边），是用户自己的数据，
+# data/applications.json 那份只是模板
+/applications.json
 
 # --- Misc ---
 .cache/

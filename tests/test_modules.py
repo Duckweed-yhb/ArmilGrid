@@ -53,6 +53,61 @@ class RadarTest(unittest.TestCase):
             self.assertTrue((Path(td) / "radar.md").exists())
 
 
+class ApplyTest(unittest.TestCase):
+    """记录投递。它是唯一会改用户事实的工具，写错一条后面全是错的数字。"""
+
+    def test_first_record_creates_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "applications.json"
+            out = tools.apply(company="字节跳动", role="Agent 应用开发实习生", path=str(p))
+            self.assertIn("已记录", out)
+            self.assertIn("共 1 条", out)
+            items = json.loads(p.read_text(encoding="utf-8"))["items"]
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["company"], "字节跳动")
+            self.assertEqual(items[0]["status"], "applied")
+            self.assertEqual(len(items[0]["date"]), 10)  # 没给日期就落今天
+
+    def test_same_company_and_role_updates_instead_of_duplicating(self):
+        """投递是同一件事的进展，不是第二件事。重复记会把转化率算成两倍。"""
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "applications.json"
+            tools.apply(company="月之暗面", role="Agent 实习", path=str(p))
+            out = tools.apply(
+                company="月之暗面", role="Agent 实习", status="interview", path=str(p)
+            )
+            self.assertIn("已更新", out)
+            items = json.loads(p.read_text(encoding="utf-8"))["items"]
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["status"], "interview")
+
+    def test_different_role_stays_separate(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "applications.json"
+            tools.apply(company="快手", role="Agent 开发", path=str(p))
+            tools.apply(company="快手", role="后端开发", path=str(p))
+            items = json.loads(p.read_text(encoding="utf-8"))["items"]
+            self.assertEqual(len(items), 2)
+
+    def test_rejects_bad_input(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "applications.json"
+            self.assertIn("公司名", tools.apply(company="", role="实习", path=str(p)))
+            self.assertIn("岗位名", tools.apply(company="快手", role="", path=str(p)))
+            self.assertIn("status 只能是", tools.apply(company="快手", role="实习", status="待定", path=str(p)))
+            self.assertIn("日期", tools.apply(company="快手", role="实习", date="12月16日", path=str(p)))
+            self.assertFalse(p.exists(), "被拒的调用不该留下文件")
+
+    def test_funnel_counts_what_apply_wrote(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "applications.json"
+            tools.apply(company="A", role="实习", path=str(p))
+            tools.apply(company="B", role="实习", status="interview", path=str(p))
+            out = tools.funnel(path=str(p))
+            self.assertIn("投递 2 条", out)
+            self.assertIn("interview  1", out)
+
+
 class FunnelTest(unittest.TestCase):
     def test_empty(self):
         with tempfile.TemporaryDirectory() as td:

@@ -1,5 +1,5 @@
 {
   "updated": "2026-12-16",
-  "note": "投递记录。status 只能是 applied / written / interview / offer / rejected 五个值。一条记录形如 {\"company\":\"字节跳动\",\"role\":\"Agent 工程实习\",\"date\":\"2026-12-20\",\"status\":\"applied\",\"note\":\"投的 Coze 组\"}。这里默认是空的——投了才写，没投不要预填，funnel 的转化率要真才算数。",
+  "note": "这是投递记录的模板，不是真记录。真实记录由 apply 写在安装目录下的 applications.json（开发时是仓库根），全局一份，跨会话共用——换一个会话再看，还是同一份事实。status 只能是 applied / written / interview / offer / rejected 五个值。一条记录形如 {\"company\":\"字节跳动\",\"role\":\"Agent 工程实习\",\"date\":\"2026-12-20\",\"status\":\"applied\",\"note\":\"投的 Coze 组\"}。",
   "items": []
 }

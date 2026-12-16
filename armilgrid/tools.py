@@ -8,10 +8,12 @@
 
 import json
 import os
+import threading
 from contextvars import ContextVar
-from datetime import date
+from datetime import date as _date
 from pathlib import Path
 
+from .paths import applications_file
 from .workspace import DOCX_SUFFIX, PDF_SUFFIX, Workspace, has_docx, has_pdf, readable_suffixes
 
 BASE = Path(__file__).resolve().parent.parent
@@ -467,31 +469,131 @@ def radar(out_dir: str = "") -> str:
     return text
 
 
+STATUSES = ["applied", "written", "interview", "offer", "rejected"]
+
+# 投递记录是全局一份，多个会话可能同时写。写的时候串行，读不用锁。
+_LEDGER_LOCK = threading.Lock()
+
+
+def _ledger(path: str = "") -> tuple[Path, dict]:
+    """投递记录读哪里。
+
+    优先级：显式 path（评测和测试用）→ 全局那份 → 当前会话里的旧副本。
+    旧副本是 0.23 及以前留下的：那时每个会话各复制一份 data/，
+    早先记的记录还躺在会话目录里，直接不认会让用户以为记录丢了。
+    注意这里只决定"读哪"；写永远写回全局那份，见 _ledger_target()。
+    """
+    if path:
+        p = Path(path)
+        return p, _load(p, {"items": []})
+    shared = applications_file()
+    if shared.exists():
+        return shared, _load(shared, {"items": []})
+    local = _data() / "applications.json"
+    if local.exists():
+        return local, _load(local, {"items": []})
+    return shared, {"items": []}
+
+
+def _ledger_target(path: str = "") -> Path:
+    """投递记录写哪。默认就是全局那份，绝不落回会话或仓库模板。"""
+    return Path(path) if path else applications_file()
+
+
 def funnel(path: str = "") -> str:
     """统计投递记录，算每一级的转化率。"""
-    p = Path(path) if path else _data() / "applications.json"
-    data = _load(p, {"items": []})
+    p, data = _ledger(path)
     items = data.get("items", [])
     if not items:
         return (
-            f"{p.name} 里还没有投递记录。先往里加一条"
-            '（字段：company / role / date / status / note，status 取 applied、written、'
-            "interview、offer、rejected 之一），再来统计。"
+            f"{p.name} 里还没有投递记录。投了一家就说一声，用 "
+            'apply(company="公司名", role="岗位名", status="applied") 记一条，再来统计。'
         )
 
-    order = ["applied", "written", "interview", "offer", "rejected"]
-    counts = {k: 0 for k in order}
+    counts = {k: 0 for k in STATUSES}
     for it in items:
-        counts[it.get("status", "applied")] = counts.get(it.get("status", "applied"), 0) + 1
+        s = it.get("status", "applied")
+        counts[s] = counts.get(s, 0) + 1
 
     total = len(items)
     lines = [f"投递 {total} 条"]
-    for k in order:
+    for k in STATUSES:
         lines.append(f"  {k:<10} {counts[k]}")
-    if total:
-        lines.append(f"  面试占比   {counts['interview'] / total:.0%}")
-        lines.append(f"  笔试通过   {counts['written'] / total:.0%}")
+    lines.append(f"  面试占比   {counts['interview'] / total:.0%}")
+    lines.append(f"  笔试通过   {counts['written'] / total:.0%}")
     return "\n".join(lines)
+
+
+def apply(
+    company: str = "",
+    role: str = "",
+    status: str = "applied",
+    date: str = "",
+    note: str = "",
+    path: str = "",
+) -> str:
+    """记一条投递。同一家公司同一个岗位重复记，就更新那条的状态和日期。"""
+    name = (company or "").strip()
+    post = (role or "").strip()
+    if not name:
+        return "要给公司名，例如 apply(company=\"字节跳动\", role=\"Agent 应用开发实习生\")"
+    if not post:
+        return "要给岗位名。不知道投的什么岗位，先问用户，别替他想一个"
+
+    state = (status or "applied").strip().lower()
+    if state not in STATUSES:
+        return f"status 只能是 {'、'.join(STATUSES)} 之一，收到的是「{status}」"
+
+    when = (date or "").strip()
+    if when:
+        try:
+            when = _date.fromisoformat(when).isoformat()
+        except ValueError:
+            return f"日期要写成 2026-12-16，收到的是「{date}」"
+    else:
+        when = _date.today().isoformat()
+
+    with _LEDGER_LOCK:
+        _, data = _ledger(path)
+        p = _ledger_target(path)
+        items = data.get("items", [])
+        record = {
+            "company": name,
+            "role": post,
+            "date": when,
+            "status": state,
+            "note": (note or "").strip(),
+        }
+        same = [
+            i
+            for i, it in enumerate(items)
+            if it.get("company") == name and it.get("role") == post
+        ]
+        if same:
+            items[same[0]] = record
+            verb = "已更新"
+        else:
+            items.append(record)
+            verb = "已记录"
+        data["items"] = items
+        data["updated"] = _date.today().isoformat()
+        data.setdefault(
+            "note",
+            "一条记录：company / role / date / status / note；"
+            "status 取 applied、written、interview、offer、rejected。",
+        )
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError as exc:
+            return f"{p.name} 写不进去：{exc}"
+
+    counts = {k: 0 for k in STATUSES}
+    for it in items:
+        s = it.get("status", "applied")
+        counts[s] = counts.get(s, 0) + 1
+    tally = "  ".join(f"{k} {counts[k]}" for k in STATUSES if counts[k])
+    return f"{verb}：{name}｜{post}｜{state}（{when}）\n共 {len(items)} 条：{tally}"
 
 
 # ---------- 查 ----------
@@ -731,7 +833,7 @@ def set_target(role: str, requirements: str, source: str = "") -> str:
 
     data = {
         "role": role.strip(),
-        "updated": date.today().isoformat(),
+        "updated": _date.today().isoformat(),
         "source": source.strip(),
         "note": (
             "need 是岗位要求的分值（1-5），不是用户的分数。"
@@ -892,6 +994,36 @@ SCHEMAS = [
     {
         "type": "function",
         "function": {
+            "name": "apply",
+            "description": (
+                "记一条投递。用户说投了某家公司、进了笔试、面完了、拿到 offer 或是挂了，"
+                "就调它记下来，不要让他自己去改 JSON。"
+                "同一家公司同一个岗位再记一次是更新，不是新增。"
+                "没投过就别替他记——投递记录是事实，不是计划。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company": {"type": "string", "description": "公司名，如「字节跳动」"},
+                    "role": {"type": "string", "description": "岗位名，如「Agent 应用开发实习生」"},
+                    "status": {
+                        "type": "string",
+                        "enum": STATUSES,
+                        "description": "现在到哪一步，默认 applied（已投）",
+                    },
+                    "date": {
+                        "type": "string",
+                        "description": "这一步发生的日期，YYYY-MM-DD，留空就是今天",
+                    },
+                    "note": {"type": "string", "description": "备注，如内推人、投递渠道，可留空"},
+                },
+                "required": ["company", "role"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "company",
             "description": "查公司库里的招聘流程。不给名字就列出库里有哪些公司。",
             "parameters": {
@@ -1004,6 +1136,7 @@ REGISTRY = {
     "gap": gap,
     "radar": radar,
     "funnel": funnel,
+    "apply": apply,
     "company": company,
     "quiz": quiz,
     "set_target": set_target,

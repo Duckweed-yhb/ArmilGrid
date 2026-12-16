@@ -98,10 +98,14 @@ class Workspace:
     def ensure(self) -> None:
         for d in (self.inbox, self.out, self.work, self.data):
             d.mkdir(parents=True, exist_ok=True)
-        # 标尺和三个库从项目默认复制一份。会话里改了只影响这一会话，
+        # 标尺和题库、公司库从默认复制一份。会话里改了只影响这一会话，
         # 两个人同时用不会互相覆盖。
+        # 投递记录例外：它记的是"我已经投了哪些"，全局一份才说得通，
+        # 见 paths.applications_file()。
         if TEMPLATE.exists():
             for src in TEMPLATE.glob("*.json"):
+                if src.name == "applications.json":
+                    continue
                 dst = self.data / src.name
                 if not dst.exists():
                     shutil.copyfile(src, dst)
