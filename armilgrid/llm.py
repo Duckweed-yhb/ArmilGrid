@@ -27,6 +27,8 @@ def chat(messages: list[dict], tools: list[dict] | None, cfg: Config) -> dict:
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {cfg.api_key}",
+            # 不少网关前面挂 Cloudflare，默认的 Python-urllib UA 会被 1010 拦掉
+            "User-Agent": "ArmilGrid/0.10 (+https://github.com/Duckweed-yhb/ArmilGrid)",
         },
         method="POST",
     )
