@@ -3,7 +3,7 @@
 > Version: 1.0 (matches 0.27.0, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
-> Related: [README.en.md](../../README.en.md) (front page)
+> Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
 
 ---
 
@@ -21,123 +21,109 @@
 
 ### 1.1 Capability overview
 
-```
+```text
 ArmilGrid Agent (three layers)
-├── Agent runtime (kernel, required)
-│   ├── Intent parsing      goals, background, emotions → tasks
-│   ├── Planning            multi-step flow (role → gaps → project → course)
-│   ├── Tool calls          the nine career modules as tools
-│   ├── Reflection          write-back, difficulty calibration, re-routing
-│   └── Follow-up           cross-session resume, reminders, reviews (opt-in)
-│
-├── Tool layer (nine modules, pluggable)
-│   ├── Role radar          ├── Gap analysis
-│   ├── Project generator   ├── Course builder
-│   ├── Portfolio           ├── Resume gen & review
-│   ├── Mock test + interview ├── Company intel
-│   └── Full pipeline simulation
-│
-└── Memory and data layer
-    ├── Session memory      context of the current conversation
-    ├── Long-term profile   career-profile (profile, goals, projects, difficulty)
-    ├── Vector index (RAG)  resumes / courses / reviews, searchable
-    └── Progress            lesson checkmarks, milestones
+├── Agent runtime (loop.py)
+│   ├── Ask, act, ask   the model says what to call; the result goes back in and it is asked again
+│   ├── Tool calls      15 tools dispatched by name; bad arguments get one corrective message
+│   ├── Context budget  truncate a single message, fold old turns, keep head and tail intact
+│   ├── Trace           every tool, argument and result lands in trace.json, replayable
+│   └── Stop            /api/stop is set; the run exits before the next tool call
+├── Tool layer (tools.py · 15)
+│   ├── Read / write    read_docs · read_file · ls · write_file · save · rm
+│   ├── Rubric / gaps   set_target · radar · gap
+│   └── Job search      resume · quiz · mock · company · apply · funnel
+└── Data layer (one workspace per session)
+    ├── inbox           what you uploaded, read-only
+    ├── work            its scratch space, safe to delete
+    ├── out             artifacts; only save can write here
+    └── data            rubric and bank copies, seeded from data/ on each new session
 
-Cross-cutting: dashboard (radar / progress / roadmap) · local data ownership · exportable
+One external call: any OpenAI-compatible /chat/completions
 ```
 
-### 1.2 Runtime (kernel) capabilities
+### 1.2 Why it counts as an agent
 
-| Capability | What it does | Status |
-|------|------|:---:|
-| Intent parsing | Reads target role, experience level, time budget and emotional signals from natural language | ⚪ |
-| Planning | Drives the multi-stage flow (role → gaps → project → course) automatically | ⚪ |
-| Tool calls | Wraps the nine modules as tools, calls them on demand, parses results | ✅ |
-| Reflection | Writes back after each stage, shifts difficulty on user feedback, re-routes | ⚪ |
-| Follow-up | Resumes last progress across sessions, reminds at milestones, stage reviews (opt-in) | ⚪ |
-| Unified contract | One schema for tool input/output — auditable, rollback-able | ✅ |
+| Ability | Where it lives | Status |
+|---|---|---|
+| Tool calls | 15 schemas in `tools.SCHEMAS`, dispatched through `REGISTRY`; a `TypeError` becomes a "wrong arguments, try again as described" message | ✅ |
+| Context management | `budget.py`: truncate an over-long message, fold old turns when over budget, keep system and the latest turn | ✅ |
+| Traceability | `trace.py` stores `steps` (for humans) and `messages` (for the model) | ✅ |
+| Stop mid-run | `/api/stop`; the run exits before the next tool call instead of leaving half a turn in the air | ✅ |
+| Goal injection | A rubric block in the system prompt; when the rubric is empty it looks for a posting in `inbox/JD.md` first | ✅ |
+| Cross-session continuity | Not done. Every session is independent; the rubric is copied fresh from the template | — |
+| Proactive reminders | Not done. It does not reach out, and nothing runs in the background | — |
 
-### 1.3 Tool layer (the nine career modules)
+### 1.3 The 15 tools
 
-> All inherited from the skill layer, upgraded from "a flow inside a prompt" to "structured tool interfaces".
+**Read and write**
 
-#### 1.3.1 Role targeting and capability radar
+| Tool | Arguments | Does |
+|---|---|---|
+| `read_docs` | `path?` | Lists uploaded files with line counts; these are the only files it can read |
+| `read_file` | `path, offset?, limit?` | Reads the body, first 200 lines by default; reads PDF and Word too when pypdf / python-docx are installed |
+| `ls` | `path?` | Three sections: your files, its drafts, delivered artifacts |
+| `write_file` | `path, content` | Writes to the scratch area; overwriting the same name is how it revises |
+| `save` | `target, content` | Writes a real artifact. `target` is one of `profile` / `report` / `projects` / `course` / `resume` / `portfolio` |
+| `rm` | `path` | Deletes drafts only; inbox and out are off limits |
 
-- Reads interests and background, locks 1–3 target roles, and produces a six-axis radar (language & frameworks / data & storage / engineering practice / architecture / domain knowledge / soft skills).
+**Rubric and gaps**
 
-#### 1.3.2 Skill gap analysis
+| Tool | Arguments | Does |
+|---|---|---|
+| `set_target` | `role, requirements, source?, posting?` | Sets the rubric: 2–6 abilities with weights. A posting, if given, is stored alongside |
+| `radar` | — | Writes the six-axis radar to `radar.md`. The axis names are fixed |
+| `gap` | — | Scores each ability against the rubric and shows the distance |
 
-- Compares the current level against the role's requirements, ranks gaps by impact × urgency, and attacks the critical 20% first.
+**Job search**
 
-#### 1.3.3 Project generator
+| Tool | Arguments | Does |
+|---|---|---|
+| `resume` | `action, path?, role?, review?` | Resume review: four dimensions, 25 points each. `read` returns the text and rules, `save` submits scores whose quotes must match the source verbatim |
+| `quiz` | `action, topic?, count?, qid?` | Draws questions and reveals answers; it does not grade |
+| `mock` | `action, topic?, count?, qid?, answer?, report?, score?` | Mock interview: `start` → `answer` → `wrap`. It will not wrap while questions are unanswered |
+| `company` | `name?` | Looks up hiring process in the company bank; missing means blank |
+| `apply` | `company, role, status?, date?, note?` | Records an application. The same company and role updates rather than duplicates |
+| `funnel` | — | Counts applications per stage and the conversion between them |
 
-- Generates industrial-complexity project ideas aimed at the gaps — stack, predicted difficulties, acceptance criteria; no toy projects.
+### 1.4 Where the skill's nine methods ended up
 
-#### 1.3.4 Course builder
+The flows in `skill/SKILL.md` are written as prose instructions. Once tooled, they map one to one — but not every block deserves its own tool:
 
-- Splits a chosen project into learning-by-doing Markdown lessons; each lesson carries a knowledge increment plus a project increment, with checkable acceptance criteria.
+| Method in the skill | Tool | Difference |
+|---|---|---|
+| Role targeting | `set_target` + `radar` | The rubric lands in `target.json`; the six axes come from `methodology.md` |
+| Gap analysis | `gap` | Sorted by impact × urgency |
+| Project generator | `save(target="projects")` | No separate tool; goes through save |
+| Course generator | `save(target="course")` | Same |
+| Portfolio builder | `save(target="portfolio")` | Same |
+| Resume generation | — | Only review was built; there is no per-posting draft generator |
+| Resume review | `resume` | Four dimensions from `methodology.md`, 25 points each |
+| Written test and interview | `quiz` / `mock` | The test only draws and reveals; the interview asks one question at a time and records answers |
+| Company intel | `company` | Reads `companies.json` (20 entries); the process column stays blank rather than invented |
+| Full hiring funnel | `apply` + `funnel` | Bookkeeping and conversion rates; no network, no simulated verdicts |
 
-#### 1.3.5 Portfolio builder
+Three methods share `save` because all three produce the same thing — a Markdown file a person reads. One tool with format checks beats three thin wrappers, and acceptance is easier too: either the file is in `out/` or it is not.
 
-- Turns projects into resume highlights: bullet rewrites plus a GitHub README guide.
+### 1.5 Boundaries: five things it does not do
 
-#### 1.3.6 Resume generation and review
+| Does not | Why |
+|---|---|
+| Act as a general assistant | It does job hunting and nothing else; other work it does badly and should not attempt |
+| Search the web for companies | Inventing what it cannot find is the classic failure of that kind of tool. The bank stays empty for the user to fill |
+| Make up data | Scores, gaps and resume notes need evidence in the source; without it, it says so |
+| Run in the background | Closing the window stops the server. No account, no cloud, nothing watching you |
+| Sync across devices | One Windows window, data on that machine. Take it with you by copying `runs/` |
 
-- Generation: drafts a version from the profile, projects and course sign-offs, one per role, and emits structured JSON for the local editor (`tools/resume-builder/index.html`).
-- Review: scores across six dimensions (scannability / results over duties / role fit / project description / differentiation / polish) and lists issues as must-fix, should-fix, nice-to-have.
+### 1.6 The open questions from back then, now settled
 
-#### 1.3.7 Mock written test and interview
-
-- Test: timed questions, scored one by one. Interview: one question at a time, feedback after each answer, strengths and gaps written back at the end.
-
-#### 1.3.8 Company intelligence
-
-- Verifies interview flow, written-test style and pay — every fact with a source and a date; fields without public data stay empty, never invented.
-
-#### 1.3.9 Full pipeline simulation
-
-- Apply → screening → written test → interview → outcome, with hard gates between stages and "simulated verdict" kept separate from "real advice".
-
-### 1.4 Capabilities the agent adds (not in the skill)
-
-| Capability | What it does | Status |
-|------|------|:---:|
-| Proactive follow-up | No need to retype commands each time; resumes last progress, reviews at milestones | ⚪ |
-| Cross-session memory | Profile plus vector index, so the next session remembers your goals and progress | ⚪ |
-| Task orchestration | One instruction drives a whole pipeline instead of one call per step | ⚪ |
-| Visual dashboard | Capability radar, learning progress and roadmap rendered visually | ⚪ |
-| Data ownership and export | Everything stays local; exportable as Markdown / JSON | ⚪ |
-
-### 1.5 Capability tiers (suggested build order)
-
-| Tier | Meaning | Capabilities |
-|------|------|-----------|
-| **P0 · Foundation** | Runtime and memory first | Intent parsing, tool calls, unified contract, profile persistence |
-| **P1 · Core tools** | Straight port from the skill | Role targeting, gap analysis, project generation, course generation |
-| **P2 · Job-hunt loop** | For real applications | Resume review, mock test and interview, portfolio |
-| **P3 · Network and proactivity** | Needs the network and scheduling | Company intel, pipeline simulation, follow-up, dashboard |
-
-> Suggestion: stand up the P0 skeleton and port the P1 tools to get the "role → project → course" minimal loop working; then add the job-hunt loop and the proactive layer.
-
-### 1.6 Boundaries and trade-offs
-
-| Trade-off | Why |
-|------|------|
-| Not a general assistant | Stays on career growth; does not compete with general-purpose AI |
-| No invented company data | Inherits the skill's data discipline: unknown stays blank |
-| The user's profile is authoritative | No guessing; self-assessment outranks inference |
-| Follow-up is off by default | Respects the user; opt-in only |
-| Sensitive data stays off the network | Profiles are local and exportable |
-
-### 1.7 Decisions
-
-| # | Decision | Outcome |
-|---|---------|---------|
-| 1 | Agent runtime | In-house lightweight loop; LangGraph rejected (§2.6) |
-| 2 | Memory shape | Markdown profile + JSON state; no vector store yet (§2.6) |
-| 3 | Integration form | CLI plus a local web UI, stdlib `http.server` with one HTML page; Electron / React rejected (§2.6) |
-| 4 | Build a web dashboard | UI is done (tool calls left, artifacts right); real charts wait for stage 5 (§2.7) |
-| 5 | Relationship to Crafts-Island | Unrelated to the 2027 spring internship; parked |
+| # | Question | Answer |
+|---|---|---|
+| 1 | Runtime choice | A hand-rolled loop; LangGraph rejected (§2.6) |
+| 2 | Memory shape | Markdown and JSON files; no vector store (§2.6) |
+| 3 | Delivery shape | Desktop window plus local `http.server`; Electron and React rejected |
+| 4 | A web dashboard | No. The right column previews text artifacts; real charts were never built |
+| 5 | Relation to Crafts-Island | Unrelated to the 2027 spring internship; shelved |
 
 ---
 
@@ -145,55 +131,38 @@ Cross-cutting: dashboard (radar / progress / roadmap) · local data ownership ·
 
 ### 2.1 Positioning
 
-Upgrade the skill layer from "an instruction file your assistant reads" to "a career growth agent that runs on its own":
+The skill layer is an instruction file a host assistant reads: one `SKILL.md` plus rules, templates and examples. A person reads it and follows it.
 
-- **Kernel (agent runtime)**: intent → planning → tool calls → reflection → follow-up
-- **Tool layer**: the nine career modules wrapped as tools (a direct deposit from the skill)
-- **Memory layer**: session memory + long-term profile + vector index RAG
-- **Cross-cutting**: visual dashboard, data ownership and export
+The agent layer turns the same content into something that runs on its own: the model decides the flow, every step lands on a tool, the results land on disk. The difference is not the list of capabilities but three things — **it decides what to call next**, **every step is traced**, and **the text you read and the file on disk are the same artifact**.
 
 ### 2.2 Architecture at a glance
 
-```
-Entry layer      chat (inside your assistant) · web dashboard · CLI / API
-      ↓ natural language / intent
-Agent runtime    intent → planning → tool calls → reflection → follow-up
-                 (parse goals)  (multi-step)  (invoke tools)  (write back)  (resume)
-      ↓ calls (unified schema)
-Tool layer       role radar · gap analysis · project generator · course builder ·
-                 portfolio · resume review · mock test & interview ·
-                 company intel · full pipeline simulation
-      ↓ read / write
-Memory layer     session memory · long-term profile career-profile ·
-                 vector index (RAG) · learning progress
-```
+![Architecture](../architecture.svg)
 
-### 2.3 Layers
+Four blocks, top to bottom:
 
-#### 2.3.1 Agent runtime (kernel)
+- **Window**: pywebview wrapping a single-page HTML (plain JS, no build)
+- **Server**: `http.server` on 127.0.0.1 only, one thread per request
+- **Loop**: `loop.py`, one question at a time, twelve steps at most
+- **Workspace**: one directory per session — `inbox` / `work` / `out` / `data`
 
-| Component | Responsibility |
-|------|------|
-| Intent parsing | Reads target role, experience level, time budget, emotional signals |
-| Planning and orchestration | Multi-stage flow (role → gaps → project → course → job hunt), skippable and re-enterable |
-| Tool calls | Calls the nine modules through a tool registry with a unified input/output schema |
-| Reflection | Writes back after each stage, shifts difficulty on feedback, re-routes |
-| Follow-up | Cross-session resume, milestone reminders, stage reviews (user can turn off) |
+The page polls `/api/state` every 500ms. No SSE, no WebSocket: a turn is seven or eight steps, polling is enough, and it removes a whole layer of connection handling.
 
-#### 2.3.2 Tool layer
+### 2.3 Layers: where the code lives
 
-Each career module is one tool with `name / description / input_schema / output_schema`. Rules:
+| Component | File | Responsibility |
+|---|---|---|
+| Loop | `loop.py` | Build context → ask the model → run tool_calls → feed results back |
+| Budget | `budget.py` | Truncate one message, fold old turns, keep head and tail |
+| Tools | `tools.py` | 15 schemas, 15 functions, one `REGISTRY` |
+| Workspace | `workspace.py` | Four directories, `safe_in()` bounds check, `meta.json` |
+| Server | `server.py` | 13 routes: run, stop, upload, history, settings |
+| UI | `web/index.html` | One file, about 2400 lines |
+| Model | `llm.py` | One POST, no retry, no swallowed errors |
+| Window | `desktop.py` | Finds a free port, starts the server, points the window at it |
+| Config | `config.py` | Reads and writes `.env`, without `python-dotenv` |
 
-- All inherit the skill's methodology (`references/methodology.md`)
-- Results separate "inferred from general experience" from "verifiable facts"
-- Sensitive data (e.g. real resume details) is processed locally only
-
-#### 2.3.3 Memory and data layer
-
-- Long-term profile: `career-profile.md` (profile, target roles, capability matrix, projects, difficulty preference) — the user's profile is authoritative
-- Vector index: embeddings over resumes, courses and reviews, enabling RAG retrieval
-- Progress: lesson checkmarks and milestones, read by the follow-up layer
-
+Everything is standard library except the window layer (pywebview).
 ### 2.4 One typical data flow
 
 ```
@@ -270,6 +239,7 @@ ArmilGrid/
 │   ├── trace.py                  process + context into one file
 │   └── web/index.html            the single-page UI
 ├── evals/cases/                  seven replay cases
+├── skill/                        capability source: SKILL.md + rules + templates + examples
 ├── docs/agent/DESIGN.md          this document (capabilities + architecture)
 └── data/ · runs/                 blank rubric and empty databases · one directory per session (data lives there)
 ```
