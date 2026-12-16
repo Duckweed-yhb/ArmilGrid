@@ -18,6 +18,45 @@ def _cfg(steps: int = 4) -> Config:
     return cfg
 
 
+class StopTest(unittest.TestCase):
+    """界面点停止：这一轮要能停下来，而且已经跑过的过程还在 trace 里。"""
+
+    def test_should_stop_ends_the_turn_and_keeps_trace(self):
+        with tempfile.TemporaryDirectory() as td:
+            runs = Path(td) / "runs"
+            calls = []
+
+            def fake_chat(messages, tools, cfg):
+                calls.append(1)
+                return {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": f"c{len(calls)}",
+                            "type": "function",
+                            "function": {"name": "gap", "arguments": "{}"},
+                        }
+                    ],
+                }
+
+            # 第一次进循环时还没停，跑一步之后说停
+            with mock.patch.object(loop.llm, "chat", fake_chat):
+                answer = loop.run(
+                    "算算差距",
+                    cfg=_cfg(steps=6),
+                    out_dir=str(runs),
+                    should_stop=lambda: len(calls) >= 1,
+                )
+
+            self.assertEqual(answer, "已停下。")
+            self.assertEqual(len(calls), 1, "停了就不该再问模型")
+            traces = list(runs.glob("*.json"))
+            self.assertTrue(traces, "停下也要留下 trace")
+            data = json.loads(traces[0].read_text(encoding="utf-8"))
+            self.assertTrue(any(s["role"] == "tool" for s in data["steps"]), "停之前那一步要留着")
+
+
 class LoopTest(unittest.TestCase):
     def test_tool_call_round_trip(self):
         with tempfile.TemporaryDirectory() as td:

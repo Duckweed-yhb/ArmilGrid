@@ -17,6 +17,34 @@ def load_env(path: str = ".env") -> None:
         os.environ.setdefault(key.strip(), value.strip())
 
 
+def save_env(updates: dict[str, str], path: str = ".env") -> None:
+    """把键写进 .env：已有的替换，没有的追加，注释和别的键原样留着。
+
+    界面上改配置走这里。写完同时更新 os.environ，免得要重启才生效。
+    """
+    p = Path(path)
+    lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+    keep: list[str] = []
+    seen: set[str] = set()
+    for raw in lines:
+        s = raw.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            keep.append(raw)
+            continue
+        key = s.partition("=")[0].strip()
+        if key in updates:
+            keep.append(f"{key}={updates[key]}")
+            seen.add(key)
+        else:
+            keep.append(raw)
+    for key, value in updates.items():
+        if key not in seen:
+            keep.append(f"{key}={value}")
+    p.write_text("\n".join(keep) + "\n", encoding="utf-8")
+    for key, value in updates.items():
+        os.environ[key] = value
+
+
 class Config:
     def __init__(self) -> None:
         self.base_url = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com/v1")

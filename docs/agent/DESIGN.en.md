@@ -308,16 +308,29 @@ Concurrency uses a `ContextVar` rather than module globals: `ThreadingHTTPServer
 
 The side effect is good: a session directory carries its own inbox and data, so copying the directory to another machine reproduces the run, and item 5 "portable" in §2.9 moves from "unverified" to "structurally true".
 
-#### 2.8.3 Open questions
+#### 2.8.3 Application shape: carry on, configure, stop
+
+The UI is not "run one turn and show it"; it is built as something you keep using. Three hard requirements:
+
+1. **Carry on.** The previous messages are read from `trace.json` and handed to `loop.run`, replacing only the first system message — it lists the files in the inbox, which may have changed. Without this the UI looks like a conversation while every turn starts from nothing, the most typical form of a "fake application".
+2. **Configure in the UI.** Key, model and gateway header are written to `.env`; `save_env()` keeps comments and other keys and updates `os.environ`, so no restart is needed. An empty value means "leave this alone", otherwise one save wipes the existing key. The key is returned as its first six and last four characters, never whole.
+3. **Stop.** `should_stop` is checked at the top of each step and `trace.save` still runs before returning, so finished steps are kept. A request already in flight cannot be interrupted — that is stated, not glossed over.
+
+Two small things follow: the history list shows a session title (its first user message), and clicking one switches to that session.
+
+**Replay renders by message, never by step.** Steps flatten all turns into one timeline, so replaying a multi-turn session shows "one question, two answers". Replay now rebuilds user / assistant / tool messages per turn, with each tool call carrying the arguments it was given. When the assistant talks and calls a tool in the same message, that text renders as a small "thinking out loud" line — otherwise "let me save this first" appears before the tool call and the final answer shows up above it.
+
+#### 2.8.4 Open questions
 
 - [x] Agent runtime (in-house lightweight; LangGraph rejected)
 - [x] Memory shape (Markdown profile + JSON state first; no vector store yet)
 - [x] Tech stack settled (§2.6)
 - [x] Project-level acceptance (§2.9)
 - [x] Data boundary (§2.8.2)
+- [x] Application shape: carry on / configure in the UI / stop (§2.8.3)
 - [ ] Whether to fold this into Crafts-Island as a "career growth islander" (unrelated to the 2027 spring internship; parked)
 
-#### 2.8.4 Next steps
+#### 2.8.5 Next steps
 
 1. Stay on stage one until loop plus one tool works end to end
 2. Move the skill's minimal loop across in stage two (read profile → score gaps → list learning items)

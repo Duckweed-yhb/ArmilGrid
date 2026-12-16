@@ -16,14 +16,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .config import Config, load_env
-from .loop import run
+from .config import Config, load_env, save_env
+from .loop import new_messages, run
 from .trace import load
 from .workspace import Workspace, find
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
+ROOT = RUNS_DIR.parent
 RUNS: dict[str, dict] = {}
+STOPS: dict[str, threading.Event] = {}
 _LOCK = threading.Lock()
 
 MAX_UPLOAD = 8 * 1024 * 1024  # 单个文件 8MB，文本够用了
@@ -31,6 +33,16 @@ MAX_UPLOAD = 8 * 1024 * 1024  # 单个文件 8MB，文本够用了
 
 def _safe_name(name: str) -> bool:
     return bool(name) and "/" not in name and "\\" not in name and ".." not in name
+
+
+def _title(messages: list[dict]) -> str:
+    """拿用户问的第一句话当会话标题。没有就空着，界面显示时间。"""
+    for m in messages:
+        if m.get("role") == "user":
+            text = " ".join(str(m.get("content") or "").split())
+            if text:
+                return text[:28] + ("…" if len(text) > 28 else "")
+    return ""
 
 
 def list_runs() -> list[dict]:
@@ -50,6 +62,7 @@ def list_runs() -> list[dict]:
         out.append(
             {
                 "name": d.name,
+                "title": _title(messages),
                 "steps": len(steps),
                 "messages": len(messages),
                 "inbox": len(ws.files()),
@@ -60,12 +73,64 @@ def list_runs() -> list[dict]:
             steps, messages = load(p)
         except (OSError, ValueError):
             continue
-        out.append({"name": p.name, "steps": len(steps), "messages": len(messages), "inbox": 0})
+        out.append(
+            {
+                "name": p.name,
+                "title": _title(messages),
+                "steps": len(steps),
+                "messages": len(messages),
+                "inbox": 0,
+            }
+        )
     return out
 
 
-def start_run(question: str, cfg: Config, ws: Workspace | None = None) -> str:
+def _history(ws: Workspace | None) -> list[dict] | None:
+    """上一轮存下来的上下文，留着接着聊。
+
+    只换掉 system：里头写了这次收件箱有哪几个文件，可能已经变了。
+    其余消息（assistant 的 tool_calls、tool 的结果）原样带回去——
+    少了它们，模型会看到一个"只有结论、没有根据"的对话。
+    """
+    if ws is None:
+        return None
+    t = ws.root / "trace.json"
+    if not t.exists():
+        return None
+    try:
+        _, messages = load(t)
+    except (OSError, ValueError):
+        return None
+    if len(messages) < 2:
+        return None
+    return [new_messages("", ws)[0], *messages[1:]]
+
+
+def config_dict() -> dict:
+    """给界面看的配置。key 只回一段提示，不整串回传。"""
+    cfg = Config()
+    key = cfg.api_key
+    if len(key) > 12:
+        hint = key[:6] + "…" + key[-4:]
+    else:
+        hint = "已填" if key else ""
+    return {
+        "base_url": cfg.base_url,
+        "model": cfg.model,
+        "has_key": bool(key),
+        "key_hint": hint,
+        "max_steps": cfg.max_steps,
+        "max_tokens": cfg.budget,
+        "session_header": cfg.session_header,
+        "docs_root": cfg.docs_root,
+    }
+
+
+def start_run(
+    question: str, cfg: Config, ws: Workspace | None = None, history: list[dict] | None = None
+) -> str:
     rid = uuid.uuid4().hex[:8]
+    stop = threading.Event()
     state: dict = {
         "question": question,
         "session": ws.id() if ws else "",
@@ -75,19 +140,29 @@ def start_run(question: str, cfg: Config, ws: Workspace | None = None) -> str:
     }
     with _LOCK:
         RUNS[rid] = state
+        STOPS[rid] = stop
 
     def on_event(kind: str, payload: dict) -> None:
         state["events"].append({"type": kind, **payload})
 
     def work() -> None:
         try:
-            run(question, cfg, on_event=on_event, ws=ws)
+            run(
+                question,
+                cfg,
+                on_event=on_event,
+                ws=ws,
+                messages=history,
+                should_stop=stop.is_set,
+            )
         except Exception as exc:  # 界面上要看到真实报错，不是白屏
             state["error"] = f"{type(exc).__name__}: {exc}"
             state["traceback"] = traceback.format_exc()
             state["events"].append({"type": "error", "text": state["error"]})
         finally:
             state["done"] = True
+            with _LOCK:
+                STOPS.pop(rid, None)
 
     threading.Thread(target=work, daemon=True).start()
     return rid
@@ -155,6 +230,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"runs": list_runs()})
             return
 
+        if u.path == "/api/config":
+            self._json(config_dict())
+            return
+
         if u.path == "/api/trace":
             name = (qs.get("name") or [""])[0]
             if not name or "/" in name or "\\" in name or ".." in name:
@@ -198,6 +277,54 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         u = urlparse(self.path)
         qs = parse_qs(u.query)
+
+        if u.path == "/api/config":
+            try:
+                body = json.loads(self._body() or b"{}")
+            except json.JSONDecodeError:
+                self._json({"error": "请求体不是 JSON"}, 400)
+                return
+            allowed = {
+                "base_url": "LLM_BASE_URL",
+                "api_key": "LLM_API_KEY",
+                "model": "LLM_MODEL",
+                "max_steps": "MAX_STEPS",
+                "max_tokens": "MAX_TOKENS",
+                "session_header": "LLM_SESSION_HEADER",
+            }
+            upd: dict[str, str] = {}
+            for field, env_key in allowed.items():
+                value = body.get(field)
+                if value is None:
+                    continue
+                value = str(value).strip()
+                if not value:
+                    continue  # 空值表示"这一项不改"，别把已有的 key 洗掉
+                upd[env_key] = value
+            for num in ("MAX_STEPS", "MAX_TOKENS"):
+                if num in upd and not upd[num].isdigit():
+                    self._json({"error": f"{num} 要正整数"}, 400)
+                    return
+            if not upd:
+                self._json({"error": "没有要改的东西"}, 400)
+                return
+            save_env(upd, str(ROOT / ".env"))
+            self._json(config_dict())
+            return
+
+        if u.path == "/api/stop":
+            try:
+                body = json.loads(self._body() or b"{}")
+            except json.JSONDecodeError:
+                self._json({"error": "请求体不是 JSON"}, 400)
+                return
+            ev = STOPS.get(str(body.get("run_id") or "").strip())
+            if ev is None:
+                self._json({"error": "这一轮已经结束了", "stopped": False}, 404)
+                return
+            ev.set()
+            self._json({"stopped": True})
+            return
 
         if u.path == "/api/session":
             ws = Workspace.create(RUNS_DIR)
@@ -244,7 +371,14 @@ class Handler(BaseHTTPRequestHandler):
 
         # 没带会话就现开一个，让「打开就用」不需要先点「新建」
         ws = find(RUNS_DIR, (body.get("session") or "").strip()) or Workspace.create(RUNS_DIR)
-        self._json({"run_id": start_run(question, cfg, ws), "session": ws.id()})
+        hist = _history(ws)
+        self._json(
+            {
+                "run_id": start_run(question, cfg, ws, hist),
+                "session": ws.id(),
+                "history": len(hist or []),
+            }
+        )
 
 
 def serve(port: int = 8770) -> None:

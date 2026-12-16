@@ -111,25 +111,26 @@ def run(
     messages: list[dict] | None = None,
     model=None,
     ws=None,
+    should_stop=None,
 ) -> str:
     """跑一轮。
 
     可选注入都是为了让"跑一轮"这件事能被测试、回放和界面包围：
     `messages` 接着上一轮聊，`model` 换掉模型（评测用假模型），
     `on_event` 把每一步推给界面，`out_dir` 换 trace 落点，
-    `ws` 换工作区（界面下每次会话一个）。
+    `ws` 换工作区（界面下每次会话一个），`should_stop` 让界面能喊停。
     """
     cfg = cfg or Config()
     token = tools_mod.use(ws) if ws is not None else None
     try:
-        return _loop(question, cfg, out_dir, on_event, messages, model, ws)
+        return _loop(question, cfg, out_dir, on_event, messages, model, ws, should_stop)
     finally:
         # 一定要还回去，否则同一个线程后续的调用会掉进别人的工作区
         if token is not None:
             tools_mod.reset(token)
 
 
-def _loop(question, cfg, out_dir, on_event, messages, model, ws) -> str:
+def _loop(question, cfg, out_dir, on_event, messages, model, ws, should_stop=None) -> str:
     chat = model or llm.chat
     trace = Trace(str(ws.root), "trace") if ws is not None else Trace(out_dir)
     if messages:
@@ -142,6 +143,18 @@ def _loop(question, cfg, out_dir, on_event, messages, model, ws) -> str:
             on_event(kind, payload)
 
     for step in range(1, cfg.max_steps + 1):
+        # 界面点了停止：把手上的上下文存下来再走，别留下一个半截的 trace
+        if should_stop and should_stop():
+            path = trace.save(msgs)
+            print(f"[trace] {path}")
+            emit(
+                "final",
+                text="已停下。需要接着做就说一声，上下文还在。",
+                trace=str(path),
+                stopped=True,
+            )
+            return "已停下。"
+
         # 进模型之前先量一次：这一轮要花多少，超了就折，折了多少要留痕
         msgs, stat = budget_mod.fit(msgs, cfg.budget)
         if stat["trimmed"] or stat["folded"]:

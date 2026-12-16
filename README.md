@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -39,6 +39,18 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 ```
 
 页面地址带上 `?session=xxx` 能回到那次会话。会话 id 存在浏览器里，刷新不丢；点「新会话」开一个干净的。
+
+### 接着聊，不是每次从头问
+
+同一个会话里可以一直问下去。第二轮开始，它带着上一轮的完整上下文——你问过什么、它调过哪些工具、拿到什么结果。实测：第一轮读完简历算出缺口 15，第二轮只问一句「那先补哪一项」，它没有重新读简历，直接按上一轮的缺口给项目。
+
+刷新页面回到这次会话，屏幕上先按轮次摆好之前聊过的内容，停在最后一轮的问题上，接着说就有上下文。点「历史」里的任意一次，等于切到那次会话，也能接着聊。
+
+### 设置和停止
+
+右上「设置」改接口地址、key、模型、网关会话头、步数与预算，写进 `.env`，保存立刻生效，不用重启。key 只回显前六位和后四位，改才填。
+
+跑着的时候「发送」变成「停止」。点了它，这一轮在下一步开始前停下——已经跑过的步骤留在 trace 里，上下文也在，接着说能接上。HTTP 请求发出去那一刻停不了，最多多等一次模型调用的时间。
 
 ### 历史与回放
 
@@ -240,7 +252,7 @@ armilgrid/
   budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
   tools.py      八把工具的函数 + schema
   workspace.py  一次会话一个工作区：inbox / out / data，以及越界判定
-  server.py     本地服务：/api/session 建会话，/api/upload 收文件，/api/run 起一轮
+  server.py     本地服务：会话、上传、起一轮、设置、停止、历史
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      一次运行落一个 JSON：过程 + 上下文
   check.py      自检：离线项打勾，真模型项按 runs/ 里的实据判断，没实据就写「待验」

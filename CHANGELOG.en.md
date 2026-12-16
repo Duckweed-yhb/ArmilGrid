@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-16
+
+### Added
+
+- **A session can carry the conversation forward**: `server.start_run` reads the previous messages out of `runs/<session>/trace.json` and hands them to `loop.run`, replacing only the first system message (it lists the files in the inbox, which may have changed). Before this the UI looked like a conversation while every turn started from nothing. Measured over two turns: the first found a gap of 15, and asked only "so what do I fix first" it did not re-read the resume and went straight to projects for that gap
+- **Settings in the UI**: `GET /api/config` returns the current configuration (the key only as first six and last four characters), `POST /api/config` writes `.env` and updates `os.environ` immediately, no restart. `config.save_env()` keeps comments and other keys; an empty value means "leave this alone" so one save cannot wipe the key
+- **Stop**: `POST /api/stop` sets a `threading.Event` for that run; `loop.run(should_stop=...)` checks it at the top of each step and still calls `trace.save` before returning, so finished steps stay. A request already in flight cannot be interrupted — up to one model call of delay
+- The history list shows a session title — the first user message, instead of only a timestamp
+- Clicking a session in history switches to it (and `localStorage` follows), so you can continue there; old single-file traces are view-only
+- `?panel=setup` opens settings directly
+
+### Changed
+
+- **Replay renders by message, not by step**: steps flatten every turn into one timeline, so replaying a multi-turn session showed "one question, two answers". It now rebuilds user / assistant / tool messages per turn, with each tool call carrying the arguments it was given
+- When the assistant talks and calls a tool in the same message, that text renders as a small "thinking out loud" line rather than a full answer box — otherwise the final answer appears before the tool call
+- On return, the view parks on the last question rather than scrolling to the very top or bottom
+- README gains "Carrying on the conversation" and "Settings and stopping"
+
 ## [0.13.0] - 2026-12-16
 
 ### Added

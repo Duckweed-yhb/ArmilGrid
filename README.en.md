@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -39,6 +39,18 @@ The command line still works:
 ```
 
 Append `?session=xxx` to the URL to return to that session. The session id lives in the browser, so a refresh keeps it; "new session" starts clean.
+
+### Carrying on the conversation
+
+Inside one session you can keep asking. From the second turn on it carries the full previous context — what you asked, which tools it called, what came back. Measured: the first turn read a resume and found a gap of 15; asked only "so what do I fix first", it did not re-read the resume and went straight to projects for that gap.
+
+Refreshing the page returns you to the session with the earlier turns laid out by round, parked on the last question, ready to continue. Clicking any entry under "History" switches to that session, and you can carry on there too.
+
+### Settings and stopping
+
+Top right, "settings" edits the endpoint, key, model, gateway session header, step limit and budget. It writes `.env` and takes effect immediately — no restart. The key is shown as its first six and last four characters; fill it in only to change it.
+
+While a turn runs, "send" becomes "stop". Pressing it ends the turn before the next step starts — the steps already taken stay in the trace and the context stays, so the next question picks up. A request already in flight cannot be interrupted; expect up to one model call of delay.
 
 ### History and replay
 
@@ -240,7 +252,7 @@ armilgrid/
   budget.py     context budget: truncate one, fold oldest first, keep both ends
   tools.py      eight tools, functions plus schemas
   workspace.py  one workspace per session: inbox / out / data, and the bounds check
-  server.py     local server: /api/session, /api/upload, /api/run
+  server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call. no retry, no swallowed errors
   trace.py      one run, one JSON: process plus context
   check.py      self-check: offline items tick, real-model items judged on evidence in runs/, "pending" otherwise

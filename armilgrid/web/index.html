@@ -229,6 +229,75 @@
   .hist-item:hover { background: #f6f2ea; }
   .hist-time { font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); }
   .hist-meta { font-size: 12px; color: var(--mute); }
+  .hist-ask { font-size: 13px; color: var(--ink); margin-bottom: 2px; }
+
+  #stop {
+    padding: 0 18px;
+    height: 38px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid #8a4b3a;
+    background: #8a4b3a;
+    color: #fdfaf6;
+    font: 14px ui-serif, "Songti SC", Georgia, serif;
+    letter-spacing: .08em;
+  }
+  #stop:disabled { opacity: .5; cursor: default; }
+  .ctx { font: 12px ui-monospace, monospace; color: var(--mute); padding: 0 0 0 4px; }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(28, 25, 23, .28);
+  }
+  .modal.hidden { display: none; }
+  .sheet {
+    width: 460px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 18px 48px rgba(28, 25, 23, .18);
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    letter-spacing: .05em;
+    color: var(--mute);
+  }
+  .sheet-head button { margin-left: auto; font-size: 18px; line-height: 1; }
+  .sheet-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--mute); }
+  .field input {
+    font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  .two { display: flex; gap: 12px; }
+  .two .field { flex: 1; }
+  .row { display: flex; gap: 8px; margin-top: 2px; }
+  .row .primary {
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fdfaf6;
+  }
 </style>
 </head>
 <body>
@@ -238,6 +307,7 @@
   <span class="right">
     <button class="ghost" id="new-btn">新会话</button>
     <button class="ghost" id="hist-btn">历史</button>
+    <button class="ghost" id="set-btn">设置</button>
     <span class="state" id="state">空闲</span>
   </span>
 </header>
@@ -248,6 +318,7 @@
     <form id="ask">
       <textarea id="q" placeholder="看看我差什么（Enter 发送，Shift+Enter 换行）"></textarea>
       <button type="submit" id="go">发送</button>
+      <button type="button" id="stop" hidden>停止</button>
     </form>
   </section>
 
@@ -271,6 +342,42 @@
   <div id="hist-list"></div>
 </div>
 
+<div id="setup" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      设置
+      <button class="ghost" id="set-close">×</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span>接口地址（OpenAI 兼容）</span>
+        <input id="f-base" placeholder="https://api.deepseek.com/v1" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>API Key</span>
+        <input id="f-key" placeholder="留空就不改现有的" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>模型</span>
+        <input id="f-model" placeholder="deepseek-chat" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>网关会话头（多数接口不需要，OpenCode Go 填 x-opencode-session）</span>
+        <input id="f-header" placeholder="留空就不改现有的" spellcheck="false">
+      </label>
+      <div class="two">
+        <label class="field"><span>最大步数</span><input id="f-steps" inputmode="numeric"></label>
+        <label class="field"><span>上下文预算（token）</span><input id="f-tokens" inputmode="numeric"></label>
+      </div>
+      <div class="hint" id="set-hint">写进项目根目录的 .env，保存后立刻生效，不用重启。</div>
+      <div class="row">
+        <button class="primary" id="set-save">保存</button>
+        <button class="ghost" id="set-cancel">关掉</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const stream = document.getElementById('stream');
 const stateEl = document.getElementById('state');
@@ -286,6 +393,11 @@ const pick = document.getElementById('pick');
 let timer = null;
 let renderedUpTo = 0;
 let currentTurn = null;
+let currentRun = null;
+let conf = { has_key: false };
+
+const stopBtn = document.getElementById('stop');
+const setup = document.getElementById('setup');
 
 // 一次会话一个工作区。刷新页面接回上一次，换人就点「新会话」。
 let session = new URLSearchParams(location.search).get('session')
@@ -302,6 +414,65 @@ async function ensureSession() {
   const d = await r.json();
   remember(d.session);
   return session;
+}
+
+// ---------- 设置 ----------
+
+async function loadConfig() {
+  const r = await fetch('/api/config');
+  conf = await r.json();
+  fillSetup();
+  return conf;
+}
+
+function fillSetup() {
+  document.getElementById('f-base').value = conf.base_url || '';
+  document.getElementById('f-model').value = conf.model || '';
+  document.getElementById('f-header').value = conf.session_header || '';
+  document.getElementById('f-steps').value = conf.max_steps || '';
+  document.getElementById('f-tokens').value = conf.max_tokens || '';
+  const key = document.getElementById('f-key');
+  key.value = '';
+  key.placeholder = conf.key_hint ? `现在是 ${conf.key_hint}，要换才填` : '粘贴你的 key';
+}
+
+function say(text) {
+  document.getElementById('set-hint').textContent = text;
+}
+
+function openSetup(hint) {
+  if (hint) say(hint);
+  setup.classList.remove('hidden');
+  document.getElementById('f-key').focus();
+}
+
+function closeSetup() {
+  setup.classList.add('hidden');
+}
+
+async function saveConfig() {
+  const body = {
+    base_url: document.getElementById('f-base').value,
+    model: document.getElementById('f-model').value,
+    session_header: document.getElementById('f-header').value,
+    max_steps: document.getElementById('f-steps').value,
+    max_tokens: document.getElementById('f-tokens').value,
+    api_key: document.getElementById('f-key').value,
+  };
+  const r = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json();
+  if (d.error) {
+    say(d.error);
+    return;
+  }
+  conf = d;
+  fillSetup();
+  say(conf.has_key ? '已保存。可以直接问了。' : '已保存，但还没有 key。');
+  stateEl.textContent = '空闲';
 }
 
 function el(tag, cls, text) {
@@ -379,6 +550,11 @@ function finish() {
   timer = null;
   go.disabled = false;
   q.disabled = false;
+  go.hidden = false;
+  stopBtn.hidden = true;
+  stopBtn.disabled = false;
+  stopBtn.textContent = '停止';
+  currentRun = null;
   stateEl.textContent = '完成';
 }
 
@@ -404,8 +580,27 @@ async function submit() {
     return;
   }
   if (data.session) remember(data.session);
+  currentRun = data.run_id;
+  go.hidden = true;
+  stopBtn.hidden = false;
+  stopBtn.disabled = false;
+  stopBtn.textContent = '停止';
+  if (data.history) {
+    currentTurn.appendChild(el('div', 'ctx', `接着上一轮的 ${data.history} 条上下文`));
+  }
   loadMaterials();
   poll(data.run_id);
+}
+
+async function stopRun() {
+  if (!currentRun) return;
+  stopBtn.disabled = true;
+  stopBtn.textContent = '正在停…';
+  await fetch('/api/stop', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ run_id: currentRun }),
+  });
 }
 
 async function loadMaterials() {
@@ -491,22 +686,81 @@ async function loadRuns() {
   }
   d.runs.forEach((run) => {
     const item = el('div', 'hist-item');
+    if (run.title) item.appendChild(el('div', 'hist-ask', run.title));
     item.appendChild(el('div', 'hist-time', stamp(run.name)));
     item.appendChild(el('div', 'hist-meta',
       `${run.steps} 步 · 上下文 ${run.messages} 条` + (run.inbox ? ` · 材料 ${run.inbox}` : '')));
     item.onclick = () => {
       drawer.classList.add('hidden');
-      showTrace(run.name);
+      // 会话目录能接着聊，老格式的单文件只能看
+      if (!run.name.endsWith('.json')) {
+        remember(run.name);
+        loadMaterials();
+        loadFiles();
+      }
+      showTrace(run.name, true);
     };
     histList.appendChild(item);
   });
 }
 
-async function showTrace(name) {
+function replayMessages(messages) {
+  stream.innerHTML = '';
+  const byId = {};
+  let turn = null;
+  let last = null;
+  messages.forEach((m) => {
+    if (m.role === 'system') return;
+    if (m.role === 'user') {
+      turn = el('div', 'turn');
+      turn.appendChild(el('div', 'ask', String(m.content || '')));
+      stream.appendChild(turn);
+      last = turn;
+      return;
+    }
+    if (!turn) {
+      turn = el('div', 'turn');
+      stream.appendChild(turn);
+      last = turn;
+    }
+    if (m.role === 'assistant') {
+      const calls = m.tool_calls || [];
+      calls.forEach((c) => {
+        byId[c.id] = { name: c.function && c.function.name, args: c.function && c.function.arguments };
+      });
+      // 一边说话一边调工具：那句话是它的打算，不是最后的回答，别用大框占位
+      if (m.content) {
+        if (calls.length) turn.appendChild(el('div', 'ctx', String(m.content).slice(0, 200)));
+        else turn.appendChild(el('div', 'final', m.content));
+      }
+      return;
+    }
+    if (m.role === 'tool') {
+      const call = byId[m.tool_call_id] || {};
+      const box = el('div', 'step');
+      box.appendChild(el('div', 'head', call.name || '工具'));
+      if (call.args && call.args !== '{}') box.appendChild(el('div', 'args', call.args));
+      box.appendChild(el('div', 'out', String(m.content || '').slice(0, 1500)));
+      turn.appendChild(box);
+    }
+  });
+  // 回来是接着聊的，停在最后一轮的问题上，而不是滚到最底或最顶
+  if (last) {
+    stream.scrollTop += last.getBoundingClientRect().top - stream.getBoundingClientRect().top - 8;
+  }
+}
+
+async function showTrace(name, quiet) {
   const r = await fetch('/api/trace?name=' + encodeURIComponent(name));
   const d = await r.json();
   if (d.error) {
-    stateEl.textContent = d.error;
+    if (!quiet) stateEl.textContent = d.error;
+    return;
+  }
+  currentTurn = null;
+  stateEl.textContent = '回放';
+  if (d.messages && d.messages.length) {
+    replayMessages(d.messages);
     return;
   }
   stream.innerHTML = '';
@@ -569,6 +823,15 @@ document.getElementById('hist-btn').onclick = () => {
 };
 document.getElementById('hist-close').onclick = () => drawer.classList.add('hidden');
 
+document.getElementById('set-btn').onclick = () => openSetup('改完点保存，立刻生效。');
+document.getElementById('set-close').onclick = closeSetup;
+document.getElementById('set-cancel').onclick = closeSetup;
+document.getElementById('set-save').onclick = saveConfig;
+stopBtn.onclick = stopRun;
+setup.addEventListener('click', (e) => {
+  if (e.target === setup) closeSetup();
+});
+
 q.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -580,7 +843,15 @@ loadMaterials();
 loadFiles();
 loadRuns();
 
-const resumed = new URLSearchParams(location.search).get('run_id');
+const params = new URLSearchParams(location.search);
+
+loadConfig().then((c) => {
+  if (!c.has_key) {
+    openSetup('还差一个 API Key。粘进来保存，就能开始。');
+  }
+});
+
+const resumed = params.get('run_id');
 if (resumed) {
   go.disabled = true;
   q.disabled = true;
@@ -588,11 +859,19 @@ if (resumed) {
   poll(resumed);
 }
 
-const traceName = new URLSearchParams(location.search).get('trace');
-if (traceName) showTrace(traceName);
+const traceName = params.get('trace');
+if (traceName) {
+  showTrace(traceName);
+} else if (!resumed && session) {
+  // 刷新回来：把这次会话聊过的放回屏幕上，接着说话就有上下文
+  showTrace(session, true);
+}
 
-if (new URLSearchParams(location.search).get('panel') === 'runs') {
+if (params.get('panel') === 'runs') {
   drawer.classList.remove('hidden');
+}
+if (params.get('panel') === 'setup') {
+  openSetup('填好保存，立刻生效。');
 }
 </script>
 </body>

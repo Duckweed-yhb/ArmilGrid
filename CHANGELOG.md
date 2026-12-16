@@ -6,6 +6,24 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.14.0] - 2026-12-16
+
+### 新增
+
+- **同一会话能接着聊**：`server.start_run` 从 `runs/<会话>/trace.json` 取回上一轮的 messages 交给 `loop.run`，只把第一条 system 换成新生成的（里面写着这次收件箱有哪几个文件，可能变了）。之前界面上像连续对话，模型每轮都从零开始。实测两轮：第一轮算出缺口 15，第二轮只问「那先补哪一项」，它没重读简历，直接按上一轮缺口给了三个候选项目
+- **界面里的设置**：`GET /api/config` 回当前配置（key 只回前六位后四位），`POST /api/config` 写进 `.env` 并立刻更新 `os.environ`，不用重启。`config.save_env()` 保留注释与其他键，空值表示"这项不改"，防止误清空 key
+- **停止**：`POST /api/stop` 置位该轮的 `threading.Event`，`loop.run(should_stop=...)` 在每步开头检查，停下前照常 `trace.save`，跑过的步骤都留着。发出去的那次 HTTP 请求停不了，最多多等一次模型调用
+- 历史列表显示会话标题——取 messages 里第一条 user 的话，不再只能看时间戳
+- 点历史里的会话等于切过去，`localStorage` 跟着换，可以直接接着聊；老格式单文件只能看
+- `?panel=setup` 直接打开设置
+
+### 变更
+
+- **回放从"按 steps 平铺"改成"按 messages 分轮"**：steps 把所有轮次压成一条时间线，多轮回放会变成"问一句、答两段"。现在按 user / assistant / tool 还原，每轮独立成段，工具调用带上当时传的参数
+- assistant 一边说话一边调工具时，那句话按"打算"渲染成小字，不再占一个大回答框——否则最终回答会跑到工具调用前面
+- 刷新回来停在最后一轮的问题上，不滚到最顶也不滚到最底
+- README 补"接着聊""设置和停止"两节
+
 ## [0.13.0] - 2026-12-16
 
 ### 新增
