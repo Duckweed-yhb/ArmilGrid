@@ -21,15 +21,19 @@ def chat(messages: list[dict], tools: list[dict] | None, cfg: Config) -> dict:
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
 
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {cfg.api_key}",
+        # 不少网关前面挂 Cloudflare，默认的 Python-urllib UA 会被 1010 拦掉
+        "User-Agent": "ArmilGrid/0.10 (+https://github.com/Duckweed-yhb/ArmilGrid)",
+    }
+    if cfg.session_header:
+        headers[cfg.session_header] = cfg.session_id
+
     req = urllib.request.Request(
         url=cfg.base_url.rstrip("/") + "/chat/completions",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {cfg.api_key}",
-            # 不少网关前面挂 Cloudflare，默认的 Python-urllib UA 会被 1010 拦掉
-            "User-Agent": "ArmilGrid/0.10 (+https://github.com/Duckweed-yhb/ArmilGrid)",
-        },
+        headers=headers,
         method="POST",
     )
 

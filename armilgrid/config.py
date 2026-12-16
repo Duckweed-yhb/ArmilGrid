@@ -24,6 +24,13 @@ class Config:
         self.model = os.environ.get("LLM_MODEL", "deepseek-chat")
         self.max_steps = int(os.environ.get("MAX_STEPS", "8"))
         self.budget = int(os.environ.get("MAX_TOKENS", "24000"))
+        # 有些网关要求一个会话标识头（OpenCode Go 的 x-opencode-session），没有就 400。
+        # 大多数接口不需要，所以默认空着，不主动发。
+        self.session_header = os.environ.get("LLM_SESSION_HEADER", "").strip()
+        self.session_id = os.environ.get("LLM_SESSION_ID", "armilgrid").strip() or "armilgrid"
+        # 用户档案在哪。不给的话，模型会去猜 '/'、'/home'、'/Users'，
+        # 实测一轮能烧掉六步全在猜路径，一句正经话没写。
+        self.docs_root = os.environ.get("ARMIL_DOCS", "").strip()
 
     def ready(self) -> bool:
         return bool(self.api_key)
