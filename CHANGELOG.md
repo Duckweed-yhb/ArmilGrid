@@ -6,6 +6,23 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.13.0] - 2026-12-16
+
+### 新增
+
+- **Word 简历可选支持**：装 `pip install python-docx` 之后 `read_file` 能直接读 `.docx`。判断在 `workspace.has_docx()`，没装时 `.docx` 不进 `files()`
+- **Word 表格拍平成 `a | b | c`**：简历大量用表格排版（项目/时间/职责三列），只读段落等于只看一半。连续空行压成一个，免得一页纸里读出一堆空行
+
+### 变更
+
+- PDF / Word 的「装没装」判断抽成 `_installed(module)`，两个 `has_*` 不再各写一遍
+- `workspace.readable_suffixes()` 动态拼后缀，`.pdf` / `.docx` 由依赖决定是否出现
+- `read_docs` 对 Word 显示 `Word`，与 `PDF` 同样不数行（数行要先解析）
+
+### 修复
+
+- **PDF 上限从「前 30 页」改为「按文字量停」**：`PDF_MAX_CHARS = 80000`，200 页只作绝对保险。页数是坏代理——扫描页 0 字、文字页上万字，而简历通常一两页，30 页这个数字对简历毫无约束、对长文档又切得没道理。提示语改为「只提取了前 N 页（文字量到上限）」
+
 ## [0.12.0] - 2026-12-16
 
 ### 新增

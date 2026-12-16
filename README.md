@@ -215,7 +215,7 @@ copy .env.example .env
 
 没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`。核心功能 `pip install` 是空的。
 
-只有一样可选：**PDF 简历**。装一次 `pip install pypdf` 就能直接读 PDF 里的文字；不装也能用整个项目，PDF 会明确回一句「这台机器没装 pypdf，读不了」，不会瞎猜内容。扫描件（没有文字层的）两种情况下都读不了——那要 OCR，不在这个项目的范围内。
+只有两样可选：**PDF 简历**（`pip install pypdf`）和 **Word 简历**（`pip install python-docx`）。装了就能直接读里面的文字，不装也能用整个项目，对应格式会明确回一句「这台机器没装 pypdf / python-docx，读不了」，不会瞎猜内容。Word 会把表格拍平成 `a | b | c`——很多简历用表格排版，只读段落等于只看一半。扫描件（没有文字层的 PDF）和整页图片的 docx 读不了——那要 OCR，不在这个项目的范围内。
 
 ### 目录
 

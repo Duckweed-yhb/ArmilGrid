@@ -11,7 +11,7 @@ import os
 from contextvars import ContextVar
 from pathlib import Path
 
-from .workspace import PDF_SUFFIX, has_pdf, readable_suffixes
+from .workspace import DOCX_SUFFIX, PDF_SUFFIX, has_docx, has_pdf, readable_suffixes
 
 BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
@@ -121,18 +121,21 @@ def read_docs(path: str = "") -> str:
     files = [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix.lower() in kinds]
     files = files[:MAX_FILES]
     if not files:
-        tail = "" if has_pdf() else " PDF 也读不了，这台机器没装解析库。"
+        kinds = ["md", "txt", "json", "csv", "yaml"]
+        if has_pdf():
+            kinds.append("pdf")
+        if has_docx():
+            kinds.append("docx")
         return (
-            f"{root} 下没有能读的文件。支持 md、txt、json、csv、yaml"
-            + ("、pdf" if has_pdf() else "")
-            + "。别的格式直说读不了，不要凭文件名猜内容。"
-            + tail
+            f"{root} 下没有能读的文件。支持 " + "、".join(kinds) + "。"
+            "别的格式直说读不了，不要凭文件名猜内容。"
         )
 
     lines = [f"{root} 下共 {len(files)} 个文件"]
     for f in files:
-        if f.suffix.lower() == PDF_SUFFIX:
-            lines.append(f"{'PDF':>5}  {f.relative_to(root)}")
+        mark = {PDF_SUFFIX: "PDF", DOCX_SUFFIX: "Word"}.get(f.suffix.lower())
+        if mark:
+            lines.append(f"{mark:>5}  {f.relative_to(root)}")
             continue
         text = f.read_text(encoding="utf-8", errors="replace")
         lines.append(f"{len(text.splitlines()):>5}  {f.relative_to(root)}")
@@ -153,7 +156,8 @@ def _paginate(name: str, lines: list[str], offset: int, limit: int, note: str = 
     return head + "\n" + "\n".join(chunk)
 
 
-PDF_MAX_PAGES = 30
+PDF_MAX_PAGES = 200
+PDF_MAX_CHARS = 80000
 
 
 def _pdf_missing(name: str) -> str:
@@ -162,6 +166,14 @@ def _pdf_missing(name: str) -> str:
         "装一次就能读：pip install pypdf。"
         "不装也能用整个项目，只是 PDF 读不了——"
         "让用户转成 md 或 txt，或者把内容直接贴进来。"
+    )
+
+
+def _docx_missing(name: str) -> str:
+    return (
+        f"{name} 是 Word，这台机器没装 python-docx，读不了。"
+        "装一次就能读：pip install python-docx。"
+        "或者让用户另存为 md / pdf / txt。"
     )
 
 
@@ -175,18 +187,69 @@ def _read_pdf(p: Path, offset: int, limit: int) -> str:
         reader = PdfReader(str(p))
         total = len(reader.pages)
         pages = reader.pages[:PDF_MAX_PAGES]
-        text = "\n".join((pg.extract_text() or "").strip() for pg in pages)
     except Exception as exc:  # pypdf 的异常类型不止一种，一律当解析失败
         return f"{p.name} 解析失败（{type(exc).__name__}）：{exc}。可能加密了或文件坏了。"
 
+    # 按文字量停，不按页数停：一页扫描图 0 字，一页文字几万字，
+    # 页数是代理指标，不是真约束。简历一两页，永远读得完。
+    chunks, used, read_pages = [], 0, 0
+    for i, pg in enumerate(pages, start=1):
+        try:
+            text = pg.extract_text() or ""
+        except Exception:
+            text = ""
+        chunks.append(text)
+        used += len(text)
+        read_pages = i
+        if used >= PDF_MAX_CHARS:
+            break
+
+    text = "\n".join(chunks)
     if not text.strip():
         return (
             f"{p.name} 有 {total} 页，但一个字都提不出来——大概率是扫描件，没有文字层。"
             "这要 OCR 才行，这里读不了。直接跟用户说读不了，不要猜内容。"
         )
 
-    note = f"PDF，共 {total} 页" + ("，只读了前 30 页" if total > PDF_MAX_PAGES else "")
+    note = f"PDF，共 {total} 页"
+    if read_pages < total:
+        note += f"，只提取了前 {read_pages} 页（文字量到上限）"
     return _paginate(p.name, text.splitlines(), offset, limit, note)
+
+
+def _read_docx(p: Path, offset: int, limit: int) -> str:
+    try:
+        import docx
+    except ImportError:
+        return _docx_missing(p.name)
+
+    try:
+        document = docx.Document(str(p))
+    except Exception as exc:
+        return f"{p.name} 解析失败（{type(exc).__name__}）：{exc}。文件可能坏了或被加密。"
+
+    lines = [para.text for para in document.paragraphs]
+
+    # 很多简历用表格排版，不读表格等于只看到一半。
+    for table in document.tables:
+        for row in table.rows:
+            cells = [c.text.strip().replace("\n", " ") for c in row.cells]
+            if any(cells):
+                lines.append(" | ".join(cells))
+
+    # 连续空行留一个，别拿空行占上下文
+    clean: list[str] = []
+    for line in lines:
+        if line.strip() or (clean and clean[-1].strip()):
+            clean.append(line)
+
+    if not any(x.strip() for x in clean):
+        return (
+            f"{p.name} 一个字都提不出来——可能是整页图片或文本框排版。"
+            "这读不了，让用户换格式或在聊天里直接说内容。"
+        )
+
+    return _paginate(p.name, clean, offset, limit, note="Word")
 
 
 def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
@@ -209,6 +272,11 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
         if not has_pdf():
             return _pdf_missing(p.name)
         return _read_pdf(p, offset, limit)
+
+    if p.suffix.lower() == DOCX_SUFFIX:
+        if not has_docx():
+            return _docx_missing(p.name)
+        return _read_docx(p, offset, limit)
 
     if p.suffix.lower() not in readable_suffixes():
         return (

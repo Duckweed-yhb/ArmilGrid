@@ -10,7 +10,7 @@ from unittest import mock
 
 from armilgrid import tools
 from armilgrid.loop import new_messages
-from armilgrid.workspace import Workspace, has_pdf
+from armilgrid.workspace import Workspace, has_docx, has_pdf
 
 
 class BoundsTest(unittest.TestCase):
@@ -108,6 +108,50 @@ class PdfTest(unittest.TestCase):
                 "解析失败" in msg or "提不出来" in msg,
                 f"坏 PDF 要给出可懂的错误，现在是：{msg}",
             )
+
+
+class DocxTest(unittest.TestCase):
+    def test_without_docx_it_says_so_and_hides_the_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            ws.write_inbox("简历.docx", b"PK fake")
+            token = tools.use(ws)
+            try:
+                with mock.patch.dict(sys.modules, {"docx": None}):
+                    msg = tools.read_file("简历.docx")
+                    self.assertIn("pip install python-docx", msg)
+                    self.assertNotIn("简历.docx", [p.name for p in ws.files()])
+            finally:
+                tools.reset(token)
+
+    @unittest.skipUnless(has_docx(), "这台机器没装 python-docx")
+    def test_reads_paragraphs_and_tables(self):
+        """简历常用表格排版，只读段落等于只看到一半。"""
+        import docx
+
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            d = docx.Document()
+            d.add_heading("简历", 1)
+            d.add_paragraph("学历：本科，电气工程，大三")
+            table = d.add_table(rows=2, cols=2)
+            table.cell(0, 0).text = "项目"
+            table.cell(0, 1).text = "抓取脚本，做过清洗去重"
+            table.cell(1, 0).text = "算法"
+            table.cell(1, 1).text = "Hot 100 做了 14 题"
+            d.save(str(ws.inbox / "简历.docx"))
+
+            token = tools.use(ws)
+            try:
+                msg = tools.read_file("简历.docx")
+            finally:
+                tools.reset(token)
+
+            self.assertIn("学历：本科", msg)
+            self.assertIn("抓取脚本", msg)
+            self.assertIn(" | ", msg, "表格要拍平成一行，不然模型看不到")
 
 
 if __name__ == "__main__":
