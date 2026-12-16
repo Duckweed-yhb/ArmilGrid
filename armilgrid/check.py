@@ -15,6 +15,20 @@ import json
 from . import tools
 from .config import Config
 from .evals import report, run_all
+from .workspace import RUNS_DIR
+
+
+def _last_real_run():
+    """最近一次真跑过、并且真写出了产物的会话名；没有就返回 None。"""
+    if not RUNS_DIR.is_dir():
+        return None
+    for d in sorted(RUNS_DIR.iterdir(), reverse=True):
+        if not d.is_dir() or not (d / "trace.json").exists():
+            continue
+        out = d / "out"
+        if out.is_dir() and any(out.iterdir()):
+            return d.name
+    return None
 
 
 def _line(ok: bool | None, name: str, detail: str) -> str:
@@ -84,15 +98,27 @@ def check() -> int:
     print()
     print("要用真模型才算数")
     cfg = Config()
-    why = "" if cfg.ready() else "（没填 LLM_API_KEY，一次真模型都没调过）"
-    rows2 = [
-        _line(None, "真跑一轮", "待验" + why),
-        _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
-    ]
+    ran = _last_real_run()
+    if not cfg.ready():
+        rows2 = [
+            _line(None, "真跑一轮", "待验（没填 LLM_API_KEY，一次真模型都没调过）"),
+            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+        ]
+    elif ran is None:
+        rows2 = [
+            _line(None, "真跑一轮", "待验。key 有了，但 runs/ 里还没有带产物的会话"),
+            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+        ]
+    else:
+        rows2 = [
+            _line(True, "真跑一轮", f"会话 {ran}，产物在 runs/{ran}/out/"),
+            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+        ]
     for r in rows2:
         print(r)
 
     print()
     head = "全过" if failed == 0 else f"{failed} 项没过"
-    print(f"离线项：{head}。真模型项：{len(rows2)} 项待验。")
+    pending = sum(1 for r in rows2 if "待验" in r)
+    print(f"离线项：{head}。真模型项：{len(rows2) - pending} 项已验，{pending} 项待验。")
     return 0 if failed == 0 else 1

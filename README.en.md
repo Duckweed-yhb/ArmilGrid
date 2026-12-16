@@ -2,11 +2,11 @@
 
 > An operating system for your career growth. The skill is the recipe; the agent is the cook who can light the stove.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](CHANGELOG.md)
-[![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
+[简体中文](README.md) ｜ English
 
-**English | [简体中文](README.md)**
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](CHANGELOG.md)
+[![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
 
@@ -16,12 +16,262 @@ ArmilGrid gives you a route, not a course list: lock a target role → find the 
 
 The repository holds two layers:
 
-| Layer | What it is | Status |
-|---|---|---|
-| **Skill layer** | A single `SKILL.md` instruction with nine modules, loaded by your AI assistant | Available (v0.8.0) |
-| **Agent layer** | The nine modules turned into tools, plus a runtime, long-term memory, proactive follow-up and a dashboard | Design stage — documents only |
+| Layer | What it is | Where | Status |
+|---|---|---|---|
+| **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available (v0.8.0) |
+| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Eight tools + a UI + replay evals |
 
-How they divide the work: the skill settles the methodology, module boundaries and data discipline; the agent grows orchestration on top of that foundation, moving from "you type a command, it answers once" to "it knows what the next step is".
+## The interface: double-click and go
+
+Double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
+
+The top of the right pane is **materials** — you drag your resume, notes and job descriptions in, and that is all it can see.
+The bottom of the right pane is **artifacts** — `career-profile.md`, `profile.json`, `radar.md`; click a tab to switch.
+On the left is the work itself: every tool call, the arguments it passed, what came back, one line at a time.
+
+No Electron, no React, no npm. A standard-library `http.server` plus a single HTML file.
+
+The command line still works:
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid serve        # start the UI
+.\.venv\Scripts\python.exe -m armilgrid "what am I missing"  # one run, text only
+```
+
+Append `?session=xxx` to the URL to return to that session. The session id lives in the browser, so a refresh keeps it; "new session" starts clean.
+
+### History and replay
+
+"History" in the top right lists every run under `runs/`. Pick one and it replays: which step, which tool, what came back.
+
+One run is one JSON file with two things in it:
+
+- `steps` — for humans: the process;
+- `messages` — for the model: the full context.
+
+Steps alone let you review but not continue; context alone shows the words but not why. Store both and a single path is enough to replay.
+
+To continue the conversation from the command line:
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid --resume runs\20261216-121218\trace.json "keep going on my gaps"
+```
+
+### Context budget
+
+The model's window is finite; tool output is not. `armilgrid/budget.py` applies three rules, in order:
+
+1. A single result over 3800 characters keeps its head and tail, with the elided middle counted;
+2. If the total still exceeds 24000 tokens, tool results are folded into one-line placeholders **oldest first**;
+3. `system` and the first user message are never folded — that is "who I am" and "what to do".
+
+Folding is not deletion: the originals stay in the trace under `runs/`. The UI shows a grey line when it fires:
+
+```
+[2] context budget · truncated 1 long result · 3261 → 2195
+```
+
+`MAX_TOKENS` overrides the budget.
+
+## The agent layer: eight tools
+
+Eight tools, one loop.
+
+| Tool | Arguments | What it does |
+|---|---|---|
+| `read_docs` | `path?` (relative, optional) | Lists everything in the inbox; with `path`, just that file |
+| `read_file` | `path, offset, limit` | Reads a file, paginated; PDF and Word come out as text |
+| `gap` | none | Scores the profile against the role's requirements |
+| `radar` | none | Six-axis capability bars, written to `radar.md` |
+| `quiz` | `action, topic, count, qid` | Draws questions, reveals answers |
+| `company` | `name` | Interview process from the company database |
+| `funnel` | none | Counts and ratios at each application stage |
+| `save` | `target, content` | Six targets: profile / report / projects / course / resume / portfolio |
+
+```powershell
+python -m armilgrid "what am I missing"
+```
+
+```
+[step 1] read_docs({})
+[step 2] read_file({'path': 'resume.docx'})
+[step 3] save({'target': 'profile', 'content': '{"skills": [...], "radar": {...}}'})
+[step 4] gap({})
+[step 5] save({'target': 'report', 'content': '# Now · Target · Gap...'})
+[trace] runs\20261216-124313\trace.json
+
+The largest gap is R2 (agent loop and tool calls): 0 out of 4...
+```
+
+Those `[step N]` lines are the model deciding what to call and with which arguments. It is not a hard-coded pipeline — it may read the resume first, or the job description, or pick wrong and try again. That is the difference between this and a script, and it is what an interview will ask about.
+
+### What it says when data is missing
+
+Three databases are empty: `data/questions.json`, `data/companies.json`, `data/applications.json`.
+
+When they are empty the tools **do not invent**; they say what is missing:
+
+```
+data/companies.json is empty. Without company data, do not make up
+interview processes. Ask the user for the company and its stages first.
+```
+
+This is deliberate. The worst thing an agent can do is not "fail to answer" — it is filling the hole with a template so you believe there is content.
+
+### Why so few parameters
+
+`gap` and `save` take no path argument on purpose; paths are fixed in `tools.py`. The model has no room to get them wrong, so calls succeed.
+
+This is the most counter-intuitive rule in agent engineering: **the more flexible a tool looks, the more often the model misuses it.** Add another tool before adding five parameters to this one.
+
+### How to add a tool
+
+Write a function in `armilgrid/tools.py`, add a schema, register it in `REGISTRY`. The loop does not change.
+
+## Evals: verifiable without a key
+
+Change a prompt or a tool signature and you cannot know what broke without running it. Real models cost money, take time, and blur the line between "the code broke" and "the model had a bad day".
+
+`evals/cases/` holds five cases with the model's replies recorded. Everything else — loop, argument parsing, tools, budget, writes — runs in seconds at no cost.
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid eval
+```
+
+```
+[pass] 01-read-gap.json  read profile → score → gaps
+       tools: read_docs → save → gap
+...
+5 / 5 passed
+```
+
+`--twice` runs each case twice and compares the artifacts byte for byte: **the conclusion is stable not because the model is stable, but because the conclusion comes from tools.** That line is for humans — a real model drifts with a rephrasing; judgement in code does not.
+
+The fake model is not "pretending to be smart"; it plays back what was recorded. What is tested here is the engineering, not the model.
+
+## Where the materials come from
+
+It used to read a directory named by an environment variable — the agent read your disk directly. That only works for one person: open it on another machine and the directory is empty, so the model starts guessing `/home` and `/Users`.
+
+Now it is one workspace per session:
+
+```text
+runs/20261216-121218/
+  inbox/       what you uploaded. the only place the agent reads
+  out/         what it wrote
+  data/        the role rubric, copied from data/
+  trace.json   the whole run
+```
+
+Drag your resume, notes and job description into the right pane. It cannot reach anything else — not because it is well behaved, but because `Workspace.safe()` returns `None` for `../..`, `/etc/passwd` and `C:/Windows`, and `read_file` says "not in the upload directory" when it gets `None`.
+
+With nothing uploaded it does not improvise; it asks for three things: a resume or project history, courses taken and problems solved, and the target role. That rule is in the system prompt and a test holds it (`test_empty_inbox_makes_agent_ask`).
+
+## What a real run looks like
+
+2026-12-16, `deepseek-v4.1-flash` through OpenCode Go, session `20261216-121218`, an 11-line resume in the inbox:
+
+```text
+[1] read_docs({})            1 file
+[2] read_file("resume.md")   11 lines
+[3] save(profile)            six axes + radar, first try
+[4] gap({})                  gap of 15
+[5] save(report)             the gap report
+```
+
+Five steps to converge, with no absolute path anywhere.
+
+The other side of the same coin: ask the same question with an empty inbox and it calls no tools at all — it asks for materials.
+
+Swap in a table-formatted Word resume (`resume.docx`, 36 KB), session `20261216-124313`:
+
+```text
+[1] read_docs({})            1 file (Word)
+[2] read_file("resume.docx") paragraphs + tables flattened to a | b | c
+[3] save(profile)
+[4] gap({})
+[5] save(report)
+[6] radar({})
+```
+
+Five steps, three artifacts. The table row "scraper, 600 lines of Python" became the evidence for R1 and "course project, 85" became the evidence for R6 — the tables were not lost, so the report holds up.
+
+Two runs burned before this version: the first spent six steps guessing drive letters, the second took twelve steps and saved the wrong shape three times. Both were the same bug — leaving something the model must know for it to guess, instead of putting it in the system prompt or the tool description.
+
+## Self-check: where this project actually stands
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid check
+```
+
+Two categories, never mixed:
+
+| Category | Content | Now |
+|---|---|---|
+| Verifiable offline | Tools present, data parses, replay passes, output directory writable | All pass |
+| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`); agreement pending |
+
+Painting "pending" as a tick is the easiest fake move in a project like this. Here, empty means empty.
+
+### Getting it running
+
+```powershell
+python -m venv .venv
+copy .env.example .env
+# open .env and fill in LLM_API_KEY (any OpenAI-compatible endpoint works)
+```
+
+Then double-click `start.bat`, or:
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid "what is in my career profile"
+```
+
+No third-party dependencies: `urllib` for HTTP, `os.environ` for config, `http.server` for the UI. For the core, `pip install` is empty.
+
+Two things are optional: **PDF resumes** (`pip install pypdf`) and **Word resumes** (`pip install python-docx`). Install them and `read_file` reads the text directly; skip them and the whole project still runs, with the matching format saying "this machine has no pypdf / python-docx, cannot read it" instead of guessing. Word tables are flattened to `a | b | c` — resumes use tables heavily, and reading only paragraphs means reading half. Scanned PDFs (no text layer) and image-only docx files are out of scope: that needs OCR.
+
+### Layout
+
+```
+armilgrid/
+  __main__.py   CLI entry: one run / --resume / serve / eval / check
+  loop.py       the while loop: ask the model → run tools → feed results back → ask again
+  budget.py     context budget: truncate one, fold oldest first, keep both ends
+  tools.py      eight tools, functions plus schemas
+  workspace.py  one workspace per session: inbox / out / data, and the bounds check
+  server.py     local server: /api/session, /api/upload, /api/run
+  llm.py        one HTTP call. no retry, no swallowed errors
+  trace.py      one run, one JSON: process plus context
+  check.py      self-check: offline items tick, real-model items judged on evidence in runs/, "pending" otherwise
+  evals.py      replay cases, compare tool sequence, artifacts, determinism
+  config.py     environment variables
+  web/
+    index.html  the UI. plain JS, no build step
+start.bat       double-click: start the server, open the browser
+evals/cases/    five fixed tasks, each with a recorded reply and assertions
+data/                default rubric and databases, copied into every new session
+  target.json        the role rubric (six axes, 0-5 each)
+  questions.json     question bank (empty for now, waiting on you)
+  companies.json     company database (empty for now)
+  applications.json  application log (one row per application)
+runs/                sessions, one directory each:
+  <timestamp>/inbox/      what the user uploaded
+  <timestamp>/out/        artifacts from this session
+  <timestamp>/data/       this session's copy of the rubric
+  <timestamp>/trace.json  process + context
+skill/               the recipe: nine modules, docs and examples
+  SKILL.md
+  references/        scoring rules and data discipline
+  templates/         starting skeletons for projects and courses
+  examples/          full conversation walkthroughs
+docs/agent/          design doc (§2.6 tech stack, §2.9 acceptance) and roadmap
+tests/               49 tests, end-to-end flow, bounds and server event collection
+```
+
+### Acceptance
+
+`docs/agent/DESIGN.md` §2.9, five items; missing one means not done. Every row in the tech stack records who was rejected and why — see §2.6.
 
 ## Skill layer: install and use
 
@@ -31,127 +281,20 @@ How they divide the work: the skill settles the methodology, module boundaries a
    git clone https://github.com/Duckweed-yhb/ArmilGrid.git
    ```
 
-2. Locate your AI assistant's skills directory:
+2. Drop the whole `skill/` directory into your assistant's skills folder, or paste the contents of `skill/SKILL.md` into the conversation.
 
-   | Assistant | Skills directory |
-   |---|---|
-   | Claude Code | `~/.claude/skills/` |
-   | Doubao Agent | `<workspace>/.skills/` |
-   | Other assistants | See your assistant's documentation |
+3. Say: "follow ArmilGrid and tell me what to do next".
 
-3. Put the whole repository inside a `armilgrid/` folder there — `templates/` and `examples/` are referenced by the skill automatically, so don't copy `SKILL.md` alone:
+`skill/SKILL.md` is the Chinese core instruction; `skill/SKILL.en.md` is the English twin with the same nine modules and commands.
 
-   ```bash
-   # example (Claude Code)
-   git clone https://github.com/Duckweed-yhb/ArmilGrid.git ~/.claude/skills/armilgrid
-   ```
+## How the two layers divide the work
 
-   The assistant loads only `SKILL.md`, which is the Chinese core instruction. For English instructions, rename `SKILL.en.md` over it.
-
-4. Restart your assistant session and verify:
-
-   ```text
-   /armil init
-   ```
-
-   If you see the init welcome message, you are set.
-
-## The nine modules
-
-| # | Module | In one line |
-|---|---|---|
-| 1 | Target identification | Locks interests and background into 1–3 target roles, with a six-axis capability radar |
-| 2 | Skill gaps | Role requirements against your self-assessment, ranked by impact × urgency |
-| 3 | Project generator | Industrial-level projects aimed at the gaps; no toy projects |
-| 4 | Course builder | The project split into learning-by-doing Markdown lessons, each with checkable acceptance criteria |
-| 5 | Portfolio | Project → README guide + resume bullets + interview talking points |
-| 6 | Resume review | Six-dimension scoring, issues tiered must-fix / should-fix / nice-to-have, with before → after rewrites |
-| 7 | Mock test & interview | Timed questions scored one by one; interviews run one question at a time with feedback after each answer |
-| 8 | Company intelligence | Interview flow, written-test style and pay, each fact carrying a source and a date; blanks stay blank |
-| 9 | Full pipeline simulation | Apply → screening → written test → interview → outcome, with hard gates between stages |
-
-Two modules need the network: `company` (company intelligence) and `simulate` (pipeline simulation). Offline they explicitly report "未查到公开信息" or fall back to generic role requirements — they never fabricate data.
-
-## Common commands
-
-```text
-/armil init
-/armil analyze [your resume or current skill list]
-/armil generate project --focus=[specific tech, e.g. Redis/microservices]
-/armil generate course [project]   # turn a chosen project into learning-by-doing lessons
-/armil build resume [role]         # draft a resume from your profile, Chinese and English editions
-/armil review resume [resume]      # review your resume and find what to improve
-/armil mock interview [role]       # interview drill, one question at a time, with feedback
-/armil mock test [role]            # timed written-test practice with scoring
-/armil company [company] [role]    # research interview flow, test style and pay
-/armil simulate [company] [role]   # run the full pipeline: apply → screening → test → interview
-```
-
-For a full walkthrough see [examples/frontend-to-fullstack.md](examples/frontend-to-fullstack.md); for questions see the [FAQ](FAQ.en.md).
-
-## Agent layer: what exists today
-
-Design documents only, no code — deliberately, so the boundaries and trade-offs are settled before any implementation.
-
-| Document | Content |
-|---|---|
-| [docs/agent/DESIGN.en.md](docs/agent/DESIGN.en.md) | Design doc: capability list, the four layers and one typical data flow, stack options, roadmap, and the Python prerequisites for building it yourself |
-
-Five-stage roadmap:
-
-| Stage | Goal | Status |
-|---|---|---|
-| 1 · Foundation | Runtime + intent parsing + unified contract + profile persistence | Not started |
-| 2 · Port the tools | Positioning / gaps / projects / courses ported to tools, minimal loop working | Not started |
-| 3 · Job-hunt loop | Resume review / mock test & interview / portfolio | Not started |
-| 4 · Network & proactive | Company intel / pipeline simulation / cross-session memory / review prompts | Not started |
-| 5 · Dashboard | Capability radar, learning progress, roadmap | Not started |
-
-## Repository structure
-
-```
-ArmilGrid/
-├── SKILL.md / SKILL.en.md        # Skill core instructions (Chinese / English)
-├── README.md / README.en.md      # This document (Chinese / English)
-├── FAQ.md / FAQ.en.md            # FAQ
-├── CONTRIBUTING.md / *.en.md     # Contribution guide
-├── CODE_OF_CONDUCT.md / *.en.md  # Code of conduct
-├── CHANGELOG.md / CHANGELOG.en.md
-├── references/methodology.md / *.en.md  # Every scoring rule and data discipline
-├── templates/                    # Domain templates: starting skeletons for projects and courses
-├── examples/                     # Full conversation walkthrough + sample courses
-├── docs/agent/DESIGN.md / DESIGN.en.md  # Design doc: capabilities, architecture, Python prerequisites
-├── docs/ROADMAP.md / ROADMAP.en.md      # What comes next: peers, priorities, exit conditions
-├── tools/resume-builder/index.html  # offline resume builder (form left, A4 right, zh + en, prints to PDF)
-└── .github/                      # CI verification script and issue templates
-```
-
-Docs are Chinese-first: every main doc is Chinese with an English twin using an `.en.md` suffix. Never mix two languages in one file. `examples/` and `templates/` are reusable content skeletons and ship in Chinese only.
-
-## Resume builder
-
-`tools/resume-builder/index.html` is a single offline file: double-click it, no setup, no network.
-
-- **One dataset, two editions**: a Chinese edition with education first and an optional photo, and an English edition with experience first. Switching changes the layout only
-- **Form left, A4 right**: the right pane is exactly what prints; font size, line height, margins and accent colour are adjustable
-- **Autosave**: content lives in browser local storage
-- **JSON import / export**: for backups or moving machines; Markdown export for handing content back to the AI
-- **Print to PDF**: choose "Print / Save as PDF", margins None, and enable background graphics to keep the accent colour
-- **Nine ATS checks**: name, contact, summary length, bullet count, 40% quantified, consistent date format, 5–15 skills, and whether it fits one page — every failing item is listed on the spot
-
-Where the content comes from: `/armil build resume` drafts it from the profile and projects, paste it into the editor for layout and PDF, then `/armil review resume` to score and iterate.
-
-## What comes next
-
-Anything not built yet lives in [docs/ROADMAP.en.md](docs/ROADMAP.en.md): where comparable projects already are, the priority order, and when each item should be deleted. The README only covers what works today.
-## Repo history
-
-This repo used to be called `armilgrid-skill`; it is now `ArmilGrid`. The skill layer was already here, and the agent layer grows straight out of its nine modules. The old URL redirects, so existing clones keep working without touching their remote.
+The skill layer settles the methodology, module boundaries and data discipline; the agent layer grows orchestration on top of that foundation, moving from "you type a command, it answers once" to "it knows what the next step is".
 
 ## License
 
-[MIT License](LICENSE)
+MIT
 
 ---
 
-Made with ❤️ by Duckweed-yhb
+> Chinese is the primary language; every document has an `.en.md` twin. Both change together, and CI compares the pairs.

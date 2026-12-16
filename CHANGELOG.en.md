@@ -5,6 +5,79 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-16
+
+### Added
+
+- **Optional Word resume support**: with `pip install python-docx`, `read_file` reads `.docx` directly. The check lives in `workspace.has_docx()`; without the library, `.docx` never enters `files()`
+- **Word tables flattened to `a | b | c`**: resumes lay out projects as table rows, and reading paragraphs alone reads half the document. Consecutive blank lines collapse into one
+
+### Changed
+
+- The "is it installed" check for PDF and Word is now one `_installed(module)` helper instead of two copies
+- `workspace.readable_suffixes()` builds the suffix list dynamically, so `.pdf` / `.docx` appear only when the library is there
+- `read_docs` shows `Word` for `.docx`, the same way it shows `PDF` — no line counting, which would require parsing
+
+### Fixed
+
+- **PDF limit changed from "first 30 pages" to "stop at a character budget"**: `PDF_MAX_CHARS = 80000`, with 200 pages only as a hard stop. Page count is a bad proxy — a scanned page has 0 characters, a text page tens of thousands, and a resume is one or two pages, so 30 pages constrains nothing for a resume while cutting a long document at an arbitrary point. The message now reads "extracted the first N pages (character budget reached)"
+
+## [0.12.0] - 2026-12-16
+
+### Added
+
+- **Optional PDF resume support**: with `pip install pypdf`, `read_file` reads PDF text directly, up to 80000 characters. The check is centralised in `workspace.has_pdf()` — without the library `.pdf` never enters `files()`, and asking for one returns "this machine has no pypdf; install it and this will work"
+- Scanned PDFs (no text layer) say "cannot read; needs OCR" instead of returning an empty string
+
+### Changed
+
+- `read_docs` shows `PDF` rather than a line count (counting lines means parsing, which is too expensive for a directory listing)
+- Text pagination is extracted into `_paginate` so text and PDF share one offset/limit path
+
+### Fixed
+
+- **A bad tool argument used to kill the whole run**: the model passed `action` to the zero-argument `gap()`, `fn(**args)` raised `TypeError`, the loop died and the UI went blank. A `TypeError` now becomes a tool message — "does not accept these arguments (got: xxx)" — and other exceptions are caught the same way. A wrong argument is a message the model should be corrected by, not a reason for the process to crash
+- **Gap results were only spoken, never written**: the artifact pane stayed empty and the user had to scroll the transcript. The system prompt now says: after stating gaps, call `save(target="report")`
+
+## [0.11.0] - 2026-12-16
+
+### Changed
+
+- **The data boundary is rebuilt**: instead of reading a directory from `ARMIL_DOCS`, it is one workspace per session (`armilgrid/workspace.py`). `runs/<timestamp>/` holds four things: `inbox` (what the user uploaded), `out` (artifacts), `data` (a copy of the rubric), `trace.json`. The old design only worked for one person — on another machine it opened to an empty directory and the model started guessing `/home`
+- `read_docs` / `read_file` paths are now **relative to inbox**, and `path` is optional. No drive letter appears in any model-visible argument
+- The workspace is attached through a `ContextVar`, so concurrent sessions in the UI cannot cross-contaminate
+- The role rubric is written straight into the system prompt (six ids, names, target scores) instead of being pointed at by path. Pointed at a path, the model tried to `read_file` something it could not reach and then answered "I cannot access the rubric"
+
+### Added
+
+- `Workspace.safe()`: `../..`, `/etc/passwd`, `C:/Windows` all return `None`; an upload name carrying directories is reduced to a bare filename
+- Materials panel in the right pane: click to upload or drag files in, with names and sizes; "new session" starts clean; the session id goes into `localStorage` and survives a refresh
+- `POST /api/session`, `POST /api/upload`, `GET /api/session`
+- With an empty inbox the system prompt requires asking the user for materials instead of calling read tools on nothing (`test_empty_inbox_makes_agent_ask` holds this)
+- `tests/test_workspace.py`: six bounds tests
+
+### Fixed
+
+- A code block in the README had been written into a tab character and rendered broken
+
+## [0.10.0] - 2026-12-16
+
+### Added
+
+- **Local UI** (`armilgrid/server.py` + `armilgrid/web/index.html`): standard-library `http.server` plus one plain-JS file — no framework, no bundler. Tool calls on the left, artifacts on the right. `start.bat` launches it
+- **Context budget** (`armilgrid/budget.py`): truncate single results, fold oldest-first past the budget, never fold `system` or the first user message. Measured `3261 → 2195` in a real run
+- **Session resume**: one JSON per run holding both `steps` (process) and `messages` (context). `--resume runs/x/trace.json "keep going"` continues the conversation; "History" in the UI replays any run
+- **Replay evals** (`evals/cases/` + `armilgrid/evals.py`): five fixed tasks with recorded model replies, no key or network needed. `python -m armilgrid eval`, `--twice` compares artifacts byte for byte
+- **Self-check** (`armilgrid/check.py`): `python -m armilgrid check` ticks offline items and prints "pending" for anything needing a real model
+- `loop.run` accepts an injected `model` and `messages`; `tools.set_root` gives evals an isolated sandbox
+
+### Changed
+
+- `Trace.save` writes `{steps, messages}` instead of an array; `trace.load` still reads the old shape
+- `server.start_run` takes an `out_dir`, so tests stop writing traces into the repository root
+- CI runs `eval` and `check`
+- The test suite starts from 29 tests and uses a real `Config` instead of a `Mock`, so adding a config key does not require touching tests
+
 ## [0.8.0] - 2026-11-19
 
 ### Changed

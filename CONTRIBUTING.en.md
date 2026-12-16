@@ -45,6 +45,20 @@ First off, thanks for taking the time to contribute! 🎉
 3. Keep it lean — a template is a skeleton, not a full course.
 4. When no template matches, the skill falls back to its general rules, so templates are always optional and a missing one never blocks generation.
 
+## Verify locally
+
+Run these before pushing; CI runs the same set:
+
+```bash
+python -m ruff check armilgrid tests
+python -m unittest discover -s tests
+python -m armilgrid eval
+python -m armilgrid check
+python tools/check_docs.py
+```
+
+The last one compares the section structure of every Chinese/English pair: if one side gained a section and the other did not, it says exactly where.
+
 ## Pull request checklist
 
 - [ ] The change addresses a single clear purpose.

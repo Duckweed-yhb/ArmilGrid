@@ -2,8 +2,10 @@
 
 > 一套为你的职业成长而设计的操作系统。Skill 是配方，Agent 是能自己开火做饭的厨师。
 
+中文 ｜ [English](README.en.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.10.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -77,8 +79,8 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 | 工具 | 参数 | 干什么 |
 |---|---|---|
-| `read_docs` | `path` | 扫目录，列出 md 和行数 |
-| `read_file` | `path, offset, limit` | 读文件内容，分页 |
+| `read_docs` | `path?`（相对，可省） | 列上传目录的全部文件；给 path 就只看那一份 |
+| `read_file` | `path, offset, limit` | 读文件内容，分页；PDF / Word 直接出文字 |
 | `gap` | 无 | 拿自评和目标岗位要求对齐，算差多少 |
 | `radar` | 无 | 六维能力条形图，落 `radar.md` |
 | `quiz` | `action, topic, count, qid` | 题库抽题、揭晓答案 |
@@ -91,18 +93,17 @@ python -m armilgrid "看看我差什么"
 ```
 
 ```
-[step 1] read_docs({'path': 'E:\\future\\yhb\\02-职业与发展'})
-[step 2] read_file({'path': '...\\学习回路.md', 'limit': 150})
+[step 1] read_docs({})
+[step 2] read_file({'path': '简历.docx'})
 [step 3] save({'target': 'profile', 'content': '{"skills": [...], "radar": {...}}'})
 [step 4] gap({})
-[step 5] radar({})
-[step 6] save({'target': 'report', 'content': '# 职业档案...'})
-[trace] runs\20261215-214033.json
+[step 5] save({'target': 'report', 'content': '# 现状 · 目标 · 差距...'})
+[trace] runs\20261216-124313\trace.json
 
 差距里最大的是 R2（Agent 循环与工具调用），我 0 分，要求 4 分……
 ```
 
-`[step N]` 那几行是模型自己决定调什么、传什么参数。不是写死的流水线——它可能先读 `学习回路.md`，也可能先读 `当前状态.md`，还可能读错了再换一个。这是它和脚本的区别，也是面试会问的地方。
+`[step N]` 那几行是模型自己决定调什么、传什么参数。不是写死的流水线——它可能先读简历，也可能先读 JD，还可能读错了再换一个。这是它和脚本的区别，也是面试会问的地方。
 
 ### 数据不在的时候它会怎么说
 
@@ -172,15 +173,28 @@ runs/20261216-121218/
 
 ```text
 [1] read_docs({})            1 个文件
-[1] read_file("简历.md")      11 行
-[2] save(profile)            六项 + 雷达，一次过
-[3] gap({})                  缺口 15
-[4] save(report)             差距报告
+[2] read_file("简历.md")      11 行
+[3] save(profile)            六项 + 雷达，一次过
+[4] gap({})                  缺口 15
+[5] save(report)             差距报告
 ```
 
-四步收敛，全程没出现过一个绝对路径。
+五步收敛，全程没出现过一个绝对路径。
 
 同一件事的另一面：inbox 空着问同一句话，它一步工具都没调，直接要材料。
+
+换一份表格排版的 Word 简历（`简历.docx`，36 KB），会话 `20261216-124313`：
+
+```text
+[1] read_docs({})            1 个文件（Word）
+[2] read_file("简历.docx")    段落 + 表格拍平成 a | b | c
+[3] save(profile)
+[4] gap({})
+[5] save(report)
+[6] radar({})
+```
+
+五步，三份产物。它把表格里那行「抓取脚本 600 行 Python」读成了 R1 的依据，把「课设 85 分」读成了 R6 的依据——表格没读丢，报告才站得住。
 
 这一版之前烧过两次：第一次六步全在猜盘符，第二次十二步存了三遍错格式。修的都是同一件事——把模型必然要问的事，提前放进 system 或工具描述。
 
@@ -195,7 +209,7 @@ runs/20261216-121218/
 | 类别 | 内容 | 现在 |
 |---|---|---|
 | 离线可验 | 工具齐不齐、数据能不能解析、回放过不过、产物目录能不能写 | 全过 |
-| 要用真模型才算数 | 真跑一轮、两次结论是否一致 | 待验（没填 key） |
+| 要用真模型才算数 | 真跑一轮、两次结论是否一致 | 真跑一轮已过（会话 `20261216-124313`）；两次一致待验 |
 
 把「待验」画成勾，是这类项目最容易做的假动作。这里空着就是空着。
 
@@ -229,7 +243,7 @@ armilgrid/
   server.py     本地服务：/api/session 建会话，/api/upload 收文件，/api/run 起一轮
   llm.py        一次 HTTP，不重试，不吞错误
   trace.py      一次运行落一个 JSON：过程 + 上下文
-  check.py      自检：离线项打勾，真模型项写「待验」
+  check.py      自检：离线项打勾，真模型项按 runs/ 里的实据判断，没实据就写「待验」
   evals.py      回放跑 case，比对工具序列、产物、确定性
   config.py     环境变量
   web/
@@ -252,7 +266,7 @@ skill/               配方：九大模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/               29 条测试，含端到端流程与服务端事件收集
+tests/               49 条测试，含端到端流程、边界与服务端事件收集
 ```
 
 ### 验收
@@ -281,4 +295,4 @@ MIT
 
 ---
 
-> 英文档（`*.en.md`）停留在 0.8.0，落后于中文版。以中文版为准；同步是待办，不是已完成。
+> 中文是主文档，英文版逐份对应（`*.en.md`）。两份一起改，改完由 CI 比对。

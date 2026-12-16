@@ -54,10 +54,10 @@ Cross-cutting: dashboard (radar / progress / roadmap) · local data ownership ·
 |------|------|:---:|
 | Intent parsing | Reads target role, experience level, time budget and emotional signals from natural language | ⚪ |
 | Planning | Drives the multi-stage flow (role → gaps → project → course) automatically | ⚪ |
-| Tool calls | Wraps the nine modules as tools, calls them on demand, parses results | ⚪ |
+| Tool calls | Wraps the nine modules as tools, calls them on demand, parses results | ✅ |
 | Reflection | Writes back after each stage, shifts difficulty on user feedback, re-routes | ⚪ |
 | Follow-up | Resumes last progress across sessions, reminds at milestones, stage reviews (opt-in) | ⚪ |
-| Unified contract | One schema for tool input/output — auditable, rollback-able | ⚪ |
+| Unified contract | One schema for tool input/output — auditable, rollback-able | ✅ |
 
 ### 1.3 Tool layer (the nine career modules)
 
@@ -131,15 +131,15 @@ Cross-cutting: dashboard (radar / progress / roadmap) · local data ownership ·
 | Follow-up is off by default | Respects the user; opt-in only |
 | Sensitive data stays off the network | Profiles are local and exportable |
 
-### 1.7 Open decisions
+### 1.7 Decisions
 
-| # | Decision | My suggestion | Your call |
-|---|---------|---------|---------|
-| 1 | Runtime choice | An existing LLM framework (e.g. LangGraph) or a lightweight in-house orchestrator | ⚪ |
-| 2 | Memory shape | Profile files + vector store (RAG) — files first, vectors later | ⚪ |
-| 3 | Integration form | Standalone service / embedded in the assistant / both | ⚪ |
-| 4 | Build a web dashboard | Yes, later; a visual panel is worth it | ⚪ |
-| 5 | Relationship to Crafts-Island | Can join Crafts-Island as a "career growth islander" | ⚪ |
+| # | Decision | Outcome |
+|---|---------|---------|
+| 1 | Agent runtime | In-house lightweight loop; LangGraph rejected (§2.6) |
+| 2 | Memory shape | Markdown profile + JSON state; no vector store yet (§2.6) |
+| 3 | Integration form | CLI plus a local web UI, stdlib `http.server` with one HTML page; Electron / React rejected (§2.6) |
+| 4 | Build a web dashboard | UI is done (tool calls left, artifacts right); real charts wait for stage 5 (§2.7) |
+| 5 | Relationship to Crafts-Island | Unrelated to the 2027 spring internship; parked |
 
 ---
 
@@ -225,27 +225,34 @@ A career growth agent that runs on its own
 
 > Key insight: the module boundaries and methodology discipline accumulated in the skill stage are exactly the natural skeleton for tool-ification — the smoothest path for "a skill that later grows into an agent".
 
-### 2.6 Stack options
+### 2.6 Tech stack (settled, 2026-12-15)
 
-| Layer | Candidates | Lean |
-|----|------|------|
-| Agent runtime | LangGraph / lightweight in-house state machine / reuse the host assistant | In-house lightweight first (simple, auditable) |
-| LLM access | An existing model API | Same as the host |
-| Vector index | Local vector store / keyword search to start | Keywords first, vectors later |
-| Profile storage | Markdown / JSON | Markdown (continues the skill, user can take it away) |
-| Visualisation | ECharts / HTML panel | Web dashboard later |
+| Layer | Settled | Rejected | Why rejected |
+|---|---|---|---|
+| Agent runtime | In-house single-file loop, `while` + tool_calls, about 100 lines | LangGraph | A graph executor is a black box; it cannot explain "why this tool at step 3". A hand-written loop puts every step in the trace |
+| LLM access | OpenAI-compatible `/chat/completions`, raw HTTP | LangChain, openai SDK | Wrappers swallow the raw error; debugging loses the HTTP status and the response body |
+| Third-party dependencies | Zero. `urllib` + `json` + `pathlib`. The only options are `pypdf` (PDF) and `python-docx` (Word): install them and those formats open, skip them and the project still runs | requests, httpx, pydantic | Small data; every extra package is one more thing you cannot explain in an interview |
+| Storage | Profile as Markdown, runtime state as JSON | SQLite | No concurrency or query needs; JSON opens in an editor |
+| Retrieval | Filename plus keyword filter | Vector store / embeddings | Of 186 markdown files only a few dozen are ever relevant; vectors solve a problem that does not exist here |
+| Entry point | CLI plus a local web UI (stdlib `http.server` + one HTML page) | Electron / React / bundling | The former runs from three files, the latter needs node and a build chain; the UI lays every tool call on screen and reads no worse than a terminal |
 
-> These are suggestions and a planning direction, not a settled stack; to be finalised after review.
+> Settled 2026-12-15. A row changes only when its "why rejected" stops being true — not because a newer technology exists.
 
 ### 2.7 Roadmap
 
 | Stage | Goal | Key actions | Status |
 |------|------|---------|:---:|
-| **Stage 1 · Foundation** | Agent skeleton | Runtime + intent parsing + unified contract + profile persistence | ⚪ |
-| **Stage 2 · Port the tools** | Minimal loop | Role / gaps / project / course ported to tools; "role → project → course" works | ⚪ |
-| **Stage 3 · Job-hunt loop** | Real applications | Resume review / mock test and interview / portfolio | ⚪ |
-| **Stage 4 · Network and proactivity** | Smart follow-up | Company intel / pipeline simulation / cross-session memory / proactive reviews | ⚪ |
-| **Stage 5 · Dashboard** | Visualisation | Capability radar, progress, roadmap | ⚪ |
+| **Stage 1 · Foundation** | Agent skeleton | Runtime + intent parsing + unified contract + profile persistence | ✅ |
+| **Stage 2 · Port the tools** | Minimal loop | Read profile → score gaps → write the report; "input → output → artifact" works end to end | ✅ |
+| **Stage 3 · Job-hunt loop** | Real applications | Resume review / mock test and interview / portfolio | ✅ |
+| **Stage 4 · Network and proactivity** | Smart follow-up | Company intel online / full pipeline simulation / cross-session memory / proactive reviews | ⚪ |
+| **Stage 5 · Dashboard** | Visualisation | Capability radar, progress, roadmap | 🟡 |
+
+Stage 2 covers only read → compute → write; project and course generation wait for stage 3, because they need stable gap scores as input.
+
+Stage 5 today is the UI plus character bars (`radar` draws `█` into `radar.md`), not real charts. A line or radar chart means generating SVG, which belongs to "if you have decided not to, do not half-do it" — character bars read fine in a terminal and in the browser, and a chart library for looks alone is not worth it.
+
+"Company intel online" in stage 4 is out of scope: scraping job boards is the job of a library like `JobSpy`; this project queries a local database and says so when it misses.
 
 ### 2.8 Current state and next steps
 
@@ -254,25 +261,114 @@ A career growth agent that runs on its own
 ```
 ArmilGrid/
 ├── README.md / README.en.md      front page (positioning)
-├── SKILL.md / SKILL.en.md        skill layer core instructions (capability source)
-├── references/methodology.md / *.en.md  scoring rules and data discipline
-├── docs/agent/DESIGN.md / DESIGN.en.md  this document (capabilities + architecture + prerequisites)
-└── preview/                      tech-stack board (single HTML page)
+├── start.bat                     double-click to launch the UI
+├── armilgrid/                    agent-layer code
+│   ├── loop.py                   the while loop; accepts injected model and messages
+│   ├── budget.py                 context budget: truncate + fold
+│   ├── tools.py                  eight tools + schemas
+│   ├── workspace.py              session workspace: inbox / out / data + bounds check
+│   ├── server.py                 local server: sessions, uploads, runs, history
+│   ├── evals.py / check.py       replay evals / self-check
+│   ├── trace.py                  process + context into one file
+│   └── web/index.html            the single-page UI
+├── evals/cases/                  five fixed tasks
+├── skill/                        skill layer (SKILL.md nine modules + references + templates + examples)
+├── docs/agent/DESIGN.md          this document (capabilities + architecture + Python prerequisites)
+└── data/ · runs/                 default rubric and empty databases · one directory per session
 ```
 
-#### 2.8.2 Open questions
+#### 2.8.2 Data boundary: one workspace per session
 
-- [ ] Runtime choice (in-house lightweight vs. LangGraph)
-- [ ] Memory shape (pace from profile files to a vector store)
-- [ ] Integration form (standalone service / embedded / both)
-- [ ] Whether to join Crafts-Island as a "career growth islander"
-- [ ] Finalise the stack
+Before this version the agent read the directory named by `ARMIL_DOCS`. That only works for one person: on another machine, or for another user, it opens to an empty directory and the model starts guessing `/home` and `/Users`. **That is not a missing feature — it is a data boundary set in the wrong place, leaving "what this machine looks like" for the model to guess.**
 
-#### 2.8.3 Next steps
+The structure now:
 
-1. Review this design and settle the open decisions in §1.7
-2. Do stage one first: agent runtime skeleton + profile persistence
-3. In stage two, port the four skill modules and get the minimal loop running
+```text
+runs/<timestamp>/
+  inbox/      what the user uploaded — the only place the agent reads
+  out/        artifacts
+  data/       a copy of the rubric (target.json and the three databases)
+  trace.json  process + context
+```
+
+Four rules:
+
+1. **The model never fills in an absolute path.** `read_docs()` with no arguments lists the whole inbox; `read_file("resume.md")` uses a relative path. No drive letter appears in any model-visible argument again.
+2. **Bounds are enforced in code, not by good behaviour.** `Workspace.safe()` resolves a relative path inside the inbox; `../..`, `/etc/passwd` and `C:/Windows` all return `None`.
+3. **The rubric goes straight into the system prompt, not behind a path.** The six ids, names and target scores are in the prompt, so the model never has to read a file — pointed at a path earlier, it tried to `read_file` something it could not reach and then answered "I cannot access the rubric".
+4. **An empty inbox forbids improvising.** With nothing uploaded, the system prompt requires asking the user for materials; a test holds this (`test_empty_inbox_makes_agent_ask`).
+
+Concurrency uses a `ContextVar` rather than module globals: `ThreadingHTTPServer` runs several sessions at once, and module-level variables would cross.
+
+**PDF and Word are both optional dependencies.** The check lives in `has_pdf()` / `has_docx()`, sharing `_installed()`. Without the library, that suffix never enters `files()` — not listing it means there is no "listed, then failed halfway". With it, `read_file` extracts text: PDF up to 80000 characters (`PDF_MAX_CHARS`), Word paragraph by paragraph with tables flattened to `a | b | c`. Scanned PDFs (no text layer) and image-only docx files say "cannot read; needs OCR" instead of guessing. The core stays dependency-free, and CI stays green without either library.
+
+**The limit is characters, not pages.** It used to be "first 30 pages", but page count is a bad proxy: a scanned page holds 0 characters, a text page tens of thousands, and a resume is one or two pages — 30 pages constrains nothing for a resume while cutting a long document at an arbitrary point. It now stops at a character budget, with 200 pages only as a hard stop, and the message says "extracted the first N pages (character budget reached)". A resume is always read in full.
+
+**Word must flatten tables.** Resumes lay out projects as table rows (project | time | responsibility), and reading paragraphs alone reads half the document. Consecutive blank lines collapse into one so a single page does not yield a pile of empty lines.
+
+The side effect is good: a session directory carries its own inbox and data, so copying the directory to another machine reproduces the run, and item 5 "portable" in §2.9 moves from "unverified" to "structurally true".
+
+#### 2.8.3 Open questions
+
+- [x] Agent runtime (in-house lightweight; LangGraph rejected)
+- [x] Memory shape (Markdown profile + JSON state first; no vector store yet)
+- [x] Tech stack settled (§2.6)
+- [x] Project-level acceptance (§2.9)
+- [x] Data boundary (§2.8.2)
+- [ ] Whether to fold this into Crafts-Island as a "career growth islander" (unrelated to the 2027 spring internship; parked)
+
+#### 2.8.4 Next steps
+
+1. Stay on stage one until loop plus one tool works end to end
+2. Move the skill's minimal loop across in stage two (read profile → score gaps → list learning items)
+3. Before writing code for any new tool, update the acceptance items in §2.9
+
+### 2.9 Project-level acceptance (what "done" means)
+
+Not "how far you studied" — "what comes out".
+
+```powershell
+python -m armilgrid "what can I do now, and what am I missing"
+```
+
+One command, and five items must all hold:
+
+| # | Item | How to verify |
+|---|---|---|
+| 1 | Reads real material | The file count in the output matches the inbox, with no absolute path anywhere |
+| 2 | Process is replayable | `runs/<session>/trace.json` holds the arguments and results of every tool call |
+| 3 | Artifacts land on disk | `career-profile.md` exists with now / target / gap sections |
+| 4 | Conclusions are stable | Same input twice, same number of gap items and the same ids (wording may move, conclusions may not) |
+| 5 | Portable | On another machine, the three README commands bring it up |
+
+Item 4 guards against "a different pile of advice every time", item 5 against "only runs on my machine".
+
+Current progress (2026-12-16):
+
+| # | Item | Status | Evidence |
+|---|---|:---:|---|
+| 1 | Reads real material | ✅ | Session 121218: `read_docs({})` listed 1 file, only `resume.md` was read, no absolute path at all |
+| 2 | Process is replayable | ✅ | One `trace.json` per session; "History" in the UI replays it |
+| 3 | Artifacts land on disk | ✅ | `career-profile.md` with now / target / gap sections |
+| 4 | Conclusions are stable | 🟡 | The replay layer proves determinism (`eval --twice` compares bytes); three real-model runs (md / PDF / Word) agreed, but the same input was never run twice and compared |
+| 5 | Portable | 🟡 | Structurally true (sessions carry their own inbox and data, no hard-coded absolute paths); not yet tested on another machine |
+
+Items 4 and 5 are 🟡 rather than ✅ because they need a real run or another machine to count. `python -m armilgrid check` always prints "pending" for "two runs agreeing"; for "one real run" it looks for a session with artifacts under `runs/` — found, it ticks and names the session; not found, it says pending. It will not turn green just because it ran in CI.
+
+**First real-model run, 2026-12-16**: `deepseek-v4.1-flash` through OpenCode Go, 6 steps and 14 tool calls to converge, `profile.json` passing validation first try, context budget firing 4 times (`17497 → 9784`).
+
+That day exposed three problems, none of them logic bugs — all of them "leaving something the model does not know for it to guess":
+it did not know where the profile was (spent six steps guessing paths), did not know the profile shape (saved the wrong shape three times), did not know the names of the six radar axes (invented its own). The fix was always the same — **write down, before it speaks, the things it will inevitably ask about**, in the system prompt or the tool description.
+
+Eight tools, 49 unit tests and 5 replay cases all pass; `questions.json`, `companies.json` and `applications.json` are still empty, and the matching tools return "what is missing" rather than inventing.
+
+**Data boundary rebuilt the same day**: from "a directory named by an environment variable" to "one workspace per session" (§2.8.2).
+Two measurements: with an empty inbox and the same question it **called no tools at all**, asking directly for a resume, a problem count and a job description;
+given an 11-line resume it converged in four steps with no absolute path anywhere.
+Six bounds tests were added (`tests/test_workspace.py`, covering `../..`, `/etc/passwd`, `C:/Windows` and a directory in the upload name), bringing the total to 44.
+
+**PDF and Word added the same day**: `read_file` now reads PDF text (`pypdf`, optional) and Word (`python-docx`, optional), with Word tables flattened to `a | b | c` — resumes use tables heavily, and reading paragraphs alone reads half. The limit moved from "first 30 pages" to "stop at 80000 characters": page count is a bad proxy, a scanned page holds 0 characters while a text page holds tens of thousands, and a resume is one or two pages.
+Three real runs (md resume / one-page PDF / table-formatted docx) all converged in 4–5 steps with three artifacts written. In the docx run (session `20261216-124313`) the model turned the table row "scraper, 600 lines of Python" into the evidence for R1 and "course project, 85" into the evidence for R6 — the tables were not lost, so the report held up. The suite grew to 49 tests.
 
 ---
 

@@ -24,6 +24,9 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Doc pairs
+        run: python tools/check_docs.py
+
       - name: Replay evals
         run: python -m armilgrid eval
 

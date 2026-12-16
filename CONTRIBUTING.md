@@ -47,6 +47,20 @@
 3. 保持精简——模板是骨架，不是完整课程。
 4. 没有匹配模板时 SKILL 会退回通用规则，所以模板始终是可选的，缺失也不会卡住生成。
 
+## 本地验证
+
+改完先自己跑一遍，CI 跑的是同一组东西：
+
+```bash
+python -m ruff check armilgrid tests
+python -m unittest discover -s tests
+python -m armilgrid eval
+python -m armilgrid check
+python tools/check_docs.py
+```
+
+最后一条比对中英文档的章节结构：哪一边加了节、另一边没跟上，它会直接指出来。
+
 ## Pull Request 检查清单
 
 - [ ] 这次改动只解决一个明确的问题。
