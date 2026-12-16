@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-16
+
+The right rail gained a collapsible **Goal** block: what the role asks for, where this round scored you, which item to fix now, and which stage of the loop you are closest to.
+
+### Added
+
+- **Goal panel at the top of the right rail**: `GET /api/goal?session=` merges the requirements in `data/target.json` with the levels in `out/profile.json`. One line per item: id, name, a five-cell bar, `mine/need`. Filled is what you have, tinted is what is missing, and the empty right end means the role never asked for that much
+- **The two numbers never impersonate each other**: `need` is the role's bar, `mine` only ever comes from `profile.json`. No `profile.json` means requirements only, level cells left blank and `assessed: false` — a zero is never passed off as "assessed, you know nothing"
+- **Aggregated by stage of the loop**: `target.json` gained a `stage` field (project / written test). The panel groups project items and written-test items separately, each with its own remaining gap. The current stage is the one owning the largest gap; that row is bolded and labelled "now"
+- A session's `target.json` is a snapshot taken when the session was created, so older sessions have no `stage`; it is filled in by id from the repository copy without touching the session's own `need`
+
+### Tests
+
+Three added (blank without a profile, gaps and focus with one, an error rather than a score of zero when there is no session), 58 total.
+
 ## [0.14.2] - 2026-12-16
 
 The interface was rebuilt against the criteria in `07-界面与UI设计` (`better-ui`, `better-typography`). This changes how it looks, not what it does.

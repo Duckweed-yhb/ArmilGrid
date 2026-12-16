@@ -106,6 +106,94 @@ def _history(ws: Workspace | None) -> list[dict] | None:
     return [new_messages("", ws)[0], *messages[1:]]
 
 
+def _stage_map() -> dict[str, str]:
+    """仓库根 data/target.json 里的 id → stage，用来补齐旧会话快照。"""
+    path = ROOT / "data" / "target.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {
+        str(r.get("id")): r["stage"]
+        for r in data.get("requirements") or []
+        if r.get("id") and r.get("stage")
+    }
+
+
+def goal_view(ws: Workspace | None) -> dict:
+    """目标面板：岗位要什么（标尺）+ 我这轮被评成什么水平。
+
+    target.json 里 need 是岗位要求的分值，不是用户的分数；用户的分只从
+    out/profile.json 来，那是模型读完材料给的。没有 profile 就只报要求，
+    数字位置留空——不拿 0 假装"评估过，你是零分"。
+    """
+    if ws is None:
+        return {"error": "还没有会话"}
+    path = ws.data / "target.json"
+    if not path.exists():
+        return {"error": "这个会话里没有 target.json"}
+    try:
+        target = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {"error": f"target.json 读不了：{exc}"}
+
+    # 会话里的 target.json 是建会话时的快照。标尺加了新字段（比如 stage）
+    # 旧会话就没有，按 id 从仓库根的那份补齐，不动会话自己的 need。
+    stages = _stage_map()
+
+    mine: dict[str, int] = {}
+    prof = ws.out / "profile.json"
+    if prof.exists():
+        try:
+            data = json.loads(prof.read_text(encoding="utf-8"))
+            for s in data.get("skills") or []:
+                if s.get("id") is not None:
+                    mine[str(s["id"])] = int(s.get("level") or 0)
+        except (OSError, ValueError, TypeError):
+            mine = {}
+
+    rows = []
+    for r in target.get("requirements") or []:
+        need = int(r.get("need") or 0)
+        lv = mine.get(str(r.get("id")))
+        rows.append(
+            {
+                "id": r.get("id"),
+                "name": r.get("name"),
+                "need": need,
+                "stage": r.get("stage") or stages.get(str(r.get("id")), ""),
+                "why": r.get("why", ""),
+                "mine": lv,
+                "gap": None if lv is None else max(0, need - lv),
+            }
+        )
+
+    scored = [r for r in rows if r["gap"] is not None]
+    total = sum(r["gap"] for r in scored) if scored else None
+    # 现在该补的：缺口最大的一条，同分取要求更高的
+    focus = max(scored, key=lambda r: (r["gap"], r["need"]), default=None)
+
+    # 按回路分层聚合：项目一组、笔试一组，各自还差多少
+    groups = []
+    for name in dict.fromkeys(r["stage"] for r in rows if r["stage"]):
+        rs = [r for r in rows if r["stage"] == name]
+        g = [r["gap"] for r in rs if r["gap"] is not None]
+        groups.append(
+            {"name": name, "gap": sum(g) if g else None, "ids": [r["id"] for r in rs]}
+        )
+
+    return {
+        "role": target.get("role", ""),
+        "note": target.get("note", ""),
+        "assessed": bool(scored),
+        "rows": rows,
+        "groups": groups,
+        "total_gap": total,
+        "stage": (focus["stage"] if focus and focus["gap"] else None),
+        "focus": (focus["id"] if focus and focus["gap"] else None),
+    }
+
+
 def config_dict() -> dict:
     """给界面看的配置。key 只回一段提示，不整串回传。"""
     cfg = Config()
@@ -230,10 +318,14 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"runs": list_runs()})
             return
 
+        if u.path == "/api/goal":
+            sid = (qs.get("session") or [""])[0]
+            self._json(goal_view(find(RUNS_DIR, sid)))
+            return
+
         if u.path == "/api/config":
             self._json(config_dict())
             return
-
         if u.path == "/api/trace":
             name = (qs.get("name") or [""])[0]
             if not name or "/" in name or "\\" in name or ".." in name:

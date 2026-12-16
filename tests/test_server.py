@@ -142,5 +142,56 @@ class FileApiTest(unittest.TestCase):
             self.assertFalse(ok, bad)
 
 
+class GoalPanelTest(unittest.TestCase):
+    """目标面板：need 是岗位要求，mine 只来自 profile.json，两者不能互相冒充。"""
+
+    def _ws(self, td, with_profile):
+        ws = Workspace.create(td)
+        (ws.data / "target.json").write_text(
+            json.dumps(
+                {
+                    "role": "Agent 应用开发实习生",
+                    "requirements": [
+                        {"id": "R1", "name": "Python", "need": 4, "stage": "项目"},
+                        {"id": "R2", "name": "循环", "need": 4, "stage": "项目"},
+                        {"id": "R6", "name": "算法", "need": 3, "stage": "笔试"},
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        if with_profile:
+            (ws.out / "profile.json").write_text(
+                json.dumps({"skills": [{"id": "R1", "level": 2}]}),
+                encoding="utf-8",
+            )
+        return ws
+
+    def test_without_profile_numbers_stay_blank(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = server.goal_view(self._ws(td, with_profile=False))
+            self.assertFalse(d["assessed"])
+            self.assertIsNone(d["total_gap"])
+            self.assertIsNone(d["rows"][0]["mine"], "没评估就留空，不拿 0 冒充零分")
+            self.assertIsNone(d["focus"])
+            self.assertEqual([r["need"] for r in d["rows"]], [4, 4, 3])
+
+    def test_gap_and_focus_come_from_profile(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = server.goal_view(self._ws(td, with_profile=True))
+            self.assertTrue(d["assessed"])
+            self.assertEqual(d["rows"][0]["gap"], 2)
+            self.assertIsNone(d["rows"][1]["gap"])
+            # 只有 R1 被评过，另一条没评的不算缺口
+            self.assertEqual(d["total_gap"], 2)
+            self.assertEqual(d["focus"], "R1")
+            self.assertEqual(d["stage"], "项目")
+
+    def test_no_session_is_an_error_not_a_zero(self):
+        d = server.goal_view(None)
+        self.assertIn("error", d)
+
+
 if __name__ == "__main__":
     unittest.main()

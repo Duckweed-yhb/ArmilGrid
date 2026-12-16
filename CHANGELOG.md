@@ -6,6 +6,21 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.15.0] - 2026-12-16
+
+右栏加了一块「目标」：能折叠，能看出岗位要什么、我被评到哪、现在该补哪一项、离哪一层最近。
+
+### 新增
+
+- **目标面板（右侧栏顶部）**：`GET /api/goal?session=` 返回 `data/target.json` 的岗位要求，配上 `out/profile.json` 里这一轮被评出的水平。每条一行：编号、名称、5 格进度条、`mine/need`。深色是已有，浅色是还差的，右边留白是岗位没要求那么高
+- **两层数字不许互相冒充**：`need` 是岗位要求的分值，`mine` 只来自 `profile.json`。没有 `profile.json` 就只报要求、分数位置留空，`assessed: false`——不拿 0 假装「评估过了，你是零分」
+- **按回路分层聚合**：`target.json` 新增 `stage` 字段（项目 / 笔试），面板里项目一组、笔试一组，各自给出还差多少。当前阶段是「缺口最大那条」所在的层，`focus` 那条加粗并标「现在」
+- 会话里的 `target.json` 是建会话时的快照，旧会话没有 `stage`，按 id 从仓库根那份补——不动会话自己的 `need`
+
+### 测试
+
+新增 3 条（无 profile 时留空、有 profile 时算缺口与焦点、无会话时报错而不是返回零分），共 58 条。
+
 ## [0.14.2] - 2026-12-16
 
 界面按 `07-界面与UI设计` 里 `better-ui` / `better-typography` 的判据重做了一遍。改的是观感，不是功能。

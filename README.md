@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.14.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.15.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -25,8 +25,11 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 双击 `start.bat`，浏览器自动打开 `http://127.0.0.1:8770`。
 
-右栏上半是**材料**——你把自己的简历、笔记、JD 拖进去，它只看得到这些。
-右栏下半是**产物**——`career-profile.md`、`profile.json`、`radar.md`，点开就换。
+右栏最上面是**目标**——岗位要哪几样能力、各要几分、我被评到几分、现在该补哪一条，还能折叠起来。
+展开后按回路分层排：项目一层、笔试一层，各自写着还差多少。
+
+右栏中间是**材料**——你把自己的简历、笔记、JD 拖进去，它只看得到这些。
+右栏下面是**产物**——`career-profile.md`、`profile.json`、`radar.md`，点开就换。
 左边是它干活的过程：每一把工具、传了什么参数、吐出什么，一条条排在时间线上。
 
 没有 Electron，没有 React，没有 npm。一个 Python 标准库的 HTTP 服务，加一个 HTML 文件。

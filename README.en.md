@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.14.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.15.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -25,7 +25,10 @@ The repository holds two layers:
 
 Double-click `start.bat`; the browser opens `http://127.0.0.1:8770` by itself.
 
-The top of the right pane is **materials** — you drag your resume, notes and job descriptions in, and that is all it can see.
+The top of the right pane is **the goal** — which capabilities the role asks for, how much of each, what this round scored you, which one to fix now. It collapses.
+Expanded, it is grouped by stage of the loop: a project group and a written-test group, each carrying its own remaining gap.
+
+The middle of the right pane is **materials** — you drag your resume, notes and job descriptions in, and that is all it can see.
 The bottom of the right pane is **artifacts** — `career-profile.md`, `profile.json`, `radar.md`; click a tab to switch.
 On the left is the work itself: every tool call, the arguments it passed, what came back, one line at a time.
 
