@@ -147,6 +147,27 @@ data/companies.json 是空的。没有公司数据时不要编流程和面经，
 
 假模型不是「假装智能」，它只是把模型的话录下来。这里测的是工程，不是模型水平。
 
+## 真跑过的样子
+
+2026-12-16，deepseek-v4.1-flash 经 OpenCode Go：
+
+`	ext
+[1] read_docs(E:\future\yhb\02-职业与发展)   186 个 md
+[1] read_file(data\target.json)              六项，44 行
+[2] 上下文预算  3929 → 2863
+[2] read_file(README.md) / 就业\README.md / 学习进度与近期任务.md
+[3] 上下文预算  17497 → 9784
+[3] read_file(学习回路.md) / 个人工具箱\README.md / 面试准备\README.md
+[4] read_file(公司与招聘\README.md) / OSPP\README.md
+[5] 上下文预算  20430 → 19106
+[5] save(profile)                            六项 + 雷达，一次过
+[6] gap({})                                  缺口合计 12
+[7] save(report)                             2696 字
+`
+
+六步收敛。这一轮之前烧过两次：第一次六步全在猜目录，第二次十二步存了三遍错格式。
+修的都是同一件事——把模型必然要问的事，提前写进 system 或工具描述。
+
 ## 自检：这个项目现在算什么状态
 
 ```powershell
