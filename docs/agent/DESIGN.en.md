@@ -165,15 +165,24 @@ The page polls `/api/state` every 500ms. No SSE, no WebSocket: a turn is seven o
 Everything is standard library except the window layer (pywebview).
 ### 2.4 One typical data flow
 
+A real turn: the user pastes a posting into the "posting" field and attaches a resume.
+
 ```
-User: "I want to move from electrical engineering to backend, 10 hours a week, plan a year for me"
-  ↓ intent: goal=backend · start=electrical · budget=10h/week · horizon=1 year
-  ↓ planning: role → gaps → project → course
-  ↓ tool calls: role radar (six-axis picture) → gap analysis (ranked) → project generator (2-3) → course builder
-  ↓ reflection: calibrate difficulty to the time budget, write it into career-profile
-  ↓ returns: route + first project + first lesson; marks "resume from here next time"
-  ↓ (with follow-up on) next week it reviews lesson one and nudges you forward
+User: check what I am missing for this role
+  ↓ the UI writes the posting to inbox/JD.md, then starts a run
+  ↓ read_file JD.md — read the source first, never guess requirements from a job title
+  ↓ read_docs — see what else came in this time
+  ↓ set_target — break it into 5 rubric rows, each with a why that quotes the posting
+  ↓ read_file resume.md — PDF and Word too, when pypdf / python-docx are installed
+  ↓ save(profile) — score each row 0-5, ids must match the rubric, evidence cites the resume
+  ↓ gap — distance per row, sorted by impact × urgency
+  ↓ save(report) — writes out/career-profile.md: current state / target / distance
+  ↓ reply — hard gates first (degree, days per week, internship length), then the two to fix
 ```
+
+The machine reads `out/profile.json` (scores and evidence); the person reads `out/career-profile.md` (the prose). Both sit in `out/`, so one never overwrites the other.
+
+Every step, with arguments and results, lands in `trace.json` — including why the rubric was split that way.
 
 ### 2.5 From skill to agent
 
@@ -183,11 +192,11 @@ skill layer (today: SKILL.md instruction file)
    │  methodology  = decision rules
    │  profile      = memory prototype
    ▼
-ArmilGrid Agent (this project, the goal)
-   │  tool layer: nine modules → tools (ported almost unchanged)
-   │  kernel: new runtime (orchestration / reflection / follow-up / memory)
+ArmilGrid Agent (this project, built)
+   │  tool layer: nine method blocks → 15 tools (projects / course / portfolio folded into save; resume drafting never built)
+   │  kernel: a loop, a budget, a registry, a trace — no orchestration framework
    ▼
-A career growth agent that runs on its own
+A career coach that can run one turn by itself (not a resident service)
 ```
 
 > Key insight: the module boundaries and methodology discipline accumulated in the skill stage are exactly the natural skeleton for tool-ification — the smoothest path for "a skill that later grows into an agent".
@@ -209,7 +218,7 @@ A career growth agent that runs on its own
 
 | Stage | Goal | Key actions | Status |
 |------|------|---------|:---:|
-| **Stage 1 · Foundation** | Agent skeleton | Runtime + intent parsing + unified contract + profile persistence | ✅ |
+| **Stage 1 · Foundation** | Agent skeleton | Loop + first tool + unified schema + artifacts on disk | ✅ |
 | **Stage 2 · Port the tools** | Minimal loop | Read profile → score gaps → write the report; "input → output → artifact" works end to end | ✅ |
 | **Stage 3 · Job-hunt loop** | Real applications | Resume review / mock test and interview / portfolio | ✅ |
 | **Stage 4 · Network and proactivity** | Smart follow-up | Company intel online / full pipeline simulation / cross-session memory / proactive reviews | ⚪ |
@@ -319,7 +328,7 @@ One command, and five items must all hold:
 |---|---|---|
 | 1 | Reads real material | The file count in the output matches the inbox, with no absolute path anywhere |
 | 2 | Process is replayable | `runs/<session>/trace.json` holds the arguments and results of every tool call |
-| 3 | Artifacts land on disk | `career-profile.md` exists with now / target / gap sections |
+| 3 | Artifacts land on disk | `out/profile.json` holds a score and evidence per row; `out/career-profile.md` holds now / target / gap |
 | 4 | Conclusions are stable | Same input twice, same number of gap items and the same ids (wording may move, conclusions may not) |
 | 5 | Portable | On another machine, the three README commands bring it up |
 
@@ -331,7 +340,7 @@ Current progress (2026-12-16):
 |---|---|:---:|---|
 | 1 | Reads real material | ✅ | Session 121218: `read_docs({})` listed 1 file, only `resume.md` was read, no absolute path at all |
 | 2 | Process is replayable | ✅ | One `trace.json` per session; "History" in the UI replays it |
-| 3 | Artifacts land on disk | ✅ | `career-profile.md` with now / target / gap sections |
+| 3 | Artifacts land on disk | ✅ | `save(profile)` writes `out/profile.json`, `save(report)` writes `out/career-profile.md` with now / target / gap |
 | 4 | Conclusions are stable | 🟡 | The replay layer proves determinism (`eval --twice` compares bytes); three real-model runs (md / PDF / Word) agreed, but the same input was never run twice and compared |
 | 5 | Portable | 🟡 | Structurally true (sessions carry their own inbox and data, no hard-coded absolute paths); not yet tested on another machine |
 
