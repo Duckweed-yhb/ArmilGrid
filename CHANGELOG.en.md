@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-16
+
+Answers hugged the left half of the card with a blank strip on the right, and the right column could not be dismissed. This version centres the reading column, puts the measure under one rule, and gives the sidebar a switch.
+
+### Added
+
+- The right column collapses: "hide sidebar / show sidebar" in the toolbar, or `Ctrl+\`; collapsed, the reading area fills the window and the measure goes from 760 to 880px
+- The state is remembered in the browser; `?panel=off` previews it without overwriting the choice
+- A sixth documentation screenshot: wide reading with the sidebar collapsed
+
+### Changed
+
+- The reading column is centred: the measure comes from `#stream` padding instead of a separate 660px cap on `.final`; the composer aligns with it
+- Body size up to 16px (sans 15, Kai 16.5, FangSong 16) at 1.75 line height; paragraph spacing 9 to 14px, list items 3 to 7px
+- Heading scale rebuilt: 19 / 17 / 16 / 14.5, with 26px above
+- Emphasis under a serif body switches to sans: Song has no real bold, and the synthesised one smudges at 16px
+- Tables and code blocks up one notch (14 / 13px) with roomier cell padding
+- The first-screen measure moves from `40ch` to `33em`: a CJK `ch` is half a character wide, so lines broke mid-phrase
+- The question bubble goes 14 to 15px; the first-screen title 15.5 to 18px with balanced wrapping
+- All six documentation screenshots re-taken with the new layout
+
 ## [0.28.0] - 2026-12-16
 
 All six themes were opaque surfaces stacked on opaque surfaces, separated by borders alone. This version moves to translucent materials: a wallpaper supplies colour, the toolbar and sidebar let it through, the reading column stays thick, and overlays blur what is actually behind them.
