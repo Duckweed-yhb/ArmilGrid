@@ -51,7 +51,8 @@ def check() -> int:
     detail = "schema 与实现一致" if ok else f"对不上：{missing}"
     rows.append(_line(ok, "工具注册", f"{n_tools} 个，{detail}"))
 
-    # 2 数据
+    # 2 数据。标尺空着不算错：刚装好就是空的，用户还没说投什么岗位。
+    # 这里只验"四个文件能不能解析"，因为解析不了才是真故障。
     bad = []
     for name in ("target.json", "questions.json", "companies.json", "applications.json"):
         p = tools.DATA / name
@@ -64,9 +65,14 @@ def check() -> int:
         n_req = len(target.get("requirements", []))
     except (OSError, json.JSONDecodeError):
         n_req = 0
-    ok = not bad and n_req > 0
+    ok = not bad
     failed += 0 if ok else 1
-    detail = f"四项可解析，标尺 {n_req} 条" if ok else ("；".join(bad) or "标尺为空")
+    if bad:
+        detail = "；".join(bad)
+    elif n_req:
+        detail = f"四项可解析，标尺 {n_req} 条"
+    else:
+        detail = "四项可解析，标尺还空着（等用户定岗位，不是故障）"
     rows.append(_line(ok, "数据文件", detail))
 
     # 3 产物目录
