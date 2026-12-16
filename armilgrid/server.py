@@ -21,7 +21,7 @@ from .config import Config, load_env, save_env
 from .loop import new_messages, run
 from .paths import bundle_dir, env_file, home
 from .trace import load
-from .workspace import Workspace, find
+from .workspace import Workspace, find, short_name
 
 # 页面是只读资源（打包后在解包目录里），runs 和 .env 是可写数据（可能在 %APPDATA%）
 WEB_DIR = bundle_dir() / "armilgrid" / "web"
@@ -41,12 +41,12 @@ def _safe_name(name: str) -> bool:
 
 
 def _title(messages: list[dict]) -> str:
-    """拿用户问的第一句话当会话标题。没有就空着，界面显示时间。"""
+    """拿用户问的第一句话压成短名字。没有就空着，界面显示时间。"""
     for m in messages:
         if m.get("role") == "user":
             text = " ".join(str(m.get("content") or "").split())
             if text:
-                return text[:28] + ("…" if len(text) > 28 else "")
+                return short_name(text)
     return ""
 
 
@@ -482,7 +482,7 @@ class Handler(BaseHTTPRequestHandler):
             ws = Workspace.create(
                 RUNS_DIR,
                 kind=kind,
-                title=str(body.get("title") or "").strip()[:60],
+                title=str(body.get("title") or "").strip()[:20],
                 goal=str(body.get("goal") or "").strip()[:200],
             )
             # 粘贴进来的 JD 落成 inbox/JD.md，不进 target.json：原文动辄几千字，
@@ -534,9 +534,9 @@ class Handler(BaseHTTPRequestHandler):
 
         # 没带会话就现开一个，让「打开就用」不需要先点「新建」
         ws = find(RUNS_DIR, (body.get("session") or "").strip()) or Workspace.create(RUNS_DIR)
-        # 首轮没名字：拿这句提问当名字，列表里才认得出是哪一个
+        # 首轮没名字：拿这句提问压成短名字，列表里才认得出是哪一个
         if not ws.meta().get("title"):
-            ws.save_meta(title=question.replace("\n", " ")[:24])
+            ws.save_meta(title=short_name(question))
         hist = _history(ws)
         self._json(
             {

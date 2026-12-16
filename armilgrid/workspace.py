@@ -9,6 +9,7 @@ agent 只在这一个目录里活动：读 inbox，写 out，标尺放 data。
 """
 
 import json
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +27,25 @@ TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".yaml", ".yml"}
 
 PDF_SUFFIX = ".pdf"
 DOCX_SUFFIX = ".docx"
+
+# 会话名只在列表和侧栏标题里露一行，长名字会被截断，等于没名字。
+NAME_MAX = 12
+_CLAUSE = re.compile(r"[，。；！？、,;.!?]")
+
+
+def short_name(text: str, limit: int = NAME_MAX) -> str:
+    """把一句话压成一个短名字：先按标点取第一小句，取不下来再硬截。
+
+    「这是我简历，看看我离 Agent 应用开发实习还差什么」截前 24 字会得到
+    半句话加省略号；取第一小句得到「这是我简历」，一眼能认出是哪一次。
+    """
+    s = " ".join(str(text or "").split())
+    if len(s) <= limit:
+        return s
+    head = _CLAUSE.split(s, maxsplit=1)[0].strip()
+    if 0 < len(head) <= limit:
+        return head
+    return s[:limit] + "…"
 
 
 def _installed(module: str) -> bool:
@@ -154,7 +174,7 @@ class Workspace:
         for msg in data.get("messages") or []:
             if msg.get("role") == "user":
                 text = (msg.get("content") or "").strip().replace("\n", " ")
-                return text[:24] + ("…" if len(text) > 24 else "")
+                return short_name(text)
         return ""
 
     # ---------- 用 ----------

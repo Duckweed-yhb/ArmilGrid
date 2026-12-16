@@ -138,7 +138,15 @@ class MultiTurnTest(unittest.TestCase):
             {"role": "user", "content": "  我想投 Agent 实习，看看差什么  "},
             {"role": "assistant", "content": "好的"},
         ]
-        self.assertEqual(server._title(msgs), "我想投 Agent 实习，看看差什么")
+        self.assertEqual(server._title(msgs), "我想投 Agent 实习")
+
+    def test_long_first_question_is_cut_to_a_short_name(self):
+        msgs = [{"role": "user", "content": "这是我简历，看看我离 Agent 应用开发实习还差什么"}]
+        self.assertEqual(server._title(msgs), "这是我简历")
+        msgs = [{"role": "user", "content": "一份没有标点的很长的问题描述看看会被截成什么样"}]
+        title = server._title(msgs)
+        self.assertEqual(len(title), 13)
+        self.assertTrue(title.endswith("…"))
 
 
 class ConfigApiTest(unittest.TestCase):

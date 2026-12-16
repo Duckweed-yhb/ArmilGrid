@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from armilgrid import tools
+from armilgrid import tools, workspace
 from armilgrid.loop import new_messages
 from armilgrid.workspace import Workspace, has_docx, has_pdf
 
@@ -249,6 +249,31 @@ class BoundsTest(unittest.TestCase):
             finally:
                 tools.reset(token)
             self.assertTrue((ws.out / "career-profile.md").exists())
+
+
+class ShortNameTest(unittest.TestCase):
+    """会话名只露一行，长名字等于没名字。"""
+
+    def test_short_text_is_kept_as_is(self):
+        self.assertEqual(workspace.short_name("  春招  "), "春招")
+        self.assertEqual(workspace.short_name(""), "")
+
+    def test_first_clause_wins_over_hard_cut(self):
+        self.assertEqual(
+            workspace.short_name("这是我简历，看看我离 Agent 应用开发实习还差什么"),
+            "这是我简历",
+        )
+        self.assertEqual(workspace.short_name("我想投 Agent 实习，看看差什么"), "我想投 Agent 实习")
+
+    def test_no_clause_falls_back_to_cut_with_ellipsis(self):
+        name = workspace.short_name("一份没有标点的很长的问题描述看看会被截成什么样")
+        self.assertEqual(len(name), workspace.NAME_MAX + 1)
+        self.assertTrue(name.endswith("…"))
+
+    def test_leading_punctuation_does_not_yield_an_empty_name(self):
+        name = workspace.short_name("，，，后面才是正经问题的一段长描述文字")
+        self.assertTrue(name)
+        self.assertTrue(name.endswith("…"))
 
 
 class SessionKindTest(unittest.TestCase):
