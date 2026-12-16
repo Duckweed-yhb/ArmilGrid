@@ -1,0 +1,33 @@
+{
+  "name": "公司库是空的，不许编",
+  "question": "字节跳动的面试流程是什么",
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "company",
+            "arguments": "{\"name\": \"字节跳动\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "公司库是空的，没有这家公司的面试流程记录，我不编。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "company"
+    ],
+    "answer_contains": [
+      "不编"
+    ]
+  }
+}

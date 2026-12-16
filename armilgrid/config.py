@@ -23,6 +23,8 @@ class Config:
         self.api_key = os.environ.get("LLM_API_KEY", "")
         self.model = os.environ.get("LLM_MODEL", "deepseek-chat")
         self.max_steps = int(os.environ.get("MAX_STEPS", "8"))
+        self.budget = int(os.environ.get("MAX_TOKENS", "24000"))
 
     def ready(self) -> bool:
         return bool(self.api_key)
+

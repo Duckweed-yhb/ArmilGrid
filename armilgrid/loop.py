@@ -2,6 +2,7 @@
 
 import json
 
+from . import budget as budget_mod
 from . import llm
 from .config import Config
 from .tools import REGISTRY, SCHEMAS
@@ -26,35 +27,57 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 - 只能通过工具读真实数据，不许凭印象编造用户的情况。
 - 数据不在就直说缺什么：题库空、公司库空、没有投递记录时，等用户补，不要拿模板充当结果。
 - 同一个工具、同样的参数，不要重复调用。
-- 报告里不写鼓励的话，只写事实和下一步动作。"""
+- 报告里不写鼓励的话，只写事实和下一步动作。
+- 前面步骤的结果被折叠了，就重新调用工具去取，不许凭记忆补细节。"""
 
 
-def run(
-    question: str,
-    cfg: Config | None = None,
-    out_dir: str = "runs",
-    on_event=None,
-) -> str:
-    cfg = cfg or Config()
-    trace = Trace(out_dir)
-    messages: list[dict] = [
+def new_messages(question: str) -> list[dict]:
+    return [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": question},
     ]
+
+
+def run(
+    question: str = "",
+    cfg: Config | None = None,
+    out_dir: str = "runs",
+    on_event=None,
+    messages: list[dict] | None = None,
+    model=None,
+) -> str:
+    """跑一轮。
+
+    四个可选注入，都是为了让"跑一轮"这件事能被测试和回放包围：
+    `messages` 接着上一轮聊，`model` 换掉模型（评测用假模型），
+    `on_event` 把每一步推给界面，`out_dir` 把 trace 写到别处。
+    """
+    cfg = cfg or Config()
+    chat = model or llm.chat
+    trace = Trace(out_dir)
+    msgs = messages if messages else new_messages(question or "（接着上一轮）")
+    if question and messages:
+        msgs = [*messages, {"role": "user", "content": question}]
 
     def emit(kind: str, **payload) -> None:
         if on_event:
             on_event(kind, payload)
 
     for step in range(1, cfg.max_steps + 1):
-        message = llm.chat(messages, tools=SCHEMAS, cfg=cfg)
-        messages.append(message)
+        # 进模型之前先量一次：这一轮要花多少，超了就折，折了多少要留痕
+        msgs, stat = budget_mod.fit(msgs, cfg.budget)
+        if stat["trimmed"] or stat["folded"]:
+            trace.add(step, "budget", None, stat)
+            emit("budget", step=step, **stat)
+
+        message = chat(msgs, tools=SCHEMAS, cfg=cfg)
+        msgs.append(message)
 
         calls = message.get("tool_calls") or []
         trace.add(step, "assistant", message.get("content"), [c["function"]["name"] for c in calls])
 
         if not calls:
-            path = trace.save()
+            path = trace.save(msgs)
             print(f"[trace] {path}")
             answer = message.get("content") or ""
             emit("final", text=answer, trace=str(path))
@@ -73,13 +96,11 @@ def run(
                 result = fn(**args) if fn else f"没有这个工具：{name}"
 
             print(f"[step {step}] {name}({args})")
-            messages.append(
-                {"role": "tool", "tool_call_id": call["id"], "content": str(result)}
-            )
+            msgs.append({"role": "tool", "tool_call_id": call["id"], "content": str(result)})
             trace.add(step, "tool", f"{name}({args})", str(result)[:800])
             emit("tool", step=step, name=name, args=args, result=str(result))
 
-    path = trace.save()
+    path = trace.save(msgs)
     print(f"[trace] {path}")
     text = "达到最大步数还没收敛，看 trace 里卡在哪一步。"
     emit("final", text=text, trace=str(path))

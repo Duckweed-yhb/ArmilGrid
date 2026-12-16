@@ -37,7 +37,19 @@
     font-weight: 600;
   }
   header .sub { color: var(--mute); font-size: 13px; }
-  header .state { margin-left: auto; font-size: 13px; color: var(--mute); }
+  header .right { margin-left: auto; display: flex; gap: 14px; align-items: baseline; }
+  header .state { font-size: 13px; color: var(--mute); }
+  .ghost {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font: 13px ui-serif, "Songti SC", Georgia, serif;
+    cursor: pointer;
+    padding: 0;
+    height: auto;
+    letter-spacing: .05em;
+  }
+  .ghost:hover { text-decoration: underline; }
   main {
     flex: 1;
     display: grid;
@@ -71,6 +83,14 @@
     white-space: pre-wrap;
     background: #f3f0ea;
     padding: 8px 10px;
+    border-radius: 3px;
+  }
+  .budget {
+    margin: 6px 0 6px 4px;
+    padding: 5px 12px;
+    font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: #8a7a63;
+    background: #f6f1e8;
     border-radius: 3px;
   }
   .final {
@@ -111,7 +131,7 @@
     outline: none;
   }
   textarea:focus { border-color: var(--accent); }
-  button {
+  button[type=submit] {
     padding: 0 20px;
     height: 38px;
     border: 1px solid var(--accent);
@@ -152,13 +172,48 @@
     color: #3f3a36;
   }
   .empty { color: var(--mute); font-size: 13px; padding: 4px 0; }
+
+  .drawer {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 320px;
+    background: var(--card);
+    border-left: 1px solid var(--line);
+    box-shadow: -8px 0 24px rgba(28, 25, 23, .06);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+  .drawer.hidden { display: none; }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--mute);
+    letter-spacing: .05em;
+  }
+  .drawer-head button { margin-left: auto; font-size: 18px; line-height: 1; }
+  #hist-list { flex: 1; overflow-y: auto; padding: 8px 0 24px; }
+  .hist-item {
+    padding: 10px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0ece5;
+  }
+  .hist-item:hover { background: #f6f2ea; }
+  .hist-time { font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .hist-meta { font-size: 12px; color: var(--mute); }
 </style>
 </head>
 <body>
 <header>
   <h1>ArmilGrid</h1>
   <span class="sub">读完档案，算出差距，给出下一步</span>
-  <span class="state" id="state">空闲</span>
+  <span class="right">
+    <button class="ghost" id="hist-btn">历史</button>
+    <span class="state" id="state">空闲</span>
+  </span>
 </header>
 
 <main>
@@ -177,6 +232,14 @@
   </aside>
 </main>
 
+<div id="drawer" class="drawer hidden">
+  <div class="drawer-head">
+    跑过每一次
+    <button class="ghost" id="hist-close">×</button>
+  </div>
+  <div id="hist-list"></div>
+</div>
+
 <script>
 const stream = document.getElementById('stream');
 const stateEl = document.getElementById('state');
@@ -184,6 +247,8 @@ const go = document.getElementById('go');
 const q = document.getElementById('q');
 const tabs = document.getElementById('tabs');
 const view = document.getElementById('view');
+const drawer = document.getElementById('drawer');
+const histList = document.getElementById('hist-list');
 
 let timer = null;
 let renderedUpTo = 0;
@@ -194,6 +259,19 @@ function el(tag, cls, text) {
   if (cls) n.className = cls;
   if (text !== undefined) n.textContent = text;
   return n;
+}
+
+function stamp(name) {
+  const m = name.match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+  if (!m) return name;
+  return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`;
+}
+
+function budgetLine(step, s) {
+  const bits = [];
+  if (s.trimmed) bits.push(`截断 ${s.trimmed} 条长结果`);
+  if (s.folded) bits.push(`折叠 ${s.folded} 条旧结果`);
+  return `[${step}] 上下文预算 · ${bits.join('，')} · ${s.tokens_before} → ${s.tokens_after}`;
 }
 
 function addAsk(text) {
@@ -214,6 +292,8 @@ function renderEvents(events) {
       box.appendChild(el('div', 'args', JSON.stringify(e.args)));
       box.appendChild(el('div', 'out', e.result || ''));
       currentTurn.appendChild(box);
+    } else if (e.type === 'budget') {
+      currentTurn.appendChild(el('div', 'budget', budgetLine(e.step, e)));
     } else if (e.type === 'final') {
       currentTurn.appendChild(el('div', 'final', e.text || ''));
     } else if (e.type === 'error') {
@@ -236,6 +316,7 @@ async function poll(runId) {
   if (s.done) {
     finish();
     loadFiles();
+    loadRuns();
   } else {
     stateEl.textContent = '跑第 ' + (s.events.length ? s.events[s.events.length - 1].step : 1) + ' 步';
     timer = setTimeout(() => poll(runId), 500);
@@ -300,10 +381,64 @@ async function showFile(name) {
   view.textContent = data.error || data.content;
 }
 
+async function loadRuns() {
+  const r = await fetch('/api/runs');
+  const d = await r.json();
+  histList.innerHTML = '';
+  if (!d.runs.length) {
+    histList.appendChild(el('div', 'empty', '还没有跑过'));
+    return;
+  }
+  d.runs.forEach((run) => {
+    const item = el('div', 'hist-item');
+    item.appendChild(el('div', 'hist-time', stamp(run.name)));
+    item.appendChild(el('div', 'hist-meta', `${run.steps} 步 · 上下文 ${run.messages} 条`));
+    item.onclick = () => {
+      drawer.classList.add('hidden');
+      showTrace(run.name);
+    };
+    histList.appendChild(item);
+  });
+}
+
+async function showTrace(name) {
+  const r = await fetch('/api/trace?name=' + encodeURIComponent(name));
+  const d = await r.json();
+  if (d.error) {
+    stateEl.textContent = d.error;
+    return;
+  }
+  stream.innerHTML = '';
+  const turn = el('div', 'turn');
+  turn.appendChild(el('div', 'ask', `回放 ${stamp(name)}`));
+  d.steps.forEach((s) => {
+    if (s.role === 'tool') {
+      const box = el('div', 'step');
+      box.appendChild(el('div', 'head', `[${s.step}] ${s.content}`));
+      box.appendChild(el('div', 'out', s.extra || ''));
+      turn.appendChild(box);
+    } else if (s.role === 'budget') {
+      turn.appendChild(el('div', 'budget', budgetLine(s.step, s.extra || {})));
+    } else if (s.role === 'assistant' && s.content) {
+      turn.appendChild(el('div', 'final', s.content));
+    }
+  });
+  stream.appendChild(turn);
+  stream.scrollTop = 0;
+  currentTurn = null;
+  stateEl.textContent = '回放';
+}
+
 document.getElementById('ask').addEventListener('submit', (e) => {
   e.preventDefault();
   submit();
 });
+
+document.getElementById('hist-btn').onclick = () => {
+  drawer.classList.remove('hidden');
+  loadRuns();
+};
+document.getElementById('hist-close').onclick = () => drawer.classList.add('hidden');
 
 q.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
@@ -313,14 +448,21 @@ q.addEventListener('keydown', (e) => {
 });
 
 loadFiles();
+loadRuns();
 
-// 带 ?run_id=xxx 打开时接着看那一轮，刷新不丢
 const resumed = new URLSearchParams(location.search).get('run_id');
 if (resumed) {
   go.disabled = true;
   q.disabled = true;
   stateEl.textContent = '恢复';
   poll(resumed);
+}
+
+const traceName = new URLSearchParams(location.search).get('trace');
+if (traceName) showTrace(traceName);
+
+if (new URLSearchParams(location.search).get('panel') === 'runs') {
+  drawer.classList.remove('hidden');
 }
 </script>
 </body>

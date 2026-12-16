@@ -17,6 +17,15 @@ MAX_FILES = 300
 MAX_CHARS = 6000
 MAX_READ_LINES = 400
 
+
+def set_root(path) -> None:
+    """把 data/ 和 out/ 换到别处。评测要一个干净沙盒，跑完连根拔掉。"""
+    global BASE, DATA, OUT
+    BASE = Path(path)
+    DATA = BASE / "data"
+    OUT = BASE / "out"
+
+
 RADAR_AXES = ["语言与框架", "数据与存储", "工程实践", "架构与设计", "领域知识", "软技能"]
 
 # target -> (类型, 最小字符数, 落盘文件名)

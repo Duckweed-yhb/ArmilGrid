@@ -3,7 +3,7 @@
 > 一套为你的职业成长而设计的操作系统。Skill 是配方，Agent 是能自己开火做饭的厨师。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -17,7 +17,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | 层 | 是什么 | 在哪 | 状态 |
 |---|---|---|---|
 | **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 已可用（v0.8.0） |
-| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 跑通第一环 |
+| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 八把工具 + 界面 + 回放评测 |
 
 ## 界面：双击就能用
 
@@ -36,6 +36,39 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 ```
 
 页面地址带上 `?run_id=xxx` 能接着看那一轮，刷新不丢。
+
+### 历史与回放
+
+右上角「历史」列出 `runs/` 下每一次跑过的记录，点一条就能重看：第几步、调了什么、返回了什么。
+
+一次运行存成一个 JSON，里面两样东西：
+
+- `steps`——给人看的，过程；
+- `messages`——给模型看的，完整上下文。
+
+只存过程，能复盘不能续聊；只存上下文，看得见字但看不出为什么。两样都存，回放时只要一个路径。
+
+命令行里接着上次聊：
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid --resume runs\20261216-114126.json "接着算我的差距"
+```
+
+### 上下文预算
+
+模型窗口有限，工具返回无限。`armilgrid/budget.py` 三条规矩，按顺序：
+
+1. 单条结果超过 3800 字，留头留尾，中间写省略了多少；
+2. 总量还超 24000 token，从**最旧的**工具结果开始折叠成一行占位符；
+3. `system` 和第一条用户消息永不折叠——那是「我是谁」和「要干什么」。
+
+折叠不是丢弃：原文一直在 `runs/` 的 trace 里。界面上触发了会显示一行灰字，比如：
+
+```
+[2] 上下文预算 · 截断 1 条长结果 · 3261 → 2195
+```
+
+`MAX_TOKENS` 环境变量可以改预算。
 
 ## Agent 层：有哪些能力
 
@@ -93,6 +126,42 @@ data/companies.json 是空的。没有公司数据时不要编流程和面经，
 
 在 `armilgrid/tools.py` 里写一个函数，加一段 schema，注册进 `REGISTRY`。循环本身不用改。
 
+## 评测：不用 key 也能验
+
+改一句 prompt、动一下工具参数，不跑一遍就不知道坏没坏。跑真模型要花钱、要等，还分不清这次失败是代码坏了还是模型抽风。
+
+`evals/cases/` 里五个 case，把「模型会怎么回」录死，剩下的全链路——循环、参数解析、工具、预算、落盘——每次秒级跑一遍，零成本。
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid eval
+```
+
+```
+[通过] 01-read-gap.json  读档案 → 打分 → 算差距
+        工具：read_docs → save → gap
+...
+5 / 5 通过
+```
+
+加 `--twice` 会同一 case 跑两遍并比对产物字节：**结论一致不是因为模型稳定，是因为结论来自工具。** 这一条是给人看的——真模型换个措辞结论就飘，把判断放进代码里才不会飘。
+
+假模型不是「假装智能」，它只是把模型的话录下来。这里测的是工程，不是模型水平。
+
+## 自检：这个项目现在算什么状态
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid check
+```
+
+分两类，不许混：
+
+| 类别 | 内容 | 现在 |
+|---|---|---|
+| 离线可验 | 工具齐不齐、数据能不能解析、回放过不过、产物目录能不能写 | 全过 |
+| 要用真模型才算数 | 真跑一轮、两次结论是否一致 | 待验（没填 key） |
+
+把「待验」画成勾，是这类项目最容易做的假动作。这里空着就是空着。
+
 ### 跑起来
 
 ```powershell
@@ -113,22 +182,27 @@ copy .env.example .env
 
 ```
 armilgrid/
-  __main__.py   命令行入口：跑一轮 / serve 起界面
+  __main__.py   命令行入口：跑一轮 / --resume 续聊 / serve / eval / check
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
+  budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
   tools.py      八把工具的函数 + schema
-  server.py     本地服务：/api/run 起一轮，/api/state 轮询进度
+  server.py     本地服务：/api/run 起一轮，/api/state 轮询，/api/runs 列历史
   llm.py        一次 HTTP，不重试，不吞错误
-  trace.py      每一步落盘到 runs/
+  trace.py      一次运行落一个 JSON：过程 + 上下文
+  check.py      自检：离线项打勾，真模型项写「待验」
+  evals.py      回放跑 case，比对工具序列、产物、确定性
   config.py     环境变量
   web/
     index.html  界面，原生 JS，无构建
 start.bat       双击启动：起服务 + 开浏览器
+evals/cases/    五个固定任务集，每个带录好的模型回复与断言
 data/
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
   questions.json     题库（现在空，等你提供）
   companies.json     公司库（现在空，等你提供）
   applications.json  投递记录（现在空，投一次记一条）
 out/                 产物：profile.json / career-profile.md / radar.md / projects.md ...
+runs/                每次运行的记录（过程 + 上下文），界面「历史」读这里
 skill/               配方：九大模块的指令与配套材料
   SKILL.md
   references/        评分口径与数据纪律
@@ -161,3 +235,7 @@ Skill 层把方法论、模块边界和数据纪律沉淀下来；Agent 层在�
 ## 许可
 
 MIT
+
+---
+
+> 英文档（`*.en.md`）停留在 0.8.0，落后于中文版。以中文版为准；同步是待办，不是已完成。

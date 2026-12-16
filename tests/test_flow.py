@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from armilgrid import loop, tools
+from armilgrid.config import Config
 
 
 def _tool_call(name: str, args: dict, cid: str = "c1") -> dict:
@@ -62,7 +63,9 @@ class FlowTest(unittest.TestCase):
                     gap_output.append(messages[-1])
                 return reply
 
-            cfg = mock.Mock(max_steps=10)
+            cfg = Config()
+            cfg.api_key = "test"
+            cfg.max_steps = 10
             with (
                 mock.patch.object(tools, "OUT", out),
                 mock.patch.object(loop.llm, "chat", fake_chat),
@@ -76,8 +79,8 @@ class FlowTest(unittest.TestCase):
 
             traces = list((root / "runs").glob("*.json"))
             self.assertEqual(len(traces), 1)
-            steps = json.loads(traces[0].read_text(encoding="utf-8"))
-            called = [s["content"].split("(")[0] for s in steps if s["role"] == "tool"]
+            data = json.loads(traces[0].read_text(encoding="utf-8"))
+            called = [s["content"].split("(")[0] for s in data["steps"] if s["role"] == "tool"]
             self.assertEqual(called, ["read_docs", "read_file", "save", "gap", "save"])
 
 

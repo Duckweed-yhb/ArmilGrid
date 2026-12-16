@@ -6,6 +6,24 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.10.0] - 2026-12-16
+
+### 新增
+
+- **本地界面**（`armilgrid/server.py` + `armilgrid/web/index.html`）：标准库 `http.server` 加一个原生 JS 单文件，不装框架、不打包。左栏是每步工具调用，右栏是产物。`start.bat` 双击启动
+- **上下文预算**（`armilgrid/budget.py`）：单条结果截断、超预算时从最旧一条开始折叠、`system` 与首条用户消息永不折叠。实测一轮里 `3261 → 2195`
+- **会话恢复**：一次运行落一个 JSON，同时存 `steps`（过程）与 `messages`（上下文）。`--resume runs/x.json "接着问"` 接上聊，界面「历史」可回放任意一轮
+- **回放评测**（`evals/cases/` + `armilgrid/evals.py`）：五个固定任务集，把模型回复录死，不需要 key 与网络。`python -m armilgrid eval`，`--twice` 比对两次产物字节
+- **自检**（`armilgrid/check.py`）：`python -m armilgrid check`，离线项打勾，真模型项固定打印「待验」
+- `loop.run` 支持注入 `model` 与 `messages`；`tools.set_root` 让评测用独立沙盒
+
+### 变更
+
+- `Trace.save` 的格式从数组改为 `{steps, messages}`；`trace.load` 兼容老格式
+- `server.start_run` 增加 `out_dir` 参数，测试不再往仓库根写 trace
+- CI 增加 `eval` 与 `check` 两步
+- 测试从 29 条起算，改用真实 `Config` 而不是 `Mock`，避免引入配置项就要改测试
+
 ## [0.8.0] - 2026-11-19
 
 ### 变更

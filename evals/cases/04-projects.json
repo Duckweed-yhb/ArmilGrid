@@ -1,0 +1,54 @@
+{
+  "name": "项目建议要落盘，不能只在回答里",
+  "question": "按我的缺口给项目建议",
+  "setup": {
+    "out/profile.json": "{\"skills\": [{\"id\": \"R1\", \"level\": 2, \"evidence\": \"写过 read_docs.py，会用 pathlib\"}, {\"id\": \"R2\", \"level\": 1, \"evidence\": \"没自己写过 agent 循环\"}, {\"id\": \"R3\", \"level\": 1, \"evidence\": \"没设计过 system prompt\"}, {\"id\": \"R4\", \"level\": 0, \"evidence\": \"没有评测集\"}, {\"id\": \"R5\", \"level\": 2, \"evidence\": \"把学习回路拆成六层\"}, {\"id\": \"R6\", \"level\": 1, \"evidence\": \"只做过少量题\"}], \"radar\": {\"语言与框架\": 5, \"数据与存储\": 3, \"工程实践\": 4, \"架构与设计\": 3, \"领域知识\": 3, \"软技能\": 5}}"
+  },
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "gap",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "save",
+            "arguments": "{\"target\": \"projects\", \"content\": \"# 项目候选\\n\\n## 一、ArmilGrid\\n\\n定位：把职业成长拆成可执行的工具集，agent 自己做判断。\\n\\n技术栈：Python 标准库，零依赖，本地 HTTP 服务加单页界面。\\n\\n验证：跑一轮下来能看到每一步工具调用，产物落盘可回看。\\n\\n## 二、SlipAtlas\\n\\n定位：偏后端的服务，练数据库与并发。\\n\\n技术栈：Python + SQLite，先跑通再换 Postgres。\\n\\n验证：压测下 QPS 稳定，慢查询有日志。\\n\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "两个方向：一个练 agent，一个练后端。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "gap",
+      "save"
+    ],
+    "files": [
+      "projects.md"
+    ],
+    "answer_contains": [
+      "后端"
+    ]
+  }
+}

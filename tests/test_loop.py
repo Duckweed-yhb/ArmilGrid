@@ -7,6 +7,15 @@ from pathlib import Path
 from unittest import mock
 
 from armilgrid import loop
+from armilgrid import trace as trace_mod
+from armilgrid.config import Config
+
+
+def _cfg(steps: int = 4) -> Config:
+    cfg = Config()
+    cfg.api_key = "test"
+    cfg.max_steps = steps
+    return cfg
 
 
 class LoopTest(unittest.TestCase):
@@ -39,7 +48,7 @@ class LoopTest(unittest.TestCase):
                 rounds.append(len(messages))
                 return replies[len(rounds) - 1]
 
-            cfg = mock.Mock(max_steps=4)
+            cfg = _cfg()
             with mock.patch.object(loop.llm, "chat", fake_chat):
                 answer = loop.run("里面有什么", cfg=cfg, out_dir=str(runs))
 
@@ -48,8 +57,9 @@ class LoopTest(unittest.TestCase):
 
             traces = list(runs.glob("*.json"))
             self.assertEqual(len(traces), 1, "每次运行落一份 trace")
-            steps = json.loads(traces[0].read_text(encoding="utf-8"))
-            self.assertTrue(any(s["role"] == "tool" for s in steps), "trace 里应有工具调用记录")
+            data = json.loads(traces[0].read_text(encoding="utf-8"))
+            self.assertTrue(any(s["role"] == "tool" for s in data["steps"]), "trace 里应有工具调用记录")
+            self.assertTrue(data["messages"], "trace 要存下完整上下文，才能接着聊")
 
     def test_unknown_tool_does_not_crash(self):
         with tempfile.TemporaryDirectory() as td:
@@ -73,11 +83,63 @@ class LoopTest(unittest.TestCase):
                 rounds.append(1)
                 return replies[len(rounds) - 1]
 
-            cfg = mock.Mock(max_steps=4)
+            cfg = _cfg()
             with mock.patch.object(loop.llm, "chat", fake_chat):
                 answer = loop.run("随便问问", cfg=cfg, out_dir=str(Path(td) / "runs"))
 
             self.assertIn("工具不存在", answer)
+
+
+    def test_trace_round_trip(self):
+        with tempfile.TemporaryDirectory() as td:
+            replies = [
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "c1",
+                            "type": "function",
+                            "function": {"name": "gap", "arguments": "{}"},
+                        }
+                    ],
+                },
+                {"role": "assistant", "content": "看完了。"},
+            ]
+            rounds = []
+
+            def fake_chat(messages, tools, cfg):
+                rounds.append(1)
+                return replies[len(rounds) - 1]
+
+            runs = Path(td) / "runs"
+            with mock.patch.object(loop.llm, "chat", fake_chat):
+                loop.run("看看差距", cfg=_cfg(), out_dir=str(runs))
+
+            path = next(runs.glob("*.json"))
+            steps, messages = trace_mod.load(path)
+            self.assertEqual(steps[0]["role"], "assistant")
+            self.assertEqual(messages[0]["role"], "system", "恢复出来的上下文要以 system 开头")
+            self.assertEqual(messages[-1]["content"], "看完了。")
+
+    def test_resume_continues_existing_messages(self):
+        seen_sizes = []
+
+        def fake_chat(messages, tools, cfg):
+            seen_sizes.append(len(messages))
+            return {"role": "assistant", "content": "接着说了。"}
+
+        with tempfile.TemporaryDirectory() as td:
+            history = [
+                {"role": "system", "content": "系统"},
+                {"role": "user", "content": "上一轮的问题"},
+                {"role": "assistant", "content": "上一轮的回答"},
+            ]
+            with mock.patch.object(loop.llm, "chat", fake_chat):
+                answer = loop.run("接着问", _cfg(), out_dir=td, messages=history)
+
+            self.assertEqual(answer, "接着说了。")
+            self.assertEqual(seen_sizes[0], 4, "旧的三条 + 新的问题")
 
 
 if __name__ == "__main__":

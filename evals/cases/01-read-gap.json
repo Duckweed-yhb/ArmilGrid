@@ -1,0 +1,69 @@
+{
+  "name": "读档案 → 打分 → 算差距",
+  "question": "看看我的档案，我差什么",
+  "setup": {
+    "docs/skills.md": "# 能力自述\n\n## 会什么\n\n- Python 能写脚本，pathlib / json / 命令行参数都用过。\n- 把 2027 春实习拆成六层学习回路。\n\n## 不会什么\n\n- 没写过 agent 循环，没设计过 prompt。\n- 没有评测集，刷题数量很少。\n"
+  },
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "read_docs",
+            "arguments": "{\"path\": \"{root}/docs\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "save",
+            "arguments": "{\"target\": \"profile\", \"content\": \"{\\\"skills\\\": [{\\\"id\\\": \\\"R1\\\", \\\"level\\\": 2, \\\"evidence\\\": \\\"写过 read_docs.py，会用 pathlib\\\"}, {\\\"id\\\": \\\"R2\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"没自己写过 agent 循环\\\"}, {\\\"id\\\": \\\"R3\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"没设计过 system prompt\\\"}, {\\\"id\\\": \\\"R4\\\", \\\"level\\\": 0, \\\"evidence\\\": \\\"没有评测集\\\"}, {\\\"id\\\": \\\"R5\\\", \\\"level\\\": 2, \\\"evidence\\\": \\\"把学习回路拆成六层\\\"}, {\\\"id\\\": \\\"R6\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"只做过少量题\\\"}], \\\"radar\\\": {\\\"语言与框架\\\": 5, \\\"数据与存储\\\": 3, \\\"工程实践\\\": 4, \\\"架构与设计\\\": 3, \\\"领域知识\\\": 3, \\\"软技能\\\": 5}}\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c3",
+          "type": "function",
+          "function": {
+            "name": "gap",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "六项里缺口最大的是 R4 评测和 R2 循环，R1 工程能力也不够。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "read_docs",
+      "save",
+      "gap"
+    ],
+    "files": [
+      "profile.json"
+    ],
+    "answer_contains": [
+      "R4"
+    ]
+  }
+}

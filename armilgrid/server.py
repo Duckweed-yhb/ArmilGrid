@@ -14,13 +14,33 @@ from urllib.parse import parse_qs, urlparse
 
 from .config import Config, load_env
 from .loop import run
+from .trace import load
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
+RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
 RUNS: dict[str, dict] = {}
 _LOCK = threading.Lock()
 
 
-def start_run(question: str, cfg: Config) -> str:
+def _safe_name(name: str) -> bool:
+    return bool(name) and "/" not in name and "\\" not in name and ".." not in name
+
+
+def list_runs() -> list[dict]:
+    """runs/ 下每一次跑过的记录，新的在前。"""
+    if not RUNS_DIR.exists():
+        return []
+    out = []
+    for p in sorted(RUNS_DIR.glob("*.json"), reverse=True):
+        try:
+            steps, messages = load(p)
+        except (OSError, ValueError):
+            continue
+        out.append({"name": p.name, "steps": len(steps), "messages": len(messages)})
+    return out
+
+
+def start_run(question: str, cfg: Config, out_dir: str = "runs") -> str:
     rid = uuid.uuid4().hex[:8]
     state: dict = {"question": question, "events": [], "done": False, "error": None}
     with _LOCK:
@@ -31,7 +51,7 @@ def start_run(question: str, cfg: Config) -> str:
 
     def work() -> None:
         try:
-            run(question, cfg, on_event=on_event)
+            run(question, cfg, out_dir=out_dir, on_event=on_event)
         except Exception as exc:  # 界面上要看到真实报错，不是白屏
             state["error"] = f"{type(exc).__name__}: {exc}"
             state["traceback"] = traceback.format_exc()
@@ -84,9 +104,30 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"files": names})
             return
 
+        if u.path == "/api/runs":
+            self._json({"runs": list_runs()})
+            return
+
+        if u.path == "/api/trace":
+            name = (qs.get("name") or [""])[0]
+            if not _safe_name(name):
+                self._json({"error": "只允许 runs/ 下的文件名"}, 400)
+                return
+            path = RUNS_DIR / name
+            if not path.exists():
+                self._json({"error": f"没有 {name}"}, 404)
+                return
+            try:
+                steps, messages = load(path)
+            except ValueError as exc:
+                self._json({"error": f"读不了：{exc}"}, 500)
+                return
+            self._json({"name": name, "steps": steps, "messages": messages})
+            return
+
         if u.path == "/api/file":
             name = (qs.get("name") or [""])[0]
-            if "/" in name or "\\" in name or ".." in name:
+            if not _safe_name(name):
                 self._json({"error": "只允许 out/ 下的文件名"}, 400)
                 return
             path = Path(__file__).resolve().parent.parent / "out" / name

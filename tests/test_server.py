@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from armilgrid import loop, server, tools
+from armilgrid.config import Config
 
 
 class RunStateTest(unittest.TestCase):
@@ -33,12 +34,14 @@ class RunStateTest(unittest.TestCase):
                 seen.append(1)
                 return replies[len(seen) - 1]
 
-            cfg = mock.Mock(max_steps=4)
+            cfg = Config()
+            cfg.api_key = "test"
+            cfg.max_steps = 4
             with (
                 mock.patch.object(loop.llm, "chat", fake_chat),
                 mock.patch.object(tools, "OUT", out),
             ):
-                rid = server.start_run("看看差距", cfg)
+                rid = server.start_run("看看差距", cfg, out_dir=str(Path(td) / "runs"))
                 state = server.RUNS[rid]
                 for _ in range(100):
                     if state["done"]:
@@ -57,14 +60,17 @@ class RunStateTest(unittest.TestCase):
         def boom(*args, **kwargs):
             raise RuntimeError("模型挂了")
 
-        cfg = mock.Mock(max_steps=2)
-        with mock.patch.object(loop.llm, "chat", boom):
-            rid = server.start_run("随便问问", cfg)
-            state = server.RUNS[rid]
-            for _ in range(100):
-                if state["done"]:
-                    break
-                time.sleep(0.02)
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Config()
+            cfg.api_key = "test"
+            cfg.max_steps = 2
+            with mock.patch.object(loop.llm, "chat", boom):
+                rid = server.start_run("随便问问", cfg, out_dir=str(Path(td) / "runs"))
+                state = server.RUNS[rid]
+                for _ in range(100):
+                    if state["done"]:
+                        break
+                    time.sleep(0.02)
 
         self.assertTrue(state["done"])
         self.assertIn("模型挂了", state["error"])

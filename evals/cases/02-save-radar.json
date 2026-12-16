@@ -1,0 +1,52 @@
+{
+  "name": "落档案 → 画雷达",
+  "question": "给我画个能力雷达",
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "save",
+            "arguments": "{\"target\": \"profile\", \"content\": \"{\\\"skills\\\": [{\\\"id\\\": \\\"R1\\\", \\\"level\\\": 2, \\\"evidence\\\": \\\"写过 read_docs.py，会用 pathlib\\\"}, {\\\"id\\\": \\\"R2\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"没自己写过 agent 循环\\\"}, {\\\"id\\\": \\\"R3\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"没设计过 system prompt\\\"}, {\\\"id\\\": \\\"R4\\\", \\\"level\\\": 0, \\\"evidence\\\": \\\"没有评测集\\\"}, {\\\"id\\\": \\\"R5\\\", \\\"level\\\": 2, \\\"evidence\\\": \\\"把学习回路拆成六层\\\"}, {\\\"id\\\": \\\"R6\\\", \\\"level\\\": 1, \\\"evidence\\\": \\\"只做过少量题\\\"}], \\\"radar\\\": {\\\"语言与框架\\\": 5, \\\"数据与存储\\\": 3, \\\"工程实践\\\": 4, \\\"架构与设计\\\": 3, \\\"领域知识\\\": 3, \\\"软技能\\\": 5}}\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "radar",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "六维里语言与框架最高，数据与存储最低。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "save",
+      "radar"
+    ],
+    "files": [
+      "profile.json",
+      "radar.md"
+    ],
+    "answer_contains": [
+      "六维"
+    ]
+  }
+}
