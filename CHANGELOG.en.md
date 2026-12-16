@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.1] - 2026-12-16
+
+Interface copy rewritten. The first screen was a three-step parallel list under a slogan, which read as marketing rather than instructions, and the rail headings ("what you gave / what it wrote") are not names a product should use. This version follows empty-state practice: one line for the current state, one for the next action, two buttons.
+
+### Changed
+
+- First screen is now a heading, two sentences and one aside: "Start with a resume", where materials come from and where results land, plus what to do without a posting; the three-step list and the defensive "not invented from a popular role" line are gone
+- First-screen buttons: "create a task / chat first" become "New task / Ask directly"
+- Toolbar subtitle is now "Score a resume against a job posting, report gaps and a plan to close them", the same wording as the README opening
+- Composer hint is now "Type a question, or describe what you want done"
+- Rail headings: "Files · yours / Artifacts · its / Drafts · its working notes" become "Uploaded files / Generated artifacts / Working drafts"; the three sections of `ls` follow as "uploaded / drafts / artifacts"
+- Empty states say where to go next: artifacts explain when they appear, files give the action, sessions read "No sessions yet"
+- New-task dialog: fields are "Task name / Goal / Job posting", the note is two sentences, the primary button reads "Create"; the sample is generic rather than personal
+- Goal-panel and settings notes drop the colloquial phrasing; "sidebar" is now the same word in the UI, the hints and the system prompt
+- All six documentation screenshots retaken with the new copy
+
 ## [0.29.0] - 2026-12-16
 
 Answers hugged the left half of the card with a blank strip on the right, and the right column could not be dismissed. This version centres the reading column, puts the measure under one rule, and gives the sidebar a switch.
