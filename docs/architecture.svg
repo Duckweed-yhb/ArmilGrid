@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A7468"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="1000" fill="#FCFAF6"/>
+
+  <!-- ============ 桌面窗口 ============ -->
+  <rect x="24" y="20" width="1152" height="176" rx="12" fill="#EAF1FB" stroke="#B4CAE8" stroke-width="1.5"/>
+  <text x="44" y="46" font-size="16" font-weight="700" fill="#1D3557">桌面窗口 · pywebview</text>
+
+  <rect x="44" y="58" width="1112" height="30" rx="6" fill="#F7FAFE" stroke="#C9DAF0"/>
+  <text x="600" y="78" font-size="12.5" fill="#40567A" text-anchor="middle">会话抽屉 · 新建（任务 / 对话）· 设置 · 主题与字体</text>
+
+  <rect x="44" y="98" width="716" height="82" rx="8" fill="#FFFFFF" stroke="#C9DAF0"/>
+  <text x="60" y="120" font-size="13" font-weight="700" fill="#1D3557">左栏 · 对话与工具调用时间线</text>
+  <text x="60" y="144" font-size="12" fill="#4A5B72">每一步都能展开：调了哪把工具、参数是什么、返回了什么</text>
+  <text x="60" y="166" font-size="12" fill="#4A5B72">回答按 markdown 渲染；模型流式输出会一段段填进来</text>
+
+  <rect x="776" y="98" width="380" height="82" rx="8" fill="#FFFFFF" stroke="#C9DAF0"/>
+  <text x="792" y="120" font-size="13" font-weight="700" fill="#1D3557">右栏 · 目标标尺 / 文件 / 产物</text>
+  <text x="792" y="144" font-size="12" fill="#4A5B72">标尺按项目、笔试、面试分组</text>
+  <text x="792" y="166" font-size="12" fill="#4A5B72">JD 摘要一行：岗位 · 公司 · 城市 · 类型</text>
+
+  <!-- 箭头 -->
+  <line x1="600" y1="196" x2="600" y2="232" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="614" y="220" font-size="11.5" fill="#6B655C">HTTP · 每 500ms 轮询 /api/state</text>
+
+  <!-- ============ 本地服务 ============ -->
+  <rect x="24" y="236" width="1152" height="158" rx="12" fill="#E9F5EC" stroke="#B2D9BF" stroke-width="1.5"/>
+  <text x="44" y="262" font-size="16" font-weight="700" fill="#1F4330">本地服务 · http.server（只听 127.0.0.1，一个请求一个线程）</text>
+
+  <rect x="44" y="274" width="1112" height="34" rx="6" fill="#F7FCF8" stroke="#C4E2CD"/>
+  <text x="60" y="296" font-size="12" fill="#33553F">GET　/api/state　/api/session　/api/files　/api/runs　/api/goal　/api/config　/api/trace　/api/file</text>
+
+  <rect x="44" y="316" width="1112" height="34" rx="6" fill="#F7FCF8" stroke="#C4E2CD"/>
+  <text x="60" y="338" font-size="12" fill="#33553F">POST　/api/run　/api/stop　/api/session　/api/upload　/api/config</text>
+
+  <text x="44" y="374" font-size="11.5" fill="#4E6B58">不用 SSE，也不用 WebSocket：一轮对话七八步，轮询足够，省掉一整层连接管理</text>
+
+  <line x1="600" y1="394" x2="600" y2="432" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="614" y="418" font-size="11.5" fill="#6B655C">起一轮</text>
+
+  <!-- ============ Agent 循环 ============ -->
+  <rect x="24" y="436" width="1152" height="170" rx="12" fill="#FDF3DC" stroke="#E6CB94" stroke-width="1.5"/>
+  <text x="44" y="462" font-size="16" font-weight="700" fill="#4A3A16">Agent 循环 · loop.py（一步一问，最多 12 步）</text>
+
+  <rect x="44" y="478" width="269" height="64" rx="6" fill="#FFFBF2" stroke="#EBD9AE"/>
+  <text x="67" y="502" font-size="12.5" font-weight="700" fill="#4A3A16">system 提示词</text>
+  <text x="67" y="522" font-size="11.5" fill="#6B5730">目标标尺、数据纪律、说话方式</text>
+
+  <rect x="325" y="478" width="269" height="64" rx="6" fill="#FFFBF2" stroke="#EBD9AE"/>
+  <text x="348" y="502" font-size="12.5" font-weight="700" fill="#4A3A16">budget.py 上下文预算</text>
+  <text x="348" y="522" font-size="11.5" fill="#6B5730">超了先截断，再折叠旧轮次</text>
+
+  <rect x="606" y="478" width="269" height="64" rx="6" fill="#FFFBF2" stroke="#EBD9AE"/>
+  <text x="629" y="502" font-size="12.5" font-weight="700" fill="#4A3A16">tool_calls 解析</text>
+  <text x="629" y="522" font-size="11.5" fill="#6B5730">参数不是合法 JSON 也接着跑</text>
+
+  <rect x="887" y="478" width="269" height="64" rx="6" fill="#FFFBF2" stroke="#EBD9AE"/>
+  <text x="910" y="502" font-size="12.5" font-weight="700" fill="#4A3A16">REGISTRY 分发</text>
+  <text x="910" y="522" font-size="11.5" fill="#6B5730">按名字取，参数不符回灌一条纠正</text>
+
+  <text x="44" y="566" font-size="12" fill="#6B5730">模型决定调什么 → 执行 → 结果回灌 → 再问模型。每一步连同参数和返回都写进 trace.json，事后能回放。</text>
+  <text x="44" y="586" font-size="12" fill="#6B5730">停止按钮走 /api/stop，正在跑的那一轮在下一个工具调用前退出。</text>
+
+  <!-- 左：模型服务 -->
+  <line x1="200" y1="606" x2="200" y2="642" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="212" y="630" font-size="11.5" fill="#6B655C">POST /chat/completions</text>
+
+  <rect x="24" y="646" width="356" height="150" rx="12" fill="#F1ECF9" stroke="#C9BBE4" stroke-width="1.5"/>
+  <text x="44" y="672" font-size="16" font-weight="700" fill="#382B52">外部模型服务 · OpenAI 兼容</text>
+  <text x="44" y="698" font-size="12" fill="#4E4270">urllib.request 直连，不走 SDK</text>
+  <text x="44" y="720" font-size="12" fill="#4E4270">base_url / model / key 都在设置里改</text>
+  <text x="44" y="742" font-size="12" fill="#4E4270">网关要会话头时（如 x-opencode-session）可配</text>
+  <text x="44" y="770" font-size="11.5" fill="#6E6188">换模型只改一行配置，代码不动</text>
+
+  <!-- 右：工具层 -->
+  <line x1="620" y1="606" x2="620" y2="642" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="632" y="630" font-size="11.5" fill="#6B655C">按名字取工具</text>
+
+  <rect x="396" y="646" width="780" height="150" rx="12" fill="#FFFFFF" stroke="#D9D3C6" stroke-width="1.5"/>
+  <text x="416" y="670" font-size="13" font-weight="700" fill="#3F3A31">工具层 · tools.py · 15 把：读与写 / 标尺与差距 / 求职流程</text>
+
+  <g font-size="11.5" font-family="ui-monospace, Consolas, monospace" text-anchor="middle">
+    <rect x="416" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="473" y="700" fill="#3F3A31">read_docs</text>
+    <rect x="539" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="596" y="700" fill="#3F3A31">read_file</text>
+    <rect x="662" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="719" y="700" fill="#3F3A31">ls</text>
+    <rect x="785" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="842" y="700" fill="#3F3A31">write_file</text>
+    <rect x="908" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="965" y="700" fill="#3F3A31">save</text>
+    <rect x="1031" y="680" width="125" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="1093" y="700" fill="#3F3A31">rm</text>
+
+    <rect x="416" y="718" width="238" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="535" y="738" fill="#4A3A16">set_target</text>
+    <rect x="662" y="718" width="238" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="781" y="738" fill="#4A3A16">radar</text>
+    <rect x="908" y="718" width="248" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="1032" y="738" fill="#4A3A16">gap</text>
+
+    <rect x="416" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="473" y="776" fill="#274635">resume</text>
+    <rect x="539" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="596" y="776" fill="#274635">quiz</text>
+    <rect x="662" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="719" y="776" fill="#274635">mock</text>
+    <rect x="785" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="842" y="776" fill="#274635">company</text>
+    <rect x="908" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="965" y="776" fill="#274635">apply</text>
+    <rect x="1031" y="756" width="125" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="1093" y="776" fill="#274635">funnel</text>
+  </g>
+
+  <!-- 箭头到数据层 -->
+  <line x1="786" y1="796" x2="786" y2="842" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="798" y="830" font-size="11.5" fill="#6B655C">读写工作区</text>
+
+  <!-- ============ 工作区 ============ -->
+  <rect x="24" y="846" width="1152" height="124" rx="12" fill="#F6F3EC" stroke="#D8D1C2" stroke-width="1.5"/>
+  <text x="44" y="872" font-size="16" font-weight="700" fill="#3B352B">工作区 · runs/&lt;时间戳&gt;/（一次会话一个，同名不覆盖）</text>
+
+  <g font-size="12">
+    <rect x="44" y="884" width="270" height="34" rx="6" fill="#FFFFFF" stroke="#DDD6C8"/>
+    <text x="179" y="906" fill="#3B352B" text-anchor="middle">inbox　你上传的，只读</text>
+    <rect x="326" y="884" width="270" height="34" rx="6" fill="#FFFFFF" stroke="#DDD6C8"/>
+    <text x="461" y="906" fill="#3B352B" text-anchor="middle">work　草稿，随便改</text>
+    <rect x="608" y="884" width="270" height="34" rx="6" fill="#FFFFFF" stroke="#DDD6C8"/>
+    <text x="743" y="906" fill="#3B352B" text-anchor="middle">out　产物，交付用</text>
+    <rect x="890" y="884" width="266" height="34" rx="6" fill="#FFFFFF" stroke="#DDD6C8"/>
+    <text x="1023" y="906" fill="#3B352B" text-anchor="middle">data　标尺与题库副本</text>
+  </g>
+
+  <text x="44" y="948" font-size="11.5" fill="#5C5548">meta.json（类型 / 标题 / 目标）· trace.json（每一步工具与参数）· 除了模型接口，全程不联网</text>
+</svg>

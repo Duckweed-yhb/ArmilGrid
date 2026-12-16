@@ -31,16 +31,9 @@ Left is the work, right is what came out of it. The resume was uploaded by the u
 
 ## How it is built
 
-```text
-single-page UI (plain JS, no build)
-   │  HTTP + polling, localhost only
-local server, server.py (http.server: start a run, upload, stop, history)
-   │
-loop, loop.py ── ask the model ──▶ any OpenAI-compatible endpoint
-   │              ▲
-   │              └─ tool results go back into messages, then ask again
-   └─ tools.py, fifteen tools ──▶ session workspace: inbox / work / out
-```
+![Architecture](docs/architecture.svg)
+
+Four blocks, top to bottom: a window holding a single-page UI that talks to a local `http.server`; the server starts a run and `loop.py` turns one question at a time, twelve steps at most; the tools it asks for live in `tools.py`, fifteen of them, and every read and write lands in that session's own directory. One external call: any OpenAI-compatible endpoint.
 
 One run does five things: read config, assemble context (fold oldest first when over budget), ask the model, run the tools it asks for, write the results back. The loop does not know what should happen next — that is the model's call. The loop only guarantees a step ceiling, a record of every step, and that errors flow back instead of vanishing.
 
