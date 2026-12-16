@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.1] - 2026-12-16
+
+That settings screen used to say "fill in the base URL, key and model name", but OpenCode Go, DeepSeek official and a local Ollama all differ in address and session header, and getting one wrong earned a bare 400. The default context budget was also stuck at 24000 — a number chosen for small windows, which on a 128k model folds history away early, and the user sees "it forgot what I told it".
+
+### Changed
+
+- **Context budget default 24000 → 65536**, accepted range 4000 to 2000000; out of range is rejected with the range stated, instead of letting a slipped seven-digit number hit the provider as a 400
+- **The per-result cap follows the budget**: an eighth of it, at least 3800 characters. A 64k window has no reason to squeeze a tool result into 3800 characters, only for the model to read the same resume again
+- **Settings now spell out the three common setups**: OpenCode Go's `https://opencode.ai/inference/go/v1` with `x-opencode-session`, DeepSeek official's `https://api.deepseek.com/v1`, local Ollama's `http://127.0.0.1:11434/v1`, each with a model-name example
+- **The budget field states its range and what it means**: match the window; too low folds history away, too high is truncated upstream
+- **The real path of `.env` is shown at the bottom of the panel**: next to the exe once packaged, where "the project root" no longer holds
+
+### Fixed
+
+- Saving settings filled the form twice; the second pass wiped the key just typed, so you could not tell whether the save worked
+
+### Tests
+
+- 86 (three added: defaults, clamping out-of-range, garbage falling back)
+
 ## [0.24.0] - 2026-12-16
 
 Until now the application log had to be written by hand. `funnel` read it and computed the ratios, but none of the tools could add a row — say "I applied to ByteDance, note it down" and the model could only answer "go edit applications.json yourself". This release adds that tool, and moves the log out of the sessions on the way.

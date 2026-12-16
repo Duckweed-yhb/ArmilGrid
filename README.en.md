@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.24.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.24.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -27,9 +27,21 @@ Left is the work, right is the result. The resume was uploaded by the user; that
 
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.24.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.24.1-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save — it takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
+
+How the three common ones are filled in:
+
+| | Base URL | Gateway header | Model name |
+|---|---|---|---|
+| OpenCode Go | `https://opencode.ai/inference/go/v1` | `x-opencode-session` | Whatever the subscription gives you, e.g. `deepseek-v4.1-flash` |
+| DeepSeek official | `https://api.deepseek.com/v1` | leave empty | `deepseek-chat` |
+| Local Ollama | `http://127.0.0.1:11434/v1` | leave empty | a local tag such as `qwen2.5:14b` |
+
+On OpenCode Go, missing either of those two fields is a 400: drop `x-opencode-session` and it complains, point a model name at the wrong gateway and it says no such model.
+
+**The context budget** follows the model's window, it is not an arbitrary integer. A 64k window gets 64000, a 128k window 128000; set it lower and early steps get folded away mid-run — the originals stay in the trace, but the model can no longer see them, which shows up as "it forgot what I said earlier". Setting it larger than the window does not error out; the provider truncates and the extra room is wasted. Default is 65536.
 
 Installed somewhere unwritable such as `Program Files`? It falls back to `%APPDATA%\ArmilGrid` on its own.
 
@@ -117,8 +129,8 @@ To continue the conversation from the command line:
 
 The model's window is finite; tool output is not. `armilgrid/budget.py` applies three rules, in order:
 
-1. A single result over 3800 characters keeps its head and tail, with the elided middle counted;
-2. If the total still exceeds 24000 tokens, tool results are folded into one-line placeholders **oldest first**;
+1. A single result over the cap (an eighth of the budget, at least 3800 characters) keeps its head and tail, with the elided middle counted;
+2. If the total still exceeds the budget, tool results are folded into one-line placeholders **oldest first**;
 3. `system` and the first user message are never folded — that is "who I am" and "what to do".
 
 Folding is not deletion: the originals stay in the trace under `runs/`. The UI shows a grey line when it fires:
@@ -127,7 +139,7 @@ Folding is not deletion: the originals stay in the trace under `runs/`. The UI s
 [2] context budget · truncated 1 long result · 3261 → 2195
 ```
 
-`MAX_TOKENS` overrides the budget.
+The budget defaults to 65536 and is changed in Settings or with the `MAX_TOKENS` environment variable, between 4000 and 2000000. Match it to the model's window: set it too low and early steps get folded away mid-run, and the model can no longer see what they said — which looks like "it forgot what I told it".
 
 ## The agent layer: thirteen tools
 

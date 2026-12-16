@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.24.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.24.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -27,9 +27,21 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.24.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.24.1-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开，exe 旁边会生成 `.env` 和一个 `runs\`。点右上「设置」填接口地址、key、模型名，保存就生效。默认填的是 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
+
+三个常见接口的填法：
+
+| | 接口地址 | 网关会话头 | 模型名 |
+|---|---|---|---|
+| OpenCode Go | `https://opencode.ai/inference/go/v1` | `x-opencode-session` | 订阅里给的那个，如 `deepseek-v4.1-flash` |
+| DeepSeek 官方 | `https://api.deepseek.com/v1` | 留空 | `deepseek-chat` |
+| 本地 Ollama | `http://127.0.0.1:11434/v1` | 留空 | `qwen2.5:14b` 这类本地标签 |
+
+OpenCode Go 那两个字段缺一个就 400：`x-opencode-session` 少了自己补，模型名走错网关会报模型不存在。
+
+**上下文预算**按模型的窗口填，不是随便填个整数。64k 窗口填 64000，128k 填 128000；填小了它会在中途把早期步骤折叠掉——原文还在 trace 里，但模型看不见了，表现就是"忘了前面说过什么"。填得比窗口大不报错，上游会自己截断，等于白填。默认 65536。
 
 装在 `Program Files` 这类没写权限的地方也能用：写不进去就自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -120,8 +132,8 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 模型窗口有限，工具返回无限。`armilgrid/budget.py` 三条规矩，按顺序：
 
-1. 单条结果超过 3800 字，留头留尾，中间写省略了多少；
-2. 总量还超 24000 token，从**最旧的**工具结果开始折叠成一行占位符；
+1. 单条结果超过上限（默认是预算的 1/8，最少 3800 字）就留头留尾，中间写省略了多少；
+2. 总量还超预算，从**最旧的**工具结果开始折叠成一行占位符；
 3. `system` 和第一条用户消息永不折叠——那是「我是谁」和「要干什么」。
 
 折叠不是丢弃：原文一直在 `runs/` 的 trace 里。界面上触发了会显示一行灰字，比如：
@@ -130,7 +142,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 [2] 上下文预算 · 截断 1 条长结果 · 3261 → 2195
 ```
 
-`MAX_TOKENS` 环境变量可以改预算。
+预算默认 65536，在设置里或 `MAX_TOKENS` 环境变量里改，范围 4000 到 2000000。按模型的窗口填：填小了会在中途折叠掉早期步骤，模型看不见原文，表现就是"忘了前面说过什么"。
 
 ## Agent 层：有哪些能力
 
