@@ -9,11 +9,11 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 if not exist ".env" (
-  echo 没找到 .env，正在从 .env.example 复制...
   copy ".env.example" ".env" >nul
-  echo 打开 .env 把 LLM_API_KEY 填上，再双击本文件。
-  pause
-  exit /b 1
+  echo 已从 .env.example 生成 .env。
+  echo 要真跑：打开它，把 LLM_API_KEY 填上。
+  echo 不填也能先看界面，只是点发送会提示没配 key。
+  echo.
 )
 
 start "" cmd /c "timeout /t 2 >nul & start http://127.0.0.1:8770"
