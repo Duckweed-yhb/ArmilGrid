@@ -1171,11 +1171,55 @@ def _check_target(role: str, rows: list) -> str:
     return ""
 
 
-def set_target(role: str, requirements: str, source: str = "") -> str:
+def _clean_posting(raw: str) -> tuple[dict | None, str]:
+    """收 JD。返回 (结构化 JD, 错在哪)；没给就返回 (None, "")。
+
+    岗位名、职责、要求三样缺一不收：用户拿一份 JD 进来，最起码要的就是
+    这两段——只有个岗位名，标尺照样是模型按行业共识编的，等于没给。
+    """
+    if not raw.strip():
+        return None, ""
+    try:
+        p = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return None, (
+            f"posting 要是合法 JSON 对象，当前不是：{exc}\n"
+            '形如 {"title":"Agent 开发实习生","company":"抖音研发中台",'
+            '"city":"深圳","kind":"日常实习","job_id":"A63006",'
+            '"duties":["1、深度参与……"],"requirements":["1、本科及以上……"]}'
+        )
+    if not isinstance(p, dict):
+        return None, "posting 要是一个对象，不是数组也不是字符串。"
+
+    out = {}
+    for k in ("title", "company", "city", "kind", "job_id", "url"):
+        out[k] = str(p.get(k) or "").strip()[:120]
+    if not out["title"]:
+        return None, "posting 缺 title。JD 第一行就是岗位名，照抄进去。"
+
+    for k, label in (("duties", "职位描述"), ("requirements", "职位要求")):
+        v = p.get(k) or []
+        if isinstance(v, str):
+            v = [v]
+        if not isinstance(v, list):
+            return None, f"posting.{k} 要是字符串数组，一条一项。"
+        rows = [str(x).strip()[:400] for x in v if str(x).strip()]
+        if not rows:
+            return None, (
+                f"posting.{k} 是空的。一份 JD 至少要有{label}，"
+                f"把那段逐条抄进来（最多 12 条）；版面没分段就按意思切。"
+            )
+        out[k] = rows[:12]
+    return out, ""
+
+
+def set_target(
+    role: str, requirements: str, source: str = "", posting: str = ""
+) -> str:
     """定这个会话的岗位标尺。以后打分、算差距都以它为准。
 
     requirements 走 JSON 字符串而不是嵌套数组：模型拼数组时少括号、
-    把数字写成字符串的概率远高于拼一段 JSON 文本。
+    把数字写成字符串的概率远高于拼一段 JSON 文本。posting 同理。
     """
     try:
         rows = json.loads(requirements)
@@ -1188,6 +1232,9 @@ def set_target(role: str, requirements: str, source: str = "") -> str:
     problem = _check_target(role, rows)
     if problem:
         return f"标尺没通过校验，没有写盘。\n{problem}"
+    jd, problem = _clean_posting(posting)
+    if problem:
+        return f"JD 没通过校验，没有写盘（标尺也没有写）。\n{problem}"
 
     keep = ("id", "name", "need", "stage", "why")
     clean = [{k: r.get(k, "" if k in ("stage", "why") else None) for k in keep} for r in rows]
@@ -1202,9 +1249,15 @@ def set_target(role: str, requirements: str, source: str = "") -> str:
         "note": (
             "need 是岗位要求的分值（1-5），不是用户的分数。"
             "stage 说明这条能力靠哪一层回路练出来。"
+            "posting 是 JD 的结构化摘要，原文在会话的 inbox/JD.md。"
         ),
         "requirements": clean,
     }
+    if jd:
+        data["posting"] = jd
+        if not data["source"]:
+            who = f" @ {jd['company']}" if jd["company"] else ""
+            data["source"] = f"JD：{jd['title']}{who}"
     d = _data()
     d.mkdir(parents=True, exist_ok=True)
     (d / "target.json").write_text(
@@ -1223,7 +1276,17 @@ def set_target(role: str, requirements: str, source: str = "") -> str:
         if gone:
             warn = f"\n注意：已有的 profile.json 里 {'、'.join(gone)} 不在新标尺里，需要重新打分。"
     brief = "、".join("{0} {1} {2}".format(r["id"], r["name"], r["need"]) for r in clean)
-    return f"已定岗位「{data['role']}」，{len(clean)} 项要求：{brief}{warn}"
+    head = f"已定岗位「{data['role']}」，{len(clean)} 项要求：{brief}{warn}"
+    if jd:
+        who = f" @ {jd['company']}" if jd["company"] else ""
+        place = f"（{jd['city']}）" if jd["city"] else ""
+        head += (
+            f"\nJD 已存：{jd['title']}{who}{place}，"
+            f"职责 {len(jd['duties'])} 条、要求 {len(jd['requirements'])} 条。"
+            "每条 why 要能对上 JD 原文；JD 里的学历、每周天数、实习时长是硬门槛，"
+            "写进报告的「硬条件」，不要占标尺的名额。"
+        )
+    return head
 
 
 def rm(path: str) -> str:
@@ -1463,6 +1526,18 @@ SCHEMAS = [
                     "source": {
                         "type": "string",
                         "description": "要求从哪来：几份 JD、用户原话、还是行业共识。可留空",
+                    },
+                    "posting": {
+                        "type": "string",
+                        "description": (
+                            "JD 的结构化摘要，JSON 对象字符串，可留空。"
+                            '形如 {"title":"岗位名","company":"公司","city":"城市",'
+                            '"kind":"日常实习/校招/社招","job_id":"编号","url":"原文链接",'
+                            '"duties":["职位描述逐条"],"requirements":["职位要求逐条"]}。'
+                            "title、duties、requirements 三样缺一会被拒收；"
+                            "给了它，用户回头能在界面上看到这份 JD 从哪来。"
+                            "只剩岗位名没有原文时不要填，宁可留空。"
+                        ),
                     },
                 },
                 "required": ["role", "requirements"],

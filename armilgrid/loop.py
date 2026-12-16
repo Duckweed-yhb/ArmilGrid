@@ -35,7 +35,10 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文；用�
 不要自己编一个"热门岗位"，也不要说"根据你的档案"——档案是他给的才算数。
 
 你有十五把工具，按用户要的东西选路子：
-- 定标尺：问清岗位 → set_target(role, requirements) → 之后所有打分都按这 2-6 项。
+- 定标尺：先看他有没有给 JD（界面上填的会落在 inbox/JD.md）→ 有就读原文照抄要求，
+  没有就问清岗位 → set_target(role, requirements, posting) → 之后所有打分都按这 2-6 项。
+  给了 JD 就把 title、公司、城市、职责、要求一并塞进 posting；只给个岗位名的不算 JD，
+  别拿它当原文，也不要编一份 JD 出来。
   stage 只能填「项目」「笔试」「面试」（界面按它分组），need 是岗位要的分量、不是他的分数
 - 摸现状、算差什么：read_docs / read_file 读材料 → 按标尺逐项打分（每分要有依据）
   → save(profile) → gap
@@ -100,9 +103,11 @@ def _target_block(path) -> str:
     rows = t.get("requirements") or []
     if not rows:
         return (
-            "\n\n这个工作区还没有岗位标尺。先问他投什么岗位"
-            "（公司/方向/级别都行），据此给出 2-6 项能力要求、每项 1-5 分，"
-            "用 set_target 存下来。在此之前不要打分、不要估算差距。"
+            "\n\n这个工作区还没有岗位标尺。先看他有没有给 JD"
+            "（inbox/JD.md，界面上是「岗位 JD」那一栏）；有就照原文摘要求，"
+            "没有再问他投什么岗位（公司/方向/级别都行），"
+            "据此给出 2-6 项能力要求、每项 1-5 分，用 set_target 存下来，"
+            "JD 原文一并塞进 posting。在此之前不要打分、不要估算差距。"
         )
     lines = [
         f"\n\n岗位标尺（{t.get('role', '目标岗位')}）已经定好，共 {len(rows)} 项，"
@@ -114,6 +119,17 @@ def _target_block(path) -> str:
         "打分就按这些 id 逐项给 0-5，不要自己另起 id，也不用去读 target.json——内容就在这里。"
         "用户要是说想换个岗位，用 set_target 整体重定，别在原标尺上打补丁。"
     )
+    p = t.get("posting") or {}
+    if p:
+        who = f" @ {p['company']}" if p.get("company") else ""
+        where = f"，{p['city']}" if p.get("city") else ""
+        kind = f"，{p['kind']}" if p.get("kind") else ""
+        lines.append(
+            f"\n岗位原文在 inbox/JD.md：{p.get('title', '')}{who}{where}{kind}。"
+            "算差距、体检简历、模拟面试之前先读它，why 直接引它的话。"
+            "它写的学历、每周出勤、实习月数是硬门槛——单列进报告的「硬条件」，"
+            "不要塞进标尺占名额，标尺只放能靠练补上的能力。"
+        )
     return "\n".join(lines)
 
 

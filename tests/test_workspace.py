@@ -150,6 +150,49 @@ class BoundsTest(unittest.TestCase):
             finally:
                 tools.reset(token)
 
+    def test_set_target_takes_jd(self):
+        """给了 JD 就落结构化摘要。缺职责或要求的不收：
+        只剩一个岗位名的 JD，等于让模型照行业共识编标尺。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            token = tools.use(ws)
+            try:
+                req = ('[{"id":"R1","name":"Python","need":4,"stage":"项目","why":"JD 第 4 条"},'
+                       '{"id":"R2","name":"Agent 框架","need":4,"stage":"项目"}]')
+                self.assertIn("合法 JSON", tools.set_target("岗", req, posting="不是 json"))
+                self.assertIn("duties", tools.set_target(
+                    "岗", req, posting='{"title":"Agent 开发实习生"}'))
+                self.assertIn("title", tools.set_target(
+                    "岗", req, posting='{"duties":["参与建模"],"requirements":["本科在读"]}'))
+                data = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+                self.assertFalse(data.get("posting"), "没通过校验就不能写盘")
+
+                jd = {
+                    "title": "Agent开发实习生",
+                    "company": "抖音研发中台",
+                    "city": "深圳",
+                    "kind": "日常实习",
+                    "job_id": "A63006",
+                    "duties": ["1、深度参与大模型在质量保障方向的落地"],
+                    "requirements": ["1、本科及以上学历在读"],
+                }
+                out = tools.set_target(
+                    "Agent 应用开发实习生", req, posting=json.dumps(jd, ensure_ascii=False))
+                self.assertIn("JD 已存", out)
+                data = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+                self.assertEqual(data["posting"]["company"], "抖音研发中台")
+                self.assertEqual(data["posting"]["requirements"], ["1、本科及以上学历在读"])
+                self.assertEqual(data["source"], "JD：Agent开发实习生 @ 抖音研发中台")
+
+                # 换岗位时旧 JD 跟着走：不写 posting 就不该留着上一个岗的原文
+                tools.set_target(
+                    "后端实习生", '[{"id":"R1","name":"SQL","need":4},{"id":"R3","name":"Go","need":5}]')
+                data = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+                self.assertNotIn("posting", data)
+            finally:
+                tools.reset(token)
+
     def test_rm_only_touches_work(self):
         """能删自己的草稿，不能删用户的原件和交付物。"""
         with tempfile.TemporaryDirectory() as td:

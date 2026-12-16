@@ -2,6 +2,7 @@
   "role": "",
   "updated": "",
   "source": "",
-  "note": "这是空白标尺。用户说出想投的岗位后，由 set_target 写进来：4-6 项能力，每项 1-5 分。need 是岗位要求，不是用户的分数。",
-  "requirements": []
+  "note": "这是空白标尺。用户说出想投的岗位后，由 set_target 写进来：4-6 项能力，每项 1-5 分。need 是岗位要求，不是用户的分数。posting 是 JD 的结构化摘要，有它才算真的照着岗位算差距。",
+  "requirements": [],
+  "posting": {}
 }
