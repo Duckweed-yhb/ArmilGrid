@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.29.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.29.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.29.1-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -227,6 +227,8 @@ Output lands in `dist\ArmilGrid\`; the whole folder runs on a machine without Py
 
 ## Usage
 
+On first launch there is no session: the reading area states how to start and offers two entries, New task and Ask directly. The sidebar is empty until files are uploaded and artifacts are written.
+
 ### Two kinds of session
 
 **+ New** in the top left offers two session types:
@@ -266,7 +268,7 @@ The model writes Markdown and the built-in renderer lays out headings, lists, ta
 
 ### History and replay
 
-**History** in the top right lists every run under `runs/`; picking one replays each step's tool, arguments and return value. One run is one JSON: `steps` records the process and `messages` the full context, both kept, so a run can be reviewed and continued.
+**Sessions** in the top right lists every run under `runs/`; picking one replays each step's tool, arguments and return value. One run is one JSON: `steps` records the process and `messages` the full context, both kept, so a run can be reviewed and continued.
 
 <img src="docs/screenshots/03-sessions.png" alt="Session list: conversations and tasks, with title, goal and step count" width="900">
 

@@ -1,6 +1,6 @@
 # ArmilGrid Agent · 设计方案
 
-> 版本：v1.0（对应 0.29.0，已实现）
+> 版本：v1.0（对应 0.29.1，已实现）
 > 状态：写于实现之前，实现完成后按代码校正过
 > 一份文档说清两件事：这个 Agent 有哪些能力、怎么搭。
 > 关联：`../../README.md`（门面） · `../../skill/SKILL.md`（能力来源） · `../../skill/references/methodology.md`（评分口径与数据纪律）
@@ -62,7 +62,7 @@ ArmilGrid Agent（三层）
 |---|---|---|
 | `read_docs` | `path?` | 列出上传目录里的文件和行数，能读的只有这些 |
 | `read_file` | `path, offset?, limit?` | 读正文，默认前 200 行；装 pypdf / python-docx 时也能读 PDF 与 Word |
-| `ls` | `path?` | 分三段看：你给的文件、它的草稿、已产出的交付物 |
+| `ls` | `path?` | 分三段看：上传的文件、中间草稿、已产出的交付物 |
 | `write_file` | `path, content` | 写草稿区，同名覆盖就是改上一版 |
 | `save` | `target, content` | 正式落盘。target 六选一：`profile` / `report` / `projects` / `course` / `resume` / `portfolio` |
 | `rm` | `path` | 只删草稿；inbox 和 out 删不了 |

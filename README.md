@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.29.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.29.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -180,7 +180,7 @@ tests/               99 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.29.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.29.1-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -227,6 +227,8 @@ copy .env.example .env
 
 ## 使用说明
 
+首次打开没有会话，正文区给出起手说明与两个入口：新建任务、直接提问。侧栏此时为空，上传文件与生成产物后在此列出。
+
 ### 两种会话
 
 左上角「＋ 新建」提供两种会话：
@@ -266,7 +268,7 @@ copy .env.example .env
 
 ### 历史与回放
 
-右上角「历史」列出 `runs/` 下的每次运行，点击可重看每一步的工具、参数与返回。一次运行一个 JSON，`steps` 记录过程，`messages` 记录完整上下文，两者同时保存，因此既能复盘也能续聊。
+右上角「会话」列出 `runs/` 下的每次运行，点击可重看每一步的工具、参数与返回。一次运行一个 JSON，`steps` 记录过程，`messages` 记录完整上下文，两者同时保存，因此既能复盘也能续聊。
 
 <img src="docs/screenshots/03-sessions.png" alt="会话列表：区分对话与任务，带标题、目标与步数" width="900">
 

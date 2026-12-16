@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.29.0, implemented)
+> Version: 1.0 (matches 0.29.1, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
@@ -62,7 +62,7 @@ One external call: any OpenAI-compatible /chat/completions
 |---|---|---|
 | `read_docs` | `path?` | Lists uploaded files with line counts; these are the only files it can read |
 | `read_file` | `path, offset?, limit?` | Reads the body, first 200 lines by default; reads PDF and Word too when pypdf / python-docx are installed |
-| `ls` | `path?` | Three sections: your files, its drafts, delivered artifacts |
+| `ls` | `path?` | Three sections: uploaded files, working drafts, delivered artifacts |
 | `write_file` | `path, content` | Writes to the scratch area; overwriting the same name is how it revises |
 | `save` | `target, content` | Writes a real artifact. `target` is one of `profile` / `report` / `projects` / `course` / `resume` / `portfolio` |
 | `rm` | `path` | Deletes drafts only; inbox and out are off limits |
