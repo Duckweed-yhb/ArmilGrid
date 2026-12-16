@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.16.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.17.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -33,6 +33,8 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 左边是它干活的过程：每一把工具、传了什么参数、吐出什么，一条条排在时间线上。
 
 没有 Electron，没有 React，没有 npm。一个 Python 标准库的 HTTP 服务，加一个 HTML 文件。
+
+右上角「主题」里有六套配色：纸白、墨、夜蓝、苔、陶、石墨。前两套是浅色和深色，后面几套换的是冷暖倾向。选完记在浏览器里，下次进来还是那套；想临时看一眼，地址上加 `?theme=ink`，不会覆盖你已经选好的。
 
 想用命令行也行：
 

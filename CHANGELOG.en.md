@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-16
+
+Six themes, switchable at the top right. There used to be one palette: if it did not suit you, there was no way out. Every colour is a variable now, so a theme is just a different set of values.
+
+### Added
+
+- **Six palettes**: paper (cool grey + indigo, default), ink (near-black neutral + pale blue), dusk (deep blue + bright blue), moss (pale green + deep green), clay (sand + terracotta), graphite (grey scale, no hue at all)
+- **A picker**: "theme" at the top right, each row carrying a two-tone chip (page + accent) with a check on the current one. The choice goes into `localStorage` and is what you get next time
+- **`?theme=ink` as a preview**: affects this visit only, never overwrites the saved choice
+- **Paint before first render**: a few lines in `<head>` read localStorage first, so a dark theme does not flash white on the way in
+- Dark themes set `color-scheme: dark`, so scrollbars and form controls follow
+
+### Changed
+
+- **The last hard-coded colours became variables**: the empty stretch of a progress bar, the chevron, scrollbars, selection, the scrim, the label on a dark button, the darker step on hover. Those were literal values and would have shown as white patches on a dark theme
+- `font-weight: 640` → `600` everywhere: Segoe UI is not variable, so 640 went through synthetic bolding and blurred the edges
+
 ## [0.16.0] - 2026-12-16
 
 The whole look was replaced: warm cream, brown and serif everywhere gave way to a cool grey page, near-black type and a single indigo accent. The structure is unchanged.

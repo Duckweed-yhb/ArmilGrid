@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.16.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.17.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -33,6 +33,8 @@ The bottom of the right pane is **artifacts** — `career-profile.md`, `profile.
 On the left is the work itself: every tool call, the arguments it passed, what came back, one line at a time.
 
 No Electron, no React, no npm. A standard-library `http.server` plus a single HTML file.
+
+The **theme** menu at the top right carries six palettes: paper, ink, dusk, moss, clay, graphite — two of them dark, the rest shifting warm or cool. Your pick is remembered in the browser; `?theme=ink` previews one without overwriting it.
 
 The command line still works:
 

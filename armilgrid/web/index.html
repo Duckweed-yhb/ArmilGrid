@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ArmilGrid</title>
 <style>
+  /* 默认主题 paper。其余几套只换这里的变量，不动任何结构 */
   :root {
+    color-scheme: light;
     --bg: #fbfbfc;
     --card: #ffffff;
     --card-2: #f2f2f5;
@@ -17,15 +19,26 @@
     --accent: #3f4cd8;
     --accent-soft: rgba(63, 76, 216, .07);
     --on-accent: #ffffff;
+    /* 近黑按钮上的字，和 hover 时更黑的那一档 */
+    --on-ink: #ffffff;
+    --ink-hover: #000000;
+    /* 进度条的空档、折叠箭头、滚动条、选中背景 */
+    --rail: #d5d5dc;
+    --chev: #b6b6be;
+    --scroll: #dcdce1;
+    --scroll-hover: #c2c2c9;
+    --sel: rgba(63, 76, 216, .14);
+    --scrim: rgba(18, 18, 23, .3);
     --danger: #c8382c;
     --danger-soft: #fdf1ef;
+    --danger-ink: #ffffff;
 
     /* 圆角：外层 = 内层 + 内边距，避免嵌套面半径打架 */
     --r-lg: 10px;
     --r-md: 8px;
     --r-sm: 5px;
 
-    /* 面板和浮层用阴影抬起来，页面里的分隔仍然用 border */
+    /* 浮层用阴影抬起来，页面里的分隔仍然用 border */
     --shadow-sheet:
       0 0 0 1px rgba(18, 18, 23, .06),
       0 8px 24px -8px rgba(18, 18, 23, .14),
@@ -33,19 +46,153 @@
 
     --ease: cubic-bezier(.2, 0, 0, 1);
   }
+
+  /* 墨：近黑中性，字浅底深，强调是偏冷的浅蓝 */
+  [data-theme=ink] {
+    color-scheme: dark;
+    --bg: #16161a;
+    --card: #1d1d22;
+    --card-2: #26262d;
+    --ink: #f2f2f5;
+    --ink-2: #c2c2ca;
+    --mute: #85858e;
+    --line: #2e2e36;
+    --line-soft: #23232a;
+    --accent: #8b97ff;
+    --accent-soft: rgba(139, 151, 255, .13);
+    --on-accent: #14141a;
+    --on-ink: #14141a;
+    --ink-hover: #ffffff;
+    --rail: #3a3a44;
+    --chev: #6a6a74;
+    --scroll: #38383f;
+    --scroll-hover: #4a4a54;
+    --sel: rgba(139, 151, 255, .22);
+    --scrim: rgba(0, 0, 0, .62);
+    --danger: #f2776a;
+    --danger-soft: #2b1a19;
+    --danger-ink: #1a0e0d;
+    --shadow-sheet:
+      0 0 0 1px rgba(0, 0, 0, .55),
+      0 10px 28px -8px rgba(0, 0, 0, .6),
+      0 40px 72px -24px rgba(0, 0, 0, .72);
+  }
+
+  /* 夜蓝：比墨更冷、更蓝，强调是亮蓝 */
+  [data-theme=dusk] {
+    color-scheme: dark;
+    --bg: #0f141b;
+    --card: #151c25;
+    --card-2: #1c2531;
+    --ink: #e9eff7;
+    --ink-2: #b4c0cf;
+    --mute: #7a8899;
+    --line: #26313e;
+    --line-soft: #1b232d;
+    --accent: #5aa6ff;
+    --accent-soft: rgba(90, 166, 255, .13);
+    --on-accent: #08111a;
+    --on-ink: #08111a;
+    --ink-hover: #ffffff;
+    --rail: #2e3b4a;
+    --chev: #586778;
+    --scroll: #2e3b4a;
+    --scroll-hover: #3e4d60;
+    --sel: rgba(90, 166, 255, .24);
+    --scrim: rgba(2, 6, 12, .66);
+    --danger: #ff7d73;
+    --danger-soft: #2a1618;
+    --danger-ink: #1a0a0a;
+    --shadow-sheet:
+      0 0 0 1px rgba(0, 0, 0, .55),
+      0 10px 28px -8px rgba(0, 0, 0, .6),
+      0 40px 72px -24px rgba(0, 0, 0, .72);
+  }
+
+  /* 苔：浅底留一点绿，强调压到深绿 */
+  [data-theme=moss] {
+    color-scheme: light;
+    --bg: #f7faf6;
+    --card: #ffffff;
+    --card-2: #edf3ec;
+    --ink: #18211a;
+    --ink-2: #3b463d;
+    --mute: #79857b;
+    --line: #dfe8dd;
+    --line-soft: #ebf2e9;
+    --accent: #2c6b4a;
+    --accent-soft: rgba(44, 107, 74, .09);
+    --on-accent: #ffffff;
+    --on-ink: #ffffff;
+    --ink-hover: #000000;
+    --rail: #cddccd;
+    --chev: #b1bfb2;
+    --scroll: #d6e1d5;
+    --scroll-hover: #c0cebf;
+    --sel: rgba(44, 107, 74, .16);
+    --scrim: rgba(16, 26, 18, .3);
+  }
+
+  /* 陶：沙底配赤陶红 */
+  [data-theme=clay] {
+    color-scheme: light;
+    --bg: #fbf6f2;
+    --card: #ffffff;
+    --card-2: #f6ece5;
+    --ink: #211914;
+    --ink-2: #4a3c33;
+    --mute: #89786d;
+    --line: #ebded4;
+    --line-soft: #f4eae3;
+    --accent: #b0522e;
+    --accent-soft: rgba(176, 82, 46, .09);
+    --on-accent: #ffffff;
+    --on-ink: #ffffff;
+    --ink-hover: #000000;
+    --rail: #e1cfc3;
+    --chev: #c5b2a5;
+    --scroll: #e4d4c9;
+    --scroll-hover: #d1beb1;
+    --sel: rgba(176, 82, 46, .16);
+    --scrim: rgba(30, 20, 14, .3);
+  }
+
+  /* 石墨：一点彩色都没有，黑白灰走到底 */
+  [data-theme=graphite] {
+    color-scheme: light;
+    --bg: #f6f6f6;
+    --card: #ffffff;
+    --card-2: #eeeeee;
+    --ink: #101010;
+    --ink-2: #494949;
+    --mute: #898989;
+    --line: #e2e2e2;
+    --line-soft: #ececec;
+    --accent: #101010;
+    --accent-soft: rgba(0, 0, 0, .06);
+    --on-accent: #ffffff;
+    --on-ink: #ffffff;
+    --ink-hover: #000000;
+    --rail: #d4d4d4;
+    --chev: #b4b4b4;
+    --scroll: #dbdbdb;
+    --scroll-hover: #c3c3c3;
+    --sel: rgba(0, 0, 0, .14);
+    --scrim: rgba(0, 0, 0, .3);
+  }
   * { box-sizing: border-box; }
   *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  ::selection { background: rgba(63, 76, 216, .14); }
-  html { scrollbar-color: #d3d3d9 transparent; scrollbar-width: thin; }
+  ::selection { background: var(--sel); }
+  html { scrollbar-color: var(--scroll) transparent; scrollbar-width: thin; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    background: #dcdce1;
+    background: var(--scroll);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  ::-webkit-scrollbar-thumb:hover { background: #c2c2c9; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); background-clip: content-box; }
   body {
     margin: 0;
     background: var(--bg);
@@ -76,13 +223,13 @@
   }
   .mark i { display: block; background: var(--ink); border-radius: 1.5px; }
   .mark i:nth-child(2) { background: var(--accent); }
-  .mark i:nth-child(3) { background: #c9c9d1; }
+  .mark i:nth-child(3) { background: var(--rail); }
   header h1 {
     margin: 0;
     font-size: 15px;
     line-height: 1.2;
     letter-spacing: -.01em;
-    font-weight: 640;
+    font-weight: 600;
   }
   header .sub { color: var(--mute); font-size: 12.5px; }
   header .right { margin-left: auto; display: flex; gap: 2px; align-items: center; }
@@ -109,6 +256,62 @@
   }
   .ghost:hover { background: var(--card-2); color: var(--ink); }
   .ghost:active { background: #ebebef; }
+
+  /* 主题切换：一个小面板，色块比名字更好认 */
+  .picker { position: relative; display: flex; }
+  .themes {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: 156px;
+    padding: 5px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-sheet);
+    display: grid;
+    gap: 1px;
+  }
+  .themes[hidden] { display: none; }
+  .themes button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    text-align: left;
+    transition-property: background-color, color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+  .themes button:hover { background: var(--card-2); color: var(--ink); }
+  .themes button[aria-checked=true] { color: var(--ink); font-weight: 600; }
+  .themes button[aria-checked=true]::after {
+    content: '✓';
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .themes .sw {
+    flex: none;
+    display: flex;
+    width: 24px;
+    height: 14px;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+  }
+  .themes .sw i { display: block; flex: 1; }
+  .themes .sw i:last-child { flex: none; width: 7px; }
   main {
     flex: 1;
     display: grid;
@@ -179,7 +382,7 @@
   .md > :last-child { margin-bottom: 0; }
   .md h2, .md h3, .md h4, .md h5, .md h6 {
     font-family: inherit;
-    font-weight: 640;
+    font-weight: 600;
     line-height: 1.4;
     margin: 20px 0 8px;
     letter-spacing: -.011em;
@@ -316,7 +519,7 @@
     height: 40px;
     border: 1px solid var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--on-ink);
     border-radius: var(--r-md);
     font: inherit;
     font-size: 14px;
@@ -326,7 +529,7 @@
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  button[type=submit]:hover { background: #000; border-color: #000; }
+  button[type=submit]:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
   button[type=submit]:active { transform: scale(.96); }
   button:disabled { opacity: .4; cursor: default; }
   button:disabled:hover { background: var(--ink); border-color: var(--ink); }
@@ -387,7 +590,7 @@
     height: 0;
     border-left: 4px solid transparent;
     border-right: 4px solid transparent;
-    border-top: 5px solid #b6b6be;
+    border-top: 5px solid var(--chev);
     margin: 2px 0 0 4px;
     transition-property: transform;
     transition-duration: 150ms;
@@ -560,7 +763,7 @@
     margin: 0 0 9px;
     font: inherit;
     font-size: 15.5px;
-    font-weight: 640;
+    font-weight: 600;
     letter-spacing: -.01em;
     color: var(--ink);
   }
@@ -621,7 +824,7 @@
     cursor: pointer;
     border: 1px solid var(--danger);
     background: var(--danger);
-    color: #fff;
+    color: var(--danger-ink);
     font: inherit;
     font-size: 14px;
     font-weight: 500;
@@ -629,7 +832,7 @@
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  #stop:hover { background: #a82e24; border-color: #a82e24; }
+  #stop:hover { background: color-mix(in srgb, var(--danger) 86%, #000); border-color: color-mix(in srgb, var(--danger) 86%, #000); }
   #stop:active { transform: scale(.96); }
   #stop:disabled { opacity: .5; cursor: default; transform: none; }
   .ctx { padding: 0 0 0 4px; }
@@ -649,7 +852,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(18, 18, 23, .3);
+    background: var(--scrim);
     backdrop-filter: blur(2px);
   }
   .modal.hidden { display: none; }
@@ -700,12 +903,12 @@
     font-size: 13px;
     border: 1px solid var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--on-ink);
     transition-property: background-color, border-color, transform;
     transition-duration: 150ms;
     transition-timing-function: var(--ease);
   }
-  .row .primary:hover { background: #000; border-color: #000; }
+  .row .primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
   .row .primary:active { transform: scale(.96); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -715,6 +918,16 @@
     }
   }
 </style>
+<script>
+// 进页面先上色，避免先白一下再变深。?theme=ink 只影响这一次，不覆盖你的选择
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('theme');
+    document.documentElement.dataset.theme =
+      q || localStorage.getItem('armil_theme') || 'paper';
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <header>
@@ -724,6 +937,10 @@
   <span class="right">
     <button class="ghost" id="new-btn">新会话</button>
     <button class="ghost" id="hist-btn">历史</button>
+    <span class="picker">
+      <button class="ghost" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themes">主题</button>
+      <div class="themes" id="themes" hidden></div>
+    </span>
     <button class="ghost" id="set-btn">设置</button>
     <span class="state" id="state">空闲</span>
   </span>
@@ -1258,7 +1475,7 @@ async function loadGoal() {
   }
   html += '<p class="goal-note">'
     + (d.assessed
-      ? '深色是评估出来的水平，浅色是还差的。条子按 5 格算，右边留白是岗位没要求那么高。依据只有这一会话里的材料。'
+      ? '彩色块是评估出来的水平，灰块是还差的。条子按 5 格算，右边留白是岗位没要求那么高。依据只有这一会话里的材料。'
       : '还没评估。跑一轮，它读完材料才给分；现在只能看到岗位要求。')
     + '</p>';
   body.innerHTML = html;
@@ -1489,6 +1706,61 @@ pick.addEventListener('change', () => {
     materials.classList.remove('drag');
   }));
 materials.addEventListener('drop', (e) => uploadFiles(e.dataTransfer.files));
+
+const THEMES = [
+  { id: 'paper', name: '纸白', bg: '#fbfbfc', accent: '#3f4cd8' },
+  { id: 'ink', name: '墨', bg: '#16161a', accent: '#8b97ff' },
+  { id: 'dusk', name: '夜蓝', bg: '#0f141b', accent: '#5aa6ff' },
+  { id: 'moss', name: '苔', bg: '#f7faf6', accent: '#2c6b4a' },
+  { id: 'clay', name: '陶', bg: '#fbf6f2', accent: '#b0522e' },
+  { id: 'graphite', name: '石墨', bg: '#f6f6f6', accent: '#101010' },
+];
+
+const themeBtn = document.getElementById('theme-btn');
+const themeBox = document.getElementById('themes');
+
+function applyTheme(id, remember) {
+  document.documentElement.dataset.theme = id;
+  if (remember) {
+    try { localStorage.setItem('armil_theme', id); } catch (e) {}
+  }
+  for (const b of themeBox.querySelectorAll('button')) {
+    b.setAttribute('aria-checked', String(b.dataset.theme === id));
+  }
+}
+
+themeBox.innerHTML = THEMES.map(
+  (t) => `<button data-theme="${t.id}" aria-checked="false">
+    <span class="sw" style="background:${t.bg}"><i></i><i style="background:${t.accent}"></i></span>${t.name}
+  </button>`
+).join('');
+
+for (const b of themeBox.querySelectorAll('button')) {
+  b.onclick = () => {
+    applyTheme(b.dataset.theme, true);
+    themeBox.hidden = true;
+    themeBtn.setAttribute('aria-expanded', 'false');
+  };
+}
+
+themeBtn.onclick = (e) => {
+  e.stopPropagation();
+  themeBox.hidden = !themeBox.hidden;
+  themeBtn.setAttribute('aria-expanded', String(!themeBox.hidden));
+};
+
+document.addEventListener('click', (e) => {
+  if (themeBox.hidden) return;
+  if (themeBox.contains(e.target) || themeBtn.contains(e.target)) return;
+  themeBox.hidden = true;
+  themeBtn.setAttribute('aria-expanded', 'false');
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') themeBox.hidden = true;
+});
+
+applyTheme(document.documentElement.dataset.theme || 'paper', false);
 
 document.getElementById('new-btn').onclick = () => {
   localStorage.removeItem('armil_session');
