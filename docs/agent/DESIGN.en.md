@@ -1,7 +1,7 @@
 # ArmilGrid Agent · Design
 
-> Version: v0.1 (draft, pending review)
-> Status: planning stage — no development yet
+> Version: 1.0 (matches 0.27.0, implemented)
+> Status: Parts I and II are the pre-build design; Part III is the 2026-12-16 check against the code
 > One document answers three things: what this agent can do, how it is put together, and how far your Python has to go before building it yourself.
 > Related: [README.en.md](../../README.en.md) (front page) · skill layer [SKILL.en.md](../../SKILL.en.md) (capability source) · [methodology.en.md](../../references/methodology.en.md) (decision rules and data discipline)
 
@@ -11,7 +11,7 @@
 
 - [Part I — Capabilities](#part-i--capabilities)
 - [Part II — Architecture](#part-ii--architecture)
-- [Part III — Python prerequisites](#part-iii--python-prerequisites)
+- [Part III — Python prerequisites: what was estimated, what was actually used](#part-iii--python-prerequisites-what-was-estimated-what-was-actually-used)
 - [Appendix — Mapping to the skill layer](#appendix--mapping-to-the-skill-layer)
 
 ---
@@ -387,67 +387,70 @@ Three real runs (md resume / one-page PDF / table-formatted docx) all converged 
 
 ---
 
-## Part III — Python prerequisites
+## Part III — Python prerequisites: what was estimated, what was actually used
 
 > Answers one question: **to build this project, how far into `python-100-days` do you have to go?**
-> Written 2026-10-18 · based on §2.6 stack options plus the structural kinship with hello-agents
-> Conclusion: **`Day22`** (= the 20 lessons of "01 Python language basics" plus the first 2 of "02 Python in practice")
+> Written 2026-10-18 · revisited 2026-12-16 (the project is at 0.27.0, every feature shipped)
+> Conclusion: **`Day22` is enough. The asyncio lesson in `Day31`, added back then, was never needed.**
 
 ### 3.1 In one line
 
-**`Day22` is enough to start**; add the **asyncio lesson in `Day31`**.
-
-Why: this project has the same shape as hello-agents (agent runtime + tool set + memory), so **its Python bar is hello-agents' bar**.
+`Day22` is enough to start, and 0.27.0 never went past it. Why: this project has the same shape as hello-agents (agent runtime + tool set + memory), so **its Python bar is hello-agents' bar**.
 
 `Day22` = `02-Python语言应用\Day22.对象的序列化和反序列化.md` (JSON / pickle)
 
-### 3.2 Two premises to see first
+That was an inference on paper. Counting the actual code: fourteen Python files, 3181 lines, zero `from typing`, zero `dataclass`, zero `asyncio`; the only third-party import is pywebview (in `desktop.py` alone, and `serve` runs without it). The other seventeen standard-library modules all sit inside the first 22 lessons.
 
-1. **The project is still in the "planning stage"** ([README.en.md](../../README.en.md): "design stage — documents only") → **today's Python bar is lower than the final one**.
-2. **The stack is not settled yet** (§2.6 is still a suggestion table, ending with "planning direction, not a settled stack") → this part follows the **current direction**; update it once the stack is finalised.
+### 3.2 Two premises written back then, neither still true
 
-### 3.3 Acceptance criteria
+1. ~~The project is still in the "planning stage"~~: it is at 0.27.0, installable and released.
+2. ~~The stack is not settled~~: settled as standard library plus pywebview — no framework, no ORM, no vector store, no pandas. The options §2.6 rejected (pydantic, vector search, LangGraph) were never revisited on the way to 0.27.0.
 
-| # | Ability | How to verify |
+Both are kept because they explain why the bar was set at "enough to start" rather than "enough to change". In practice: **building was easier than estimated, changing was harder** — the most expensive rounds were not features but pulling the data boundaries (§2.8.2) and the prompts (§2.8) back into line.
+
+### 3.3 The acceptance criteria, mapped to actual code
+
+| # | Ability as written then | Where it landed |
 |---|---|---|
-| 1 | Write functions and classes (a tool set is just a class's methods) | Write a class with two methods without references |
-| 2 | File reads/writes + `try/except` (the "long-term profile + memory" live in files) | Read and write a `career-profile.json` |
-| 3 | **JSON serialisation/deserialisation** | Save the nine modules' output as JSON and read it back |
-| 4 | Read `typing` (`List/Dict/Optional/Any`) | Follow hello-agents chapter 4 without stalling |
-| 5 | venv + pip + `.env` | Set up the environment yourself and run hello-agents ch1 |
-| 6 | (Only needed for stage five) a data interface for the dashboard | Aggregate chart data with pandas |
+| 1 | Functions and classes (a tool set is a class's methods) | The 15 tools are module-level functions in `tools.py`, dispatched by name through `REGISTRY`; `Workspace`, `Trace` and `Config` are the classes |
+| 2 | File IO and `try/except` | `Workspace.safe_in()` is the single boundary: `../..`, absolute paths and drive letters all return `None`; every `except` is narrow |
+| 3 | **JSON serialisation** | 25 `json.load(s)` and 10 `json.dump(s)` calls; `target.json`, `meta.json`, `trace.json`, `interviews.json` are all JSON |
+| 4 | Read `typing` (`List/Dict/Optional/Any`) | Not used once. Signatures say `dict`, `list[str]`, `str | None` — builtin generics were enough |
+| 5 | venv + pip + `.env` | `.venv`; `.env` is read and written by hand (`config.py`, sixty lines, `load_env` / `save_env`), **no `python-dotenv`** |
+| 6 | (Stage five) a data interface for the dashboard | No dashboard. The right column is hand-written HTML calling `goal_view()`, which returns JSON directly |
 
-**Lower bound**: run hello-agents' `code\chapter1\FirstAgentTest.py` (matches §2.2 and §2.3.1).
-**Upper bound**: write a minimal agent of your own with tool calling plus memory files.
+**Lower bound** (run hello-agents ch1) was the 2026-10 wording. **Upper bound** — write a minimal agent of your own with tool calling and memory files — is now this project itself, only bigger: workspace isolation, trace replay, 15 tools and 7 regression cases.
 
-### 3.4 Mapping: which 100-days lessons go where
+### 3.4 Mapping: which 100-days lessons went where
 
 | 100-days | Content | Where it is used here |
 |---|---|---|
-| Day01–17 | Syntax → functions | Tool functions for the nine modules |
-| Day18–20 | Object orientation | Agent runtime, tool set, dashboard data model |
-| Day21 | File IO and exceptions | Profile, course files, review records ("data ownership") |
-| **Day22** | **JSON serialisation** | The single exchange format for profile/courses/dashboard is Markdown/JSON (§2.2, last line) |
-| Day31 (asyncio lesson) | Async | Proactive orchestration / concurrent tool calls |
-| Day72–75 (as needed) | pandas | Dashboard data aggregation |
+| Day01–17 | Syntax → functions | The 15 tools in `tools.py`, path resolution in `workspace.py` |
+| Day18–20 | Object orientation | `Workspace`, `Trace`, `Config` |
+| Day21 | File IO and exceptions | `workspace.py`, `trace.py`, `config.py`; not one bare `except` |
+| **Day22** | **JSON serialisation** | All four on-disk formats (`target` / `meta` / `trace` / `interviews`) |
+| ~~Day31 (asyncio lesson)~~ | ~~Async~~ | **Not used.** Concurrency comes from `threading`: one thread per request in `server.py`, `contextvars` for the current session |
+| ~~Day72–75~~ | ~~pandas~~ | **Not used.** No dashboard |
 
 ### 3.5 Skip for now
 
 Django (Day46–60) · web scraping (Day61–65) · Excel/PDF/image/email (Day23–29) · machine learning (Day81–90)
 
-> Databases (Day36–45) **depend on the choice**: if "memory shape" ends up as a vector store or a database, bring Day36–44 forward.
+> Databases (Day36–45): **never touched**. Everything lives in files; sessions are indexed by `meta.json`, there is no SQL.
 
-### 3.6 Gaps: not taught by python-100-days, but used here
+### 3.6 Gaps: not taught by python-100-days, as actually filled
 
-| Gap | Note | How to fill it |
+| Gap | Note | How it was solved |
 |---|---|---|
-| **venv + pip, in earnest** | Needed on day one | One read-through of the commands (100-days mentions it only in passing) |
-| **`.env` environment variables** | API key handling | `python-dotenv` |
-| **Type hints (`typing`)** | Tool signatures, state machine definitions | Learn as you go |
-| **pydantic** | Structured output/validation (the schema relies on it) | Learn as you go |
-| **Vector index / embedding retrieval** | Required by §2.3.3 (keywords first, vectors later) | 100-days only has NumPy (Day66–68); pick a vector store separately |
-| **Agent orchestration framework** | §2.6 candidates: LangGraph / lightweight in-house state machine | Learn as you go (in-house first, as this document suggests) |
-| **Dashboard front end** | §2.6: ECharts / HTML panel | "Day32-33 web front-end intro" is not enough; add on top |
+| **venv + pip usage** | Needed on day one | Read the commands once (100-days only mentions them in passing) |
+| **HTTP serving** | `http.server` is not in 100-days | Hand-rolled `BaseHTTPRequestHandler` plus a route table; no framework |
+| **Concurrency** | A request has to be interruptible | `threading.Thread` + `contextvars` |
+| **Desktop shell** | It opens as a window, not a tab | `pywebview`, sixty lines in `desktop.py` |
+| **Packaging** | The other machine has no Python | PyInstaller, one `.spec` file |
+| ~~pydantic~~ | Rejected: zero dependencies, structured output as dicts with manual checks (§2.6) | Hand-written all the way to 0.27.0, no regrets |
+| ~~Vector index / embedding search~~ | Rejected: keyword filtering suffices | Still not needed |
+| ~~Agent framework (LangGraph)~~ | Rejected: hand-rolled loop | The loop is `loop.py`, a bit over two hundred lines |
+| **Front end** | §2.6 suggested ECharts / HTML panel; "Day32-33 Web front end" is not enough | One hand-written `index.html` (about 2400 lines), no build step |
 
 ### 3.7 Who this is for
 
