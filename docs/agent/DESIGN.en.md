@@ -265,7 +265,7 @@ ArmilGrid/
 ├── armilgrid/                    agent-layer code
 │   ├── loop.py                   the while loop; accepts injected model and messages
 │   ├── budget.py                 context budget: truncate + fold
-│   ├── tools.py                  twelve tools + schemas
+│   ├── tools.py                  thirteen tools + schemas
 │   ├── workspace.py              session workspace: inbox / work / out / data + bounds check
 │   ├── server.py                 local server: sessions, uploads, runs, history
 │   ├── evals.py / check.py       replay evals / self-check

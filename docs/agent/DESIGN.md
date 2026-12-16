@@ -281,7 +281,7 @@ ArmilGrid/
 ├── armilgrid/                    Agent 层代码
     ├── loop.py                   while 循环，支持注入 model 与 messages
     ├── budget.py                 上下文预算：截断 + 折叠
-    ├── tools.py                  十二把工具 + schema
+    ├── tools.py                  十三把工具 + schema
     ├── workspace.py              会话工作区：inbox / work / out / data + 越界判定
     ├── server.py                 本地服务：会话、上传、起一轮、历史
     ├── evals.py / check.py       回放评测 / 自检

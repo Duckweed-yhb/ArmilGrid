@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.24.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -19,7 +19,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | 层 | 是什么 | 在哪 | 状态 |
 |---|---|---|---|
 | **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 可用 |
-| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 十二把工具 + 界面 + 回放评测 |
+| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 十三把工具 + 界面 + 回放评测 |
 
 <img src="docs/screenshots/01-task.png" alt="任务视图：左边是它调工具的过程，右边是目标面板、文件和产物" width="900">
 
@@ -27,7 +27,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.23.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.24.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开，exe 旁边会生成 `.env` 和一个 `runs\`。点右上「设置」填接口地址、key、模型名，保存就生效。默认填的是 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
@@ -134,7 +134,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## Agent 层：有哪些能力
 
-十二把工具，一个循环。
+十三把工具，一个循环。
 
 | 工具 | 参数 | 干什么 |
 |---|---|---|
@@ -148,6 +148,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | `radar` | 无 | 六维能力条形图，落 `radar.md` |
 | `quiz` | `action, topic, count, qid` | 题库抽题、揭晓答案 |
 | `company` | `name` | 查公司库里的招聘流程 |
+| `apply` | `company, role, status?, date?, note?` | 记一条投递。同公司同岗位再记是更新，不是新增 |
 | `funnel` | 无 | 投递记录的各级数量与占比 |
 | `save` | `target, content` | 六种落盘：profile / report / projects / course / resume / portfolio |
 
@@ -178,7 +179,7 @@ python -m armilgrid "看看我差什么"
 |---|---|---|
 | `questions.json` | 面试与笔试题，每题带参考答案 | 52 道：Python 12、Agent 14、LLM 10、算法 8、计算机基础 8 |
 | `companies.json` | 做 LLM / Agent 的公司，按城市和岗位方向 | 20 家，只写公开的产品线，**不写面经和流程** |
-| `applications.json` | 用户的投递记录 | 空。投了才写 |
+| `applications.json` | 投递记录的模板 | 空。真记录不在这里，见下 |
 
 题都是通用题，不是哪家的原题——外面流传的"某某公司原题"大多是编的。公司库里的 `process` 字段一律留空：每家的流程随年份和部门变，公开信息里没有稳定版本，写一个像样的反而害人。查的时候它会说：
 
@@ -186,15 +187,14 @@ python -m armilgrid "看看我差什么"
 流程：未记录（投递前以官网校招页为准）
 ```
 
-`applications.json` 空着开箱，`funnel` 会告诉你字段怎么填：
+**投递记录不在会话里。** 标尺是"这个岗位要什么"，一个会话一份说得通：同时投两个方向，两套标尺互不干扰。投递记录记的是"我已经投了哪些"，换个会话再看还是同一份事实——所以它落在安装目录下的一个 `applications.json` 里（开发时是仓库根），跨会话共用。空着的时候，`funnel` 会让你用 `apply` 记，不用自己去编 JSON：
 
 ```
-applications.json 里还没有投递记录。先往里加一条
-（字段：company / role / date / status / note，status 取 applied、written、
-interview、offer、rejected 之一），再来统计。
+已记录：字节跳动｜Agent 应用开发实习生｜applied（2026-12-16）
+共 1 条：applied 1
 ```
 
-这不是偷懒：预填几条假投递，转化率就成了好看的空话。
+同一家公司同一个岗位再记一次是**更新**，不是新增——投递是同一件事的进展，重复记会把转化率算成两倍。
 
 空库时的行为也保留着——一个 agent 最坏的表现不是答不出，是拿模板充数，让你以为它有内容。
 
@@ -320,7 +320,7 @@ armilgrid/
   __main__.py   命令行入口：跑一轮 / --resume 续聊 / serve / eval / check
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
   budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
-  tools.py      十二把工具的函数 + schema
+  tools.py      十三把工具的函数 + schema
   workspace.py  一次会话一个工作区：inbox / out / data，以及越界判定
   server.py     本地服务：会话、上传、起一轮、设置、停止、历史
   llm.py        一次 HTTP，不重试，不吞错误
@@ -339,7 +339,7 @@ data/                默认标尺与库，每次开新会话复制一份进去
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
   questions.json     题库：52 道，带参考答案
   companies.json     公司库：20 家，面经与流程留空
-  applications.json  投递记录：空着开箱，投一次记一条
+  applications.json  投递记录的模板；真记录在安装目录（开发时是仓库根）
 runs/                会话。每次一个目录：
   <时间戳>/inbox/      用户上传的材料
   <时间戳>/work/       它的草稿区：中间稿、样本、多文件方案

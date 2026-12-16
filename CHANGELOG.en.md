@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-16
+
+Until now the application log had to be written by hand. `funnel` read it and computed the ratios, but none of the tools could add a row — say "I applied to ByteDance, note it down" and the model could only answer "go edit applications.json yourself". This release adds that tool, and moves the log out of the sessions on the way.
+
+### Added
+
+- **`apply(company, role, status?, date?, note?)`**: records one application. `status` is one of five values, an empty date means today, and something like "Dec 16" is rejected with an explanation of the expected shape
+- **Same company plus same role updates the row instead of adding one**: an application is one thing progressing, and a duplicate counts the conversion twice
+- **`tools/check_commits.py`**: validates commit messages against Conventional Commits; CI gains a `Commit message` step
+- **A "Commit messages" section in CONTRIBUTING**: the type table, which scope names to use, four examples
+
+### Changed
+
+- **The application log is no longer copied into each session.** A rubric is "what this role wants", so one per session makes sense — apply to two directions and the two scales do not interfere. The log records "what I have already applied to"; open another session and it is the same fact. It now sits in one `applications.json` next to the install (the repository root when running from source), and `data/applications.json` is only the template
+- **Records in older sessions are not lost**: while the shared file does not exist, `funnel` and `apply` read the old copy inside the session first, and carry it over on the first write
+- **Writes take a lock**: under the UI several sessions may record at once; they now write one at a time instead of overwriting each other
+- **`funnel`'s empty state changed its wording**: from "add one yourself" to "tell me when you apply and I will record it with apply"
+- The tool list in the system prompt gains `apply`; tests go from 77 to 83
+
 ## [0.23.0] - 2026-12-16
 
 It has something to look up the moment you install it. The previous builds handed over a shell: `quiz` said the question bank was empty, `company` said the company database was empty, `funnel` said there were no applications yet — three tools waiting to be fed, and the user had no idea what to feed them.

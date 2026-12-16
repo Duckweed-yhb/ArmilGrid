@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.24.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -19,7 +19,7 @@ The repository holds two layers:
 | Layer | What it is | Where | Status |
 |---|---|---|---|
 | **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available |
-| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Twelve tools + a UI + replay evals |
+| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Thirteen tools + a UI + replay evals |
 
 <img src="docs/screenshots/01-task.png" alt="Task view: the tool calls on the left, the goal panel, files and artifacts on the right" width="900">
 
@@ -27,7 +27,7 @@ Left is the work, right is the result. The resume was uploaded by the user; that
 
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.23.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.24.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save — it takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 
@@ -129,9 +129,9 @@ Folding is not deletion: the originals stay in the trace under `runs/`. The UI s
 
 `MAX_TOKENS` overrides the budget.
 
-## The agent layer: twelve tools
+## The agent layer: thirteen tools
 
-Twelve tools, one loop.
+Thirteen tools, one loop.
 
 | Tool | Arguments | What it does |
 |---|---|---|
@@ -145,6 +145,7 @@ Twelve tools, one loop.
 | `radar` | none | Six-axis capability bars, written to `radar.md` |
 | `quiz` | `action, topic, count, qid` | Draws questions, reveals answers |
 | `company` | `name` | Interview process from the company database |
+| `apply` | `company, role, status?, date?, note?` | Records an application. Same company plus same role updates the row instead of adding one |
 | `funnel` | none | Counts and ratios at each application stage |
 | `save` | `target, content` | Six targets: profile / report / projects / course / resume / portfolio |
 
@@ -175,7 +176,7 @@ Three JSON files under `data/`, all populated out of the box:
 |---|---|---|
 | `questions.json` | Interview and written-test questions, each with a reference answer | 52: Python 12, Agent 14, LLM 10, algorithms 8, CS basics 8 |
 | `companies.json` | Companies that build LLM / agent products, by city and role area | 20, public product lines only — **no interview reports or stages** |
-| `applications.json` | Your applications | Empty. It fills as you apply |
+| `applications.json` | The template for your application log | Empty. The real log is not here — see below |
 
 The questions are generic, not anyone's leaked originals — most "company X's real question" lists circulating online are invented. Every `process` field in the company library is left blank: hiring stages change with the year and the team, no stable public version exists, and a plausible-looking guess does more harm than a blank. Ask it and it answers:
 
@@ -183,15 +184,14 @@ The questions are generic, not anyone's leaked originals — most "company X's r
 Stages: not recorded (check the company's own careers page before applying)
 ```
 
-`applications.json` ships empty and `funnel` explains the shape:
+**The application log does not live in a session.** A rubric is "what this role wants", so one per session makes sense: apply to two directions and the two scales do not interfere. The log records "what I have already applied to" — open another session tomorrow and it is the same fact. So it sits in one `applications.json` next to the install (the repository root when running from source), shared across sessions. Empty, `funnel` tells you to record with `apply` rather than hand-editing JSON:
 
 ```
-applications.json has no applications yet. Add one first
-(fields: company / role / date / status / note, status being one of
-applied, written, interview, offer, rejected), then come back for stats.
+Recorded: ByteDance | Agent application development intern | applied (2026-12-16)
+1 in total: applied 1
 ```
 
-That is not laziness: pre-filling a few fake applications turns the conversion numbers into a nice-looking lie.
+Recording the same company and role again **updates** the row rather than adding one: an application is one thing progressing, and a duplicate counts the conversion twice.
 
 The old behaviour is still there for empty files — the worst thing an agent can do is not "fail to answer", it is filling the hole with a template so you believe there is content.
 
@@ -316,7 +316,7 @@ armilgrid/
   __main__.py   CLI entry: one run / --resume / serve / eval / check
   loop.py       the while loop: ask the model → run tools → feed results back → ask again
   budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      twelve tools, functions plus schemas
+  tools.py      thirteen tools, functions plus schemas
   workspace.py  one workspace per session: inbox / out / data, and the bounds check
   server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call. no retry, no swallowed errors
@@ -335,7 +335,7 @@ data/                default rubric and databases, copied into every new session
   target.json        the role rubric (six axes, 0-5 each)
   questions.json     question bank: 52, each with a reference answer
   companies.json     company database: 20, stages and interview reports left blank
-  applications.json  application log: empty out of the box, one row per application
+  applications.json  template for the log; the live log sits next to the install
 runs/                sessions, one directory each:
   <timestamp>/inbox/      what the user uploaded
   <timestamp>/out/        artifacts from this session
