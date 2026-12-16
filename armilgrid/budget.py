@@ -37,7 +37,7 @@ def trim(text: str, limit: int = 3800) -> str:
     return f"{text[:head]}\n…（中间省略 {cut} 字，原文在 trace 里）…\n{text[-tail:]}"
 
 
-def fit(messages: list[dict], budget: int = 24000, per_result: int = 3800) -> tuple:
+def fit(messages: list[dict], budget: int = 65536, per_result: int = 3800) -> tuple:
     """把消息压进预算。返回 (新消息列表, 统计)。不改动传入的列表。"""
     out = [dict(m) for m in messages]
     before = sum(estimate(m.get("content") or "") for m in out)

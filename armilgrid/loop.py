@@ -227,7 +227,10 @@ def _loop(question, cfg, out_dir, on_event, messages, model, ws, should_stop=Non
             return "已停下。"
 
         # 进模型之前先量一次：这一轮要花多少，超了就折，折了多少要留痕
-        msgs, stat = budget_mod.fit(msgs, cfg.budget)
+        # 单条截断的上限跟着总预算走：64k 的窗口没必要把一条工具结果压到 3800 字，
+        # 那样读到一半的简历又要靠模型重新调一次工具。
+        per_result = max(3800, cfg.budget // 8)
+        msgs, stat = budget_mod.fit(msgs, cfg.budget, per_result)
         if stat["trimmed"] or stat["folded"]:
             trace.add(step, "budget", None, stat)
             emit("budget", step=step, **stat)

@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from . import config
 from .config import Config, load_env, save_env
 from .loop import new_messages, run
 from .paths import bundle_dir, env_file, home
@@ -226,6 +227,11 @@ def config_dict() -> dict:
         "max_steps": cfg.max_steps,
         "max_tokens": cfg.budget,
         "session_header": cfg.session_header,
+        "env_path": str(env_file()),
+        "limits": {
+            "steps": [config.STEPS_MIN, config.STEPS_MAX],
+            "tokens": [config.BUDGET_MIN, config.BUDGET_MAX],
+        },
     }
 
 
@@ -418,9 +424,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not value:
                     continue  # 空值表示"这一项不改"，别把已有的 key 洗掉
                 upd[env_key] = value
-            for num in ("MAX_STEPS", "MAX_TOKENS"):
-                if num in upd and not upd[num].isdigit():
+            for num, (low, high) in (
+                ("MAX_STEPS", (config.STEPS_MIN, config.STEPS_MAX)),
+                ("MAX_TOKENS", (config.BUDGET_MIN, config.BUDGET_MAX)),
+            ):
+                if num not in upd:
+                    continue
+                if not upd[num].isdigit():
                     self._json({"error": f"{num} 要正整数"}, 400)
+                    return
+                if not low <= int(upd[num]) <= high:
+                    self._json({"error": f"{num} 要在 {low} 到 {high} 之间"}, 400)
                     return
             if not upd:
                 self._json({"error": "没有要改的东西"}, 400)

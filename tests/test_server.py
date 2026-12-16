@@ -17,6 +17,30 @@ from armilgrid.trace import Trace
 from armilgrid.workspace import Workspace
 
 
+class ConfigTest(unittest.TestCase):
+    """两个数字输入项。界面上手滑填错了，程序该自己兜住，而不是跑不动。"""
+
+    def test_defaults_are_filled(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            for k in ("MAX_TOKENS", "MAX_STEPS"):
+                os.environ.pop(k, None)
+            cfg = Config()
+            self.assertEqual(cfg.budget, 65536)
+            self.assertEqual(cfg.max_steps, 12)
+
+    def test_out_of_range_is_clamped(self):
+        with mock.patch.dict(os.environ, {"MAX_TOKENS": "10", "MAX_STEPS": "999"}, clear=False):
+            cfg = Config()
+            self.assertEqual(cfg.budget, 4000)
+            self.assertEqual(cfg.max_steps, 60)
+
+    def test_garbage_falls_back_to_default(self):
+        with mock.patch.dict(os.environ, {"MAX_TOKENS": "6万", "MAX_STEPS": ""}, clear=False):
+            cfg = Config()
+            self.assertEqual(cfg.budget, 65536)
+            self.assertEqual(cfg.max_steps, 12)
+
+
 class RunStateTest(unittest.TestCase):
     def test_events_collected_in_order(self):
         with tempfile.TemporaryDirectory() as td:
