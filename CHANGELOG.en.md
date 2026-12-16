@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+The README explained how to use each feature but not how it is put together or what it refuses to do, so a reader could not tell which parts of those four thousand lines were engineering judgement. This version reorganises it around structure, trade-offs and limits. No feature description was cut.
+
+### Changed
+
+- **New "How it is built"**: one data-flow diagram (UI, local server, loop, tools, workspace), three design notes, then the directory tree
+- **"Why so few parameters" becomes "Three places it does not improvise"**: few parameters, validate before writing, missing data stated as missing, each with its cost
+- **New "Limits"**: five things it will not do (OCR, cloud sync, RAG, real questions, judging), each with the reason; packaging explicitly Windows x64 only
+- **Section order fixed**: "Running from source" and "Layout" move out from under "Self-check", and "Layout" joins "How it is built"
+- **Counts corrected**: tests 86 to 96, replay cases 5 to 7
+
 ## [0.25.0] - 2026-12-16
 
 The flow broke here: it could pick a role, score it and hand over a project, but nothing read the resume itself, and there was nowhere to practise saying the answers out loud. This version closes the second half of that line and takes the tool count from thirteen to fifteen.

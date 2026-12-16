@@ -23,9 +23,76 @@
 | Skill | 一份指令，九个模块。贴进任何 AI 助手，它按同一套流程带你走 | `skill/` |
 | Agent | 把九个模块做成十五把工具，加一个自己决定下一步调什么的循环，套上界面 | `armilgrid/` |
 
+十五把工具写在 13 个模块里，约 3000 行 Python；界面是一个 HTML 文件，没有构建步骤；测试 96 条。运行时只有 `pywebview` 一个第三方包，打包成 exe 后连 Python 都不用装。
+
 <img src="docs/screenshots/01-task.png" alt="任务视图：左边是工具调用过程，右边是目标面板、文件和产物" width="900">
 
 左边是它调工具的过程，右边是这一趟的目标、文件和产物。简历由用户自己上传，它只读得到工作区里的东西。
+
+## 怎么搭的
+
+```text
+单页界面（原生 JS，无构建）
+   │  HTTP + 轮询，只走本机
+本地服务 server.py（http.server：起一轮、上传、停止、历史）
+   │
+循环 loop.py ── 问模型 ──▶ 任何 OpenAI 兼容接口
+   │              ▲
+   │              └─ 工具结果塞回 messages，再问一遍
+   └─ tools.py 十五把工具 ──▶ 会话工作区 inbox / work / out
+```
+
+一次请求走五件事：读配置、拼上下文（超预算就从旧到新折叠）、问模型、执行它要的工具、把结果写回上下文。循环不知道下一步该干什么，那是模型的判断；循环只保证每一步有上限、有记录、出错能回灌。
+
+- **服务在本地**：没有账号，也没有多端，窗口关掉服务就停。
+- **一轮一个 trace**：`runs/<时间>/trace.json` 里同时存 `steps`（人看的过程）和 `messages`（模型看的上下文）。只存过程能复盘不能续聊，只存上下文看得见字看不出为什么。
+- **工作区分三块**：`inbox` 只读，是你给的事实；`work` 是它的草稿；`out` 只有 `save` 能写。中间稿不混进产物，界面那栏才不会一半是半成品。
+
+### 目录
+
+```
+armilgrid/
+  __main__.py   命令行入口：跑一轮 / --resume 续聊 / serve / eval / check
+  loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
+  budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
+  tools.py      十五把工具的函数 + schema
+  workspace.py  一次会话一个工作区：inbox / work / out / data，以及越界判定
+  server.py     本地服务：会话、上传、起一轮、设置、停止、历史
+  llm.py        一次 HTTP，不重试，不吞错误
+  trace.py      一次运行落一个 JSON：过程 + 上下文
+  check.py      自检：离线项打勾，真模型项按 runs/ 里的实据判断
+  evals.py      回放跑 case，比对工具序列、产物、确定性
+  config.py     环境变量
+  paths.py      东西放在哪：装了 exe 会换到能写的地方，开发时还是仓库根
+  desktop.py    桌面窗口：找一个空端口，起服务，把窗口指过去
+  web/
+    index.html  界面，原生 JS，无构建
+start.bat       双击启动：起服务 + 开浏览器
+ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
+evals/cases/    七个固定任务集，每个带录好的模型回复与断言
+data/                默认标尺与库，每次开新会话复制一份进去
+  target.json        目标岗位的能力标尺（六项，每项 0-5 分）
+  questions.json     题库：52 道，带参考答案
+  companies.json     公司库：20 家，面经与流程留空
+  applications.json  投递记录的模板；真记录在安装目录（开发时是仓库根）
+  interviews.json    模拟面试的场次；同样在安装目录，首场跑完才生成
+runs/                会话。每次一个目录：
+  <时间戳>/meta.json   这是对话还是任务、叫什么、要达成什么
+  <时间戳>/inbox/      用户上传的材料
+  <时间戳>/work/       它的草稿区：中间稿、样本、多文件方案
+  <时间戳>/out/        这次会话的产物
+  <时间戳>/data/       这次会话的标尺副本
+  <时间戳>/trace.json  全过程 + 上下文
+skill/               配方：九大模块的指令与配套材料
+  SKILL.md
+  references/        评分口径与数据纪律
+  templates/         项目与课程的起点骨架
+  examples/          完整对话示例
+docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
+tests/               96 条测试，含端到端流程、边界与服务端事件收集
+```
+
+验收标准在 `docs/agent/DESIGN.md` §2.9，五条，缺一条不算做完。技术栈每一行都记了否掉了谁、为什么，见 §2.6。
 
 ## 装起来用
 
@@ -53,6 +120,24 @@
 ```
 
 产物在 `dist\ArmilGrid\`，整个文件夹拷到没装 Python 的机器上也能开。只想看源码就双击 `start.bat`，浏览器会打开 `http://127.0.0.1:8770`。
+
+### 从源码跑
+
+```powershell
+python -m venv .venv
+copy .env.example .env
+# 打开 .env，填 LLM_API_KEY（任何 OpenAI 兼容接口都行）
+```
+
+然后双击 `start.bat`，或者：
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid "看看我的职业档案里都有什么"
+```
+
+没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`，核心功能 `pip install` 是空的。
+
+只有两样可选：PDF 简历（`pip install pypdf`）和 Word 简历（`pip install python-docx`）。装了就能直接读文字，不装整个项目照样跑，对应格式会明确回一句「这台机器没装 pypdf / python-docx，读不了」，不瞎猜内容。Word 会把表格拍平成 `a | b | c`，很多简历用表格排版，只读段落等于只看一半。扫描件（没有文字层的 PDF）和整页图片的 docx 读不了，那要 OCR，不在这个项目范围内。
 
 ## 界面
 
@@ -176,9 +261,13 @@ python -m armilgrid "看看我差什么"
 
 模拟面试一次一道题，答完立刻记你的原话。收场时落两处：本场报告进 `out/interview-<时间>.md`，一行摘要进安装目录的 `interviews.json`，跟投递记录并排。换个会话问「我练了几场、均分多少」，答案是同一份。
 
-### 参数为什么这么少
+### 三处不让它自由发挥
 
-`gap` 和 `save` 不留路径参数，路径写死在 `tools.py` 里。模型没有填错的余地，调用成功率就上去了。工具看着越灵活，模型越容易用错；宁可多一把工具，也别给一把工具加五个参数。
+1. **参数少**：`gap` 和 `save` 不留路径参数，路径写死在 `tools.py`。模型没有填错的余地。工具看着越灵活，模型越容易用错；宁可多一把工具，也别给一把工具加五个参数。
+2. **先验后写**：落盘前先校验。简历引文不在原文里就拒收，总分由工具相加，题没答完不许收场，标尺空着不打分。宁可不写，也不写一份错的进去。
+3. **缺数据就说缺**：公司流程一栏全空，题库空着就说空。空着你会去查，编的你不会，这是两者最大的区别。
+
+代价是它看起来没那么全能：问某家公司的面试流程，它答「未记录」。
 
 ### 加一把工具
 
@@ -213,7 +302,7 @@ python -m armilgrid "看看我差什么"
 
 改一句 prompt、动一下工具参数，不跑一遍不知道坏没坏。跑真模型要花钱、要等，还分不清这次失败是代码坏了还是模型抽风。
 
-`evals/cases/` 里五个 case，模型该回什么已经录死，剩下的全链路（循环、参数解析、工具、预算、落盘）每次秒级跑一遍，零成本。
+`evals/cases/` 里七个 case，模型该回什么已经录死，剩下的全链路（循环、参数解析、工具、预算、落盘）每次秒级跑一遍，零成本。
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid eval
@@ -223,7 +312,7 @@ python -m armilgrid "看看我差什么"
 [通过] 01-read-gap.json  读档案 → 打分 → 算差距
         工具：read_docs → save → gap
 ...
-5 / 5 通过
+7 / 7 通过
 ```
 
 加 `--twice` 会把同一 case 跑两遍并比对产物字节。结论稳定不是因为模型稳定，是因为结论来自工具，换个措辞也不会飘。
@@ -274,69 +363,19 @@ python -m armilgrid "看看我差什么"
 
 待验就是待验，没跑过不画勾。
 
-### 跑起来
+## 边界
 
-```powershell
-python -m venv .venv
-copy .env.example .env
-# 打开 .env，填 LLM_API_KEY（任何 OpenAI 兼容接口都行）
-```
+写清不做什么，比写清做了什么有用：
 
-然后双击 `start.bat`，或者：
+| 不做 | 为什么 |
+|---|---|
+| OCR | 扫描件、整页图片的简历读不了。挂一个识别服务，就把一个能离线跑的桌面应用变成了要联网的东西 |
+| 云端账号、多端同步 | 数据只在这台机器，`runs/` 拷走就是备份。做服务端得处理登录、存储、权限，跟「装上就能用」冲突 |
+| RAG / 向量检索 | 题库 52 道、公司 20 家，全量塞进上下文还有富余。检索是给几千条准备的，在这里只是多一层会出错的东西 |
+| 「某公司原题」 | 52 道都是通用题。声称原题的题库，第二年就不准了 |
+| 替你判断对错 | 工具能拦结构不对（引文编的、分数越界、题没答完），拦不了判断本身跑偏。报告值不值得信，还得自己看一眼 |
 
-```powershell
-.\.venv\Scripts\python.exe -m armilgrid "看看我的职业档案里都有什么"
-```
-
-没有第三方依赖：HTTP 用 `urllib`，配置用 `os.environ`，界面用 `http.server`，核心功能 `pip install` 是空的。
-
-只有两样可选：PDF 简历（`pip install pypdf`）和 Word 简历（`pip install python-docx`）。装了就能直接读文字，不装整个项目照样跑，对应格式会明确回一句「这台机器没装 pypdf / python-docx，读不了」，不瞎猜内容。Word 会把表格拍平成 `a | b | c`，很多简历用表格排版，只读段落等于只看一半。扫描件（没有文字层的 PDF）和整页图片的 docx 读不了，那要 OCR，不在这个项目范围内。
-
-### 目录
-
-```
-armilgrid/
-  __main__.py   命令行入口：跑一轮 / --resume 续聊 / serve / eval / check
-  loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
-  budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
-  tools.py      十五把工具的函数 + schema
-  workspace.py  一次会话一个工作区：inbox / work / out / data，以及越界判定
-  server.py     本地服务：会话、上传、起一轮、设置、停止、历史
-  llm.py        一次 HTTP，不重试，不吞错误
-  trace.py      一次运行落一个 JSON：过程 + 上下文
-  check.py      自检：离线项打勾，真模型项按 runs/ 里的实据判断
-  evals.py      回放跑 case，比对工具序列、产物、确定性
-  config.py     环境变量
-  paths.py      东西放在哪：装了 exe 会换到能写的地方，开发时还是仓库根
-  desktop.py    桌面窗口：找一个空端口，起服务，把窗口指过去
-  web/
-    index.html  界面，原生 JS，无构建
-start.bat       双击启动：起服务 + 开浏览器
-ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
-evals/cases/    五个固定任务集，每个带录好的模型回复与断言
-data/                默认标尺与库，每次开新会话复制一份进去
-  target.json        目标岗位的能力标尺（六项，每项 0-5 分）
-  questions.json     题库：52 道，带参考答案
-  companies.json     公司库：20 家，面经与流程留空
-  applications.json  投递记录的模板；真记录在安装目录（开发时是仓库根）
-  interviews.json    模拟面试的场次；同样在安装目录，首场跑完才生成
-runs/                会话。每次一个目录：
-  <时间戳>/meta.json   这是对话还是任务、叫什么、要达成什么
-  <时间戳>/inbox/      用户上传的材料
-  <时间戳>/work/       它的草稿区：中间稿、样本、多文件方案
-  <时间戳>/out/        这次会话的产物
-  <时间戳>/data/       这次会话的标尺副本
-  <时间戳>/trace.json  全过程 + 上下文
-skill/               配方：九大模块的指令与配套材料
-  SKILL.md
-  references/        评分口径与数据纪律
-  templates/         项目与课程的起点骨架
-  examples/          完整对话示例
-docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）、路线图
-tests/               86 条测试，含端到端流程、边界与服务端事件收集
-```
-
-验收标准在 `docs/agent/DESIGN.md` §2.9，五条，缺一条不算做完。技术栈每一行都记了否掉了谁、为什么，见 §2.6。
+打包只发 Windows x64。源码在 macOS 和 Linux 上能跑浏览器版，但没验证过，不写进支持范围。
 
 ## 单独用 Skill
 

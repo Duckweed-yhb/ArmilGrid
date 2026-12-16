@@ -23,9 +23,76 @@ The repository holds two layers:
 | Skill | One instruction, nine modules. Paste it into any AI assistant and it walks you through the same process | `skill/` |
 | Agent | Those nine modules turned into fifteen tools, plus a loop that decides what to call next, with a window on top | `armilgrid/` |
 
+The fifteen tools live in 13 modules, about 3000 lines of Python. The UI is one HTML file with no build step, and there are 96 tests. `pywebview` is the only third-party package at runtime, and the packed exe does not even need Python installed.
+
 <img src="docs/screenshots/01-task.png" alt="Task view: tool calls on the left, goal panel, files and artifacts on the right" width="900">
 
 Left is the work, right is what came out of it. The resume was uploaded by the user; the workspace is all it can read.
+
+## How it is built
+
+```text
+single-page UI (plain JS, no build)
+   │  HTTP + polling, localhost only
+local server, server.py (http.server: start a run, upload, stop, history)
+   │
+loop, loop.py ── ask the model ──▶ any OpenAI-compatible endpoint
+   │              ▲
+   │              └─ tool results go back into messages, then ask again
+   └─ tools.py, fifteen tools ──▶ session workspace: inbox / work / out
+```
+
+One run does five things: read config, assemble context (fold oldest first when over budget), ask the model, run the tools it asks for, write the results back. The loop does not know what should happen next — that is the model's call. The loop only guarantees a step ceiling, a record of every step, and that errors flow back instead of vanishing.
+
+- **The server is local**: no account, no second device, and closing the window stops it.
+- **One trace per run**: `runs/<time>/trace.json` holds both `steps` (the process, for humans) and `messages` (the context, for the model). Steps alone let you review but not continue; context alone shows the words but not why.
+- **Three parts to a workspace**: `inbox` is read-only and holds what you gave it; `work` is its scratch space; only `save` can write `out`. Drafts never mix into artifacts, so that panel is never half finished work.
+
+### Layout
+
+```
+armilgrid/
+  __main__.py   CLI entry: one run / --resume / serve / eval / check
+  loop.py       the while loop: ask the model, run tools, feed results back, ask again
+  budget.py     context budget: truncate one, fold oldest first, keep both ends
+  tools.py      fifteen tools, functions plus schemas
+  workspace.py  one workspace per session: inbox / work / out / data, and the bounds check
+  server.py     local server: sessions, uploads, runs, settings, stop, history
+  llm.py        one HTTP call. no retry, no swallowed errors
+  trace.py      one run, one JSON: process plus context
+  check.py      self-check: offline items tick, real-model items judged on evidence in runs/
+  evals.py      replay cases, compare tool sequence, artifacts, determinism
+  config.py     environment variables
+  paths.py      where things live: next to the exe once packaged, the repo root otherwise
+  desktop.py    desktop window: find a free port, start the server, point the window at it
+  web/
+    index.html  the UI. plain JS, no build step
+start.bat       double-click: start the server, open the browser
+ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
+evals/cases/    seven fixed tasks, each with a recorded reply and assertions
+data/                default scale and databases, copied into every new session
+  target.json        the role scale (six axes, 0-5 each)
+  questions.json     question bank: 52, each with a reference answer
+  companies.json     company database: 20, stages and interview reports left blank
+  applications.json  template for the log; the live log sits next to the install
+  interviews.json    mock interview rounds; also next to the install, created after round one
+runs/                sessions, one directory each:
+  <timestamp>/meta.json     conversation or task, its name, its goal
+  <timestamp>/inbox/        what the user uploaded
+  <timestamp>/work/         its draft area: intermediate notes, samples, multi-file plans
+  <timestamp>/out/          artifacts from this session
+  <timestamp>/data/         this session's copy of the scale
+  <timestamp>/trace.json    process + context
+skill/               the recipe: nine modules, docs and examples
+  SKILL.md
+  references/        scoring rules and data discipline
+  templates/         starting skeletons for projects and courses
+  examples/          full conversation walkthroughs
+docs/agent/          design doc (tech stack in 2.6, acceptance in 2.9) and roadmap
+tests/               96 tests: end-to-end flow, bounds, server event collection
+```
+
+Acceptance lives in `docs/agent/DESIGN.md` 2.9, five items, missing one means not done. Every row of the tech stack records who was rejected and why, in 2.6.
 
 ## Install and run
 
@@ -53,6 +120,24 @@ Installed somewhere unwritable such as `Program Files`? It falls back to `%APPDA
 ```
 
 Output lands in `dist\ArmilGrid\`; the whole folder runs on a machine with no Python installed. To just run the source, double-click `start.bat` and the browser opens `http://127.0.0.1:8770`.
+
+### Running from source
+
+```powershell
+python -m venv .venv
+copy .env.example .env
+# open .env and fill in LLM_API_KEY (any OpenAI-compatible endpoint works)
+```
+
+Then double-click `start.bat`, or:
+
+```powershell
+.\.venv\Scripts\python.exe -m armilgrid "what is in my career profile"
+```
+
+No third-party dependencies: `urllib` for HTTP, `os.environ` for config, `http.server` for the UI. For the core, `pip install` is empty.
+
+Two things are optional: PDF resumes (`pip install pypdf`) and Word resumes (`pip install python-docx`). Install them and `read_file` reads the text; skip them and the project still runs, with that format saying "this machine has no pypdf / python-docx, cannot read it" instead of guessing. Word tables are flattened to `a | b | c`, and resumes use tables heavily, so reading only paragraphs reads half. Scanned PDFs without a text layer and image-only docx files are out of scope; that needs OCR.
 
 ## The window
 
@@ -176,9 +261,13 @@ The resume review scores four items at 25 each: project evidence, role fit, stru
 
 A mock interview asks one question at a time and records your exact words as you answer. Closing writes two places: the report into `out/interview-<time>.md`, one summary row into `interviews.json` next to the install, beside the application log. Ask in another session how many rounds you have done and the average, and it reads the same file.
 
-### Why so few parameters
+### Three places it does not improvise
 
-`gap` and `save` take no path argument; paths are fixed in `tools.py`. The model has no room to get them wrong, so calls succeed. The more flexible a tool looks, the more often the model misuses it: add another tool before adding five parameters to this one.
+1. **Few parameters**: `gap` and `save` take no path argument; paths are fixed in `tools.py`. The model has no room to get them wrong. The more flexible a tool looks, the more often the model misuses it: add another tool before adding five parameters to this one.
+2. **Validate before writing**: checks run before anything hits disk. A resume quote not in the file is rejected, the total is added by the tool, a session cannot close with questions unanswered, a blank scale scores nothing. Better to write nothing than to write something wrong.
+3. **Missing data is stated as missing**: every company's process field is blank, an empty question bank is called empty. A blank makes you go look it up; an invented answer does not, and that is the whole difference.
+
+The cost is that it looks less capable than it could: ask about one company's interview stages and it answers "not recorded".
 
 ### Adding one
 
@@ -213,7 +302,7 @@ Recording the same company and role again updates the row instead of adding one.
 
 Change a prompt or a tool signature and you cannot know what broke without running it. Real models cost money, take time, and blur the line between "the code broke" and "the model had a bad day".
 
-`evals/cases/` holds five cases with the model's replies recorded. Everything else (loop, argument parsing, tools, budget, writes) runs in seconds at no cost.
+`evals/cases/` holds seven cases with the model's replies recorded. Everything else (loop, argument parsing, tools, budget, writes) runs in seconds at no cost.
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid eval
@@ -223,7 +312,7 @@ Change a prompt or a tool signature and you cannot know what broke without runni
 [pass] 01-read-gap.json  read profile -> score -> gaps
        tools: read_docs -> save -> gap
 ...
-5 / 5 passed
+7 / 7 passed
 ```
 
 `--twice` runs each case twice and compares the artifacts byte for byte. The conclusion holds not because the model is stable but because the conclusion comes from tools, and a rephrasing does not move code.
@@ -274,69 +363,19 @@ Two categories, never mixed:
 
 Pending means pending. No tick without a run.
 
-### Getting it running
+## Limits
 
-```powershell
-python -m venv .venv
-copy .env.example .env
-# open .env and fill in LLM_API_KEY (any OpenAI-compatible endpoint works)
-```
+Stating what it does not do is more useful than stating what it does:
 
-Then double-click `start.bat`, or:
+| Not done | Why |
+|---|---|
+| OCR | Scanned or image-only resumes cannot be read. Hanging a recognition service off it would turn an offline desktop app into one that needs the network |
+| Cloud accounts, sync | Data stays on this machine; copy `runs/` and that is your backup. A server means login, storage and permissions, which fights "install and use" |
+| RAG / vector search | 52 questions and 20 companies fit in the context with room to spare. Retrieval is built for thousands; here it is one more layer that can break |
+| "Real questions from company X" | All 52 are general. A bank claiming real questions is wrong the next year |
+| Judging right from wrong | The tools stop bad structure (invented quotes, out-of-range scores, an unfinished session). They cannot stop a judgement that is simply off. Whether a report is worth trusting is still a human call |
 
-```powershell
-.\.venv\Scripts\python.exe -m armilgrid "what is in my career profile"
-```
-
-No third-party dependencies: `urllib` for HTTP, `os.environ` for config, `http.server` for the UI. For the core, `pip install` is empty.
-
-Two things are optional: PDF resumes (`pip install pypdf`) and Word resumes (`pip install python-docx`). Install them and `read_file` reads the text; skip them and the project still runs, with that format saying "this machine has no pypdf / python-docx, cannot read it" instead of guessing. Word tables are flattened to `a | b | c`, and resumes use tables heavily, so reading only paragraphs reads half. Scanned PDFs without a text layer and image-only docx files are out of scope; that needs OCR.
-
-### Layout
-
-```
-armilgrid/
-  __main__.py   CLI entry: one run / --resume / serve / eval / check
-  loop.py       the while loop: ask the model, run tools, feed results back, ask again
-  budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      fifteen tools, functions plus schemas
-  workspace.py  one workspace per session: inbox / work / out / data, and the bounds check
-  server.py     local server: sessions, uploads, runs, settings, stop, history
-  llm.py        one HTTP call. no retry, no swallowed errors
-  trace.py      one run, one JSON: process plus context
-  check.py      self-check: offline items tick, real-model items judged on evidence in runs/
-  evals.py      replay cases, compare tool sequence, artifacts, determinism
-  config.py     environment variables
-  paths.py      where things live: next to the exe once packaged, the repo root otherwise
-  desktop.py    desktop window: find a free port, start the server, point the window at it
-  web/
-    index.html  the UI. plain JS, no build step
-start.bat       double-click: start the server, open the browser
-ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
-evals/cases/    five fixed tasks, each with a recorded reply and assertions
-data/                default scale and databases, copied into every new session
-  target.json        the role scale (six axes, 0-5 each)
-  questions.json     question bank: 52, each with a reference answer
-  companies.json     company database: 20, stages and interview reports left blank
-  applications.json  template for the log; the live log sits next to the install
-  interviews.json    mock interview rounds; also next to the install, created after round one
-runs/                sessions, one directory each:
-  <timestamp>/meta.json     conversation or task, its name, its goal
-  <timestamp>/inbox/        what the user uploaded
-  <timestamp>/work/         its draft area: intermediate notes, samples, multi-file plans
-  <timestamp>/out/          artifacts from this session
-  <timestamp>/data/         this session's copy of the scale
-  <timestamp>/trace.json    process + context
-skill/               the recipe: nine modules, docs and examples
-  SKILL.md
-  references/        scoring rules and data discipline
-  templates/         starting skeletons for projects and courses
-  examples/          full conversation walkthroughs
-docs/agent/          design doc (tech stack in 2.6, acceptance in 2.9) and roadmap
-tests/               86 tests: end-to-end flow, bounds, server event collection
-```
-
-Acceptance lives in `docs/agent/DESIGN.md` 2.9, five items, missing one means not done. Every row of the tech stack records who was rejected and why, in 2.6.
+Only Windows x64 is packaged. The source runs as a browser version on macOS and Linux, but nobody has verified it, so it is not claimed as supported.
 
 ## Using the skill alone
 
