@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.22.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -21,9 +21,13 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 可用 |
 | **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 十二把工具 + 界面 + 回放评测 |
 
+<img src="docs/screenshots/01-task.png" alt="任务视图：左边是它调工具的过程，右边是目标面板、文件和产物" width="900">
+
+左边是它干活的过程，右边是这一趟的结果。简历是用户自己传进来的，它只读得到工作区里的东西。
+
 ## 装起来用
 
-**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.22.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
+**[下载最新版](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** 的 `ArmilGrid-0.23.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。不用装 Python，不用开终端。
 
 第一次打开，exe 旁边会生成 `.env` 和一个 `runs\`。点右上「设置」填接口地址、key、模型名，保存就生效。默认填的是 OpenCode Go 的网关，换成任何兼容 OpenAI 的接口都能用。
 
@@ -72,11 +76,20 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | 它怎么答 | 问什么答什么，说完就算完 | 每推进一步都往产物里落一份 |
 | 右栏 | 只有文件与产物 | 目标面板 + 文件 + 产物 + 草稿 |
 
+<img src="docs/screenshots/04-new.png" alt="左上「＋ 新建」下拉：对话与工作任务，各自一句说明" width="900">
+
 新建任务时填个名字（必填）和一句话目标（可填）。名字是它在列表里的身份，目标是它判断"做完了没有"的依据。两者之后都能改。
+
+<img src="docs/screenshots/02-chat.png" alt="对话：问一句答一句，右栏只有文件和产物" width="900">
+
+对话里不挂岗位标尺。你问"Python 该先补哪块"，它不会回你"请提供岗位和材料让我定标尺"——那是任务里的事。
 
 同一个任务里可以一直往下做。第二轮开始它带着上一轮的完整上下文——你问过什么、它调过哪些工具、拿到什么结果。实测：第一轮读完简历算出缺口 15，第二轮只问一句「那先补哪一项」，它没有重新读简历，直接按上一轮的缺口给项目。
 
 刷新页面回到这次会话，屏幕上先按轮次摆好之前聊过的内容，停在最后一轮的问题上，接着说就有上下文。点「会话」翻以前那些，每条前面标着是对话还是任务。
+
+<img src="docs/screenshots/03-sessions.png" alt="会话列表：每条标着对话还是任务，带标题、目标与步数" width="900">
+
 
 模型写的是 markdown，界面把它排出来——标题、列表、表格、代码块都按该有的样子显示，不用对着 `#` 和 `|` 读。工具参数里那种整篇的正文会单独排成一张卡片，长的折起来。这套渲染是页面里自己写的，不引外部库：这个页面要能离线打开。
 
@@ -157,18 +170,33 @@ python -m armilgrid "看看我差什么"
 
 `[step N]` 那几行是模型自己决定调什么、传什么参数。不是写死的流水线——它可能先读简历，也可能先读 JD，还可能读错了再换一个。这是它和脚本的区别，也是面试会问的地方。
 
-### 数据不在的时候它会怎么说
+### 自带的三个库
 
-这三个库现在是空的：`data/questions.json`、`data/companies.json`、`data/applications.json`。
+`data/` 里三份 JSON，装完就有内容：
 
-空的时候工具**不编**，直接回一句缺什么：
+| 文件 | 里面是什么 | 现在 |
+|---|---|---|
+| `questions.json` | 面试与笔试题，每题带参考答案 | 52 道：Python 12、Agent 14、LLM 10、算法 8、计算机基础 8 |
+| `companies.json` | 做 LLM / Agent 的公司，按城市和岗位方向 | 20 家，只写公开的产品线，**不写面经和流程** |
+| `applications.json` | 用户的投递记录 | 空。投了才写 |
+
+题都是通用题，不是哪家的原题——外面流传的"某某公司原题"大多是编的。公司库里的 `process` 字段一律留空：每家的流程随年份和部门变，公开信息里没有稳定版本，写一个像样的反而害人。查的时候它会说：
 
 ```
-data/companies.json 是空的。没有公司数据时不要编流程和面经，
-先让用户提供公司名和招聘流程，再写进库。
+流程：未记录（投递前以官网校招页为准）
 ```
 
-这是刻意做的。一个 agent 最坏的行为不是答不出，是拿模板充数，让你以为它有内容。
+`applications.json` 空着开箱，`funnel` 会告诉你字段怎么填：
+
+```
+applications.json 里还没有投递记录。先往里加一条
+（字段：company / role / date / status / note，status 取 applied、written、
+interview、offer、rejected 之一），再来统计。
+```
+
+这不是偷懒：预填几条假投递，转化率就成了好看的空话。
+
+空库时的行为也保留着——一个 agent 最坏的表现不是答不出，是拿模板充数，让你以为它有内容。
 
 ### 为什么参数这么少
 
@@ -309,9 +337,9 @@ ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
 evals/cases/    五个固定任务集，每个带录好的模型回复与断言
 data/                默认标尺与库，每次开新会话复制一份进去
   target.json        目标岗位的能力标尺（六项，每项 0-5 分）
-  questions.json     题库（现在空，等你提供）
-  companies.json     公司库（现在空，等你提供）
-  applications.json  投递记录（现在空，投一次记一条）
+  questions.json     题库：52 道，带参考答案
+  companies.json     公司库：20 家，面经与流程留空
+  applications.json  投递记录：空着开箱，投一次记一条
 runs/                会话。每次一个目录：
   <时间戳>/inbox/      用户上传的材料
   <时间戳>/work/       它的草稿区：中间稿、样本、多文件方案

@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-12-16
+
+It has something to look up the moment you install it. The previous builds handed over a shell: `quiz` said the question bank was empty, `company` said the company database was empty, `funnel` said there were no applications yet — three tools waiting to be fed, and the user had no idea what to feed them.
+
+### Added
+
+- **Question bank `data/questions.json`**: 52 questions — Python 12, Agent 14, LLM 10, algorithms 8, CS basics 8; 42 conceptual, 10 coding; difficulty 1 through 4. **Every one carries a reference answer** — a question bank without answers just makes the model improvise, which is the one thing this project refuses to do. All generic, no company names attached
+- **Company database `data/companies.json`**: 20 companies that actually build LLM / agent products, with city and public product lines. **`process` is blank across the board**: hiring stages shift with the year and the team, no stable public version exists, and a plausible invention is worse than a blank
+- **README screenshots**: four under `docs/screenshots/` — task view, conversation view, session list, the + New menu. The session in them was really run; the person on that resume is fictional
+- Four tests watching the three files: question-bank shape and unique ids, company fields, `applications.json` empty out of the box, and the three tools running against the real data
+
+### Changed
+
+- **`company()` falls back on an empty `process`**: it used to print an empty "Stages:" line; now it says "not recorded (check the company's careers page before applying)"
+- **`save()` returns a relative path**: it used to return an absolute one, so tool results leaked paths like `E:\Users\...` — the local username, and nothing useful to the reader. Now it answers "written to out/xxx (N chars)"
+- **`applications.json` still ships empty**: pre-filling a few fake applications turns `funnel`'s conversion rate into a nice-looking lie. Empty, it states the field format and you fill it in
+
 ## [0.22.0] - 2026-12-16
 
 There used to be one kind of session. Opening one meant you had a job to get done, so if you asked in passing "what should I learn first in Python", it answered "I still can't set a scale, send me the role and your materials". The person asking a question and the person doing a job were treated as the same person.

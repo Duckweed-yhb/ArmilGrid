@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.22.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.23.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -21,9 +21,13 @@ The repository holds two layers:
 | **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available |
 | **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Twelve tools + a UI + replay evals |
 
+<img src="docs/screenshots/01-task.png" alt="Task view: the tool calls on the left, the goal panel, files and artifacts on the right" width="900">
+
+Left is the work, right is the result. The resume was uploaded by the user; that workspace is all it can read.
+
 ## Install and run
 
-**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.22.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
+**[Download the latest release](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest)** (`ArmilGrid-0.23.0-win64.zip`), unzip anywhere, double-click `ArmilGrid.exe`. No Python, no terminal.
 
 The first launch writes a `.env` and a `runs\` next to the exe. Open **Settings** in the top right, fill in the base URL, key and model name, save — it takes effect immediately. It ships pointing at the OpenCode Go gateway; any OpenAI-compatible endpoint works.
 
@@ -48,6 +52,20 @@ Expanded, it groups by layer: a projects row and a written-test row, each showin
 The bottom of the right pane is **artifacts** — `career-profile.md`, `profile.json`, `radar.md`; click a tab to switch.
 On the left is the work itself: every tool call, the arguments it passed, what came back, one line at a time.
 
+**There are two kinds of session**, under **+ New** in the top left — mixing them up feels wrong, so they stay apart:
+
+| | Conversation | Task |
+|---|---|---|
+| What it has | One input box | A name, a one-line goal, a role rubric, an artifact list |
+| How it answers | Answer, done | Every step lands a piece in the artifacts |
+| Right pane | Files and artifacts only | Goal panel + files + artifacts + drafts |
+
+<img src="docs/screenshots/04-new.png" alt="The + New menu: conversation and task, one line each" width="900">
+
+<img src="docs/screenshots/02-chat.png" alt="A conversation: ask, answer; the right pane holds files and artifacts only" width="900">
+
+A conversation carries no rubric. Ask "which part of Python should I fix first" and it will not reply "give me a role and materials so I can set the rubric" — that belongs in a task.
+
 No Electron, no React, no npm. A standard-library `http.server` plus a single HTML file.
 
 The **theme** menu at the top right carries six palettes: paper, ink, dusk, moss, clay, graphite — two of them dark, the rest shifting warm or cool. Your pick is remembered in the browser; `?theme=ink` previews one without overwriting it.
@@ -61,6 +79,8 @@ After cloning, the command line works too:
 ```
 
 Append `?session=xxx` to the URL to return to that workspace. The id lives in the browser, so a refresh keeps it; "new workspace" starts clean, "workspaces" lists the old ones.
+
+<img src="docs/screenshots/03-sessions.png" alt="Session list: each row marked as conversation or task, with title, goal and step count" width="900">
 
 The model writes markdown, and the UI lays it out — headings, lists, tables and code blocks look the way they should instead of leaving you to read `#` and `|`. Long text inside tool arguments gets its own card, folded when it runs past a screenful. The renderer is written into the page with no external library, because this page has to open offline.
 
@@ -147,18 +167,33 @@ The largest gap is R2 (agent loop and tool calls): 0 out of 4...
 
 Those `[step N]` lines are the model deciding what to call and with which arguments. It is not a hard-coded pipeline — it may read the resume first, or the job description, or pick wrong and try again. That is the difference between this and a script, and it is what an interview will ask about.
 
-### What it says when data is missing
+### The three bundled libraries
 
-Three databases are empty: `data/questions.json`, `data/companies.json`, `data/applications.json`.
+Three JSON files under `data/`, all populated out of the box:
 
-When they are empty the tools **do not invent**; they say what is missing:
+| File | What is in it | Now |
+|---|---|---|
+| `questions.json` | Interview and written-test questions, each with a reference answer | 52: Python 12, Agent 14, LLM 10, algorithms 8, CS basics 8 |
+| `companies.json` | Companies that build LLM / agent products, by city and role area | 20, public product lines only — **no interview reports or stages** |
+| `applications.json` | Your applications | Empty. It fills as you apply |
+
+The questions are generic, not anyone's leaked originals — most "company X's real question" lists circulating online are invented. Every `process` field in the company library is left blank: hiring stages change with the year and the team, no stable public version exists, and a plausible-looking guess does more harm than a blank. Ask it and it answers:
 
 ```
-data/companies.json is empty. Without company data, do not make up
-interview processes. Ask the user for the company and its stages first.
+Stages: not recorded (check the company's own careers page before applying)
 ```
 
-This is deliberate. The worst thing an agent can do is not "fail to answer" — it is filling the hole with a template so you believe there is content.
+`applications.json` ships empty and `funnel` explains the shape:
+
+```
+applications.json has no applications yet. Add one first
+(fields: company / role / date / status / note, status being one of
+applied, written, interview, offer, rejected), then come back for stats.
+```
+
+That is not laziness: pre-filling a few fake applications turns the conversion numbers into a nice-looking lie.
+
+The old behaviour is still there for empty files — the worst thing an agent can do is not "fail to answer", it is filling the hole with a template so you believe there is content.
 
 ### Why so few parameters
 
@@ -298,9 +333,9 @@ ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
 evals/cases/    five fixed tasks, each with a recorded reply and assertions
 data/                default rubric and databases, copied into every new session
   target.json        the role rubric (six axes, 0-5 each)
-  questions.json     question bank (empty for now, waiting on you)
-  companies.json     company database (empty for now)
-  applications.json  application log (one row per application)
+  questions.json     question bank: 52, each with a reference answer
+  companies.json     company database: 20, stages and interview reports left blank
+  applications.json  application log: empty out of the box, one row per application
 runs/                sessions, one directory each:
   <timestamp>/inbox/      what the user uploaded
   <timestamp>/out/        artifacts from this session
