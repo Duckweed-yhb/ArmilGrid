@@ -70,3 +70,12 @@ def applications_file() -> Path:
     那是错的。所以它落在可写目录的根上，谁也复制不走。
     """
     return home() / "applications.json"
+
+
+def interviews_file() -> Path:
+    """模拟面试的场次记录，跟投递记录一样全局一份。
+
+    一场面试的正文写在会话的 out/ 里，这里只存一行摘要：
+    哪天、什么方向、几道题、自评多少。攒够几场才能看出"是没准备还是没发挥"。
+    """
+    return home() / "interviews.json"

@@ -1,0 +1,82 @@
+{
+  "name": "模拟面试：作答要记原话，收场才出报告",
+  "question": "陪我练两题 Python 面试",
+  "setup": {
+    "data/questions.json": "{\n  \"questions\": [\n    {\n      \"id\": \"Q1\",\n      \"topic\": \"Python\",\n      \"question\": \"多线程和多进程分别适合什么场景？\",\n      \"answer\": \"IO 密集型用线程，CPU 密集型用进程。\"\n    },\n    {\n      \"id\": \"Q2\",\n      \"topic\": \"Python\",\n      \"question\": \"调用外部接口失败时，你的重试怎么设计？\",\n      \"answer\": \"指数退避 + 上限 + 幂等键。\"\n    }\n  ]\n}"
+  },
+  "max_steps": 10,
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "mock",
+            "arguments": "{\"action\": \"start\", \"topic\": \"Python\", \"count\": 2}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "mock",
+            "arguments": "{\"action\": \"answer\", \"qid\": \"Q1\", \"answer\": \"IO 密集用线程，CPU 密集用进程，因为 GIL 同一时刻只让一个线程跑字节码。\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c3",
+          "type": "function",
+          "function": {
+            "name": "mock",
+            "arguments": "{\"action\": \"answer\", \"qid\": \"Q2\", \"answer\": \"设最大重试次数和超时，失败就抛出去，让上层决定是报错还是补偿。\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c4",
+          "type": "function",
+          "function": {
+            "name": "mock",
+            "arguments": "{\"action\": \"wrap\", \"report\": \"## 逐题\\n\\nQ1 说清了 GIL 让线程在 CPU 密集时没收益，也点了 IO 密集才有效，但没提进程池的序列化开销，面试官大概率会追这一句。下次答完主动补一句「代价是进程间要序列化」。\\n\\nQ2 讲到了重试次数和超时，退了但没退避，也没说失败时怎么保证不重复下单。这一题缺的是幂等那一半，光有重试会放大故障。\\n\\n## 下一步\\n\\n把 GIL、进程池、协程的适用边界写成一页笔记，写清各自的代价。明天用同一组题再答一遍，练「先给结论，再补代价」的顺序，每答完自己数一句：有没有说清边界。\\n\", \"score\": 72}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "第 1 场练完了，两题都记了原话，报告在产物里。短板集中在「边界和代价没说完」。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "mock",
+      "mock",
+      "mock",
+      "mock"
+    ],
+    "answer_contains": [
+      "第 1 场"
+    ]
+  }
+}

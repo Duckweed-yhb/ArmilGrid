@@ -67,10 +67,13 @@ def run_case(path: Path, twice: bool = False) -> dict:
     case = json.loads(text)
     expect = case.get("expect", {})
     old = (tools.BASE, tools.DATA, tools.OUT)
+    ledger = tools.interviews_file
 
     try:
         _prepare(case, work)
         tools.set_root(root)
+        # 面试账本不挂在 data/ 下，这里也挪进沙盒，免得回放把真实记录写脏
+        tools.interviews_file = lambda: root / "interviews.json"
 
         def once() -> tuple[str, list[dict]]:
             seen = [0]
@@ -135,6 +138,7 @@ def run_case(path: Path, twice: bool = False) -> dict:
         }
     finally:
         tools.BASE, tools.DATA, tools.OUT = old
+        tools.interviews_file = ledger
         shutil.rmtree(work, ignore_errors=True)
 
 

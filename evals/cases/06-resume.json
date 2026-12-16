@@ -1,0 +1,54 @@
+{
+  "name": "简历体检：quote 来自原文，总分由工具算",
+  "question": "帮我看看这份简历哪里能改",
+  "setup": {
+    "docs/resume.md": "# 余泓彬\n\n哈工大（深圳）电气 2024 级 | 邮箱 duckweed@example.com | GitHub Duckweed-yhb\n\n## 项目\n\n- ArmilGrid，Python + pywebview 桌面应用，1200 行，把岗位要求拆成六项能力标尺\n- 写过 read_docs.py，会用 pathlib 和 json\n\n## 技能\n\n技能：Python、Git\n\n## 备注\n\nPyQt 不会\n"
+  },
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "resume",
+            "arguments": "{\"action\": \"read\", \"path\": \"{root}/docs/resume.md\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "resume",
+            "arguments": "{\"action\": \"save\", \"path\": \"{root}/docs/resume.md\", \"role\": \"Agent 应用开发实习\", \"review\": \"{\\\"summary\\\": \\\"项目写了做法没写结果，技能表里还有负面信息。\\\", \\\"total\\\": 999, \\\"items\\\": [{\\\"id\\\": \\\"E1\\\", \\\"score\\\": 15, \\\"quote\\\": \\\"ArmilGrid，Python + pywebview 桌面应用，1200 行\\\", \\\"issue\\\": \\\"只有行数和技术栈，没说给谁解决什么，也没说跑通到什么程度\\\", \\\"rewrite\\\": \\\"ArmilGrid：把岗位要求拆成六项能力标尺的桌面应用，Python + pywebview，1200 行，打包成 exe 可离线运行\\\"}, {\\\"id\\\": \\\"E2\\\", \\\"score\\\": 12, \\\"quote\\\": \\\"技能：Python、Git\\\", \\\"issue\\\": \\\"岗位要的模型调用、工具编排、评测一条没写\\\", \\\"rewrite\\\": \\\"技能：Python（asyncio / pathlib / unittest）、LLM 工具调用与循环设计、Git 分支与提交规范\\\"}, {\\\"id\\\": \\\"E3\\\", \\\"score\\\": 18, \\\"quote\\\": \\\"哈工大（深圳）电气 2024 级\\\", \\\"issue\\\": \\\"学校专业和联系方式挤在同一行，招聘方扫不出重点\\\", \\\"rewrite\\\": \\\"顶部单列一行：姓名 | 学校 专业 入学年份 | 邮箱 | GitHub\\\"}, {\\\"id\\\": \\\"E4\\\", \\\"score\\\": 16, \\\"quote\\\": \\\"PyQt 不会\\\", \\\"issue\\\": \\\"简历不写负面信息，这句只会让筛简历的人记住你不会什么\\\", \\\"rewrite\\\": \\\"删掉这句，技能表只列会用的，短板留到面试再谈\\\"}]}\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "总分 61/100。先改 E2 岗位对齐和 E1 项目证据，这两项最拖分。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "resume",
+      "resume"
+    ],
+    "files": [
+      "resume-review.md"
+    ],
+    "answer_contains": [
+      "61"
+    ]
+  }
+}

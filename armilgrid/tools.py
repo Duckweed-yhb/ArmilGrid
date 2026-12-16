@@ -11,9 +11,10 @@ import os
 import threading
 from contextvars import ContextVar
 from datetime import date as _date
+from datetime import datetime
 from pathlib import Path
 
-from .paths import applications_file
+from .paths import applications_file, interviews_file
 from .workspace import DOCX_SUFFIX, PDF_SUFFIX, Workspace, has_docx, has_pdf, readable_suffixes
 
 BASE = Path(__file__).resolve().parent.parent
@@ -667,6 +668,369 @@ def quiz(
     return "\n".join(lines)
 
 
+# ---------- 简历体检 ----------
+
+RESUME_ROWS = [("E1", "项目证据"), ("E2", "岗位对齐"), ("E3", "结构"), ("E4", "表达")]
+ROW_FULL = 25
+
+RESUME_RULE = """四项各 25 分，合计 100：
+- E1 项目证据：一段经历里有没有「做了什么 + 用什么做的 + 结果多少」。只写职责不写结果，这项上不去。
+- E2 岗位对齐：和目标岗位的要求重合多少；没给岗位就按「通用研发实习」的常见要求看。
+- E3 结构：六秒内能不能看到联系方式、学校专业、时间线、项目、技能。倒序、一页、别塞课程表。
+- E4 表达：动词开头，一句话一件事。「负责 / 参与 / 协助」堆砌和无数据的形容词都算减分。
+
+每一项都要给三样：
+- quote：从简历里逐字抄的一段，用来指认问题出在哪。不许改写，也不许把两段拼起来
+- issue：一句话说这段为什么扣分
+- rewrite：直接给出改好的句子。缺数字就写 [待填]，不许编一个
+总分由工具加，你不用填，也不许自己写一个总分。"""
+
+
+def _squash(text: str) -> str:
+    """去掉空白和 markdown 记号，用来判断一段引文是不是真在简历里。
+
+    要求逐字照抄是为了防编造，但简历常常是 Word 表格拍平出来的，换行和竖线都不稳，
+    所以比对时先磨掉这些；磨完还对不上，那就是模型自己写的句子。
+    """
+    drop = set(" \t\r\n\u3000*#>|-`")
+    return "".join(ch for ch in text if ch not in drop)
+
+
+def _resume_target(path: str = "") -> tuple[Path | None, str]:
+    """要体检的那份简历。不指定就取上传目录里第一份。"""
+    ws = _WS.get()
+    if path:
+        p = ws.safe(path) if ws is not None else Path(path)
+        if p is None or not p.exists():
+            return None, f"「{path}」不在上传目录里。先用 read_docs() 看有哪些文件。"
+        if p.is_dir():
+            return None, f"「{path}」是目录，要给到具体文件"
+        return p, ""
+
+    if ws is None:
+        return None, '命令行下要指明文件：resume(path="/绝对路径/简历.md")'
+
+    kinds = {".md", ".txt", ".pdf", ".docx"}
+    files = [
+        p for p in sorted(ws.inbox.rglob("*")) if p.is_file() and p.suffix.lower() in kinds
+    ]
+    if not files:
+        return (
+            None,
+            "上传目录里没有简历（md / txt / pdf / docx）。让用户把简历放进来，"
+            "不要凭文件名或印象编他的经历。",
+        )
+    files.sort(key=lambda p: (p.suffix.lower() not in {PDF_SUFFIX, DOCX_SUFFIX}, p.name))
+    return files[0], ""
+
+
+def _resume_text(p: Path) -> str:
+    suffix = p.suffix.lower()
+    if suffix == PDF_SUFFIX:
+        if not has_pdf():
+            return _pdf_missing(p.name)
+        return _read_pdf(p, 0, MAX_READ_LINES)
+    if suffix == DOCX_SUFFIX:
+        if not has_docx():
+            return _docx_missing(p.name)
+        return _read_docx(p, 0, MAX_READ_LINES)
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def _check_review(data: dict, body: str) -> tuple[str, list]:
+    """体检结果的验收。quote 必须真在简历里，这条是防编造的最后一道闸。"""
+    items = data.get("items")
+    if not isinstance(items, list) or not items:
+        return (
+            'review 要是 JSON，含 items 数组，E1-E4 各一条，形如 '
+            '{"items":[{"id":"E1","score":18,"quote":"原文","issue":"问题",'
+            '"rewrite":"改好的句子"}]}',
+            [],
+        )
+
+    flat = _squash(body)
+    rows = []
+    for rid, label in RESUME_ROWS:
+        hit = next((x for x in items if isinstance(x, dict) and x.get("id") == rid), None)
+        if hit is None:
+            return f"缺 {rid}（{label}）。四项都得给分，不能只挑好的说。", []
+
+        score = hit.get("score")
+        if not isinstance(score, int) or isinstance(score, bool) or not 0 <= score <= ROW_FULL:
+            return f"{rid} 的 score 要 0-25 的整数，现在是 {score!r}", []
+
+        quote = str(hit.get("quote") or "").strip()
+        if len(_squash(quote)) < 4:
+            return f"{rid} 的 quote 太短或空着。要从简历里抄一段真话，不然没法指认问题。", []
+        if _squash(quote) not in flat:
+            return (
+                f"{rid} 的 quote 在简历里找不到：「{quote[:36]}」。"
+                "逐字抄，别改写也别拼两段；找不到就换一句真有的。",
+                [],
+            )
+
+        issue = str(hit.get("issue") or "").strip()
+        rewrite = str(hit.get("rewrite") or "").strip()
+        if not issue:
+            return f"{rid} 缺 issue：这段为什么扣分，一句话。", []
+        if len(rewrite) < 6:
+            return f"{rid} 缺 rewrite：直接给出改好的句子。", []
+        rows.append((rid, label, score, quote, issue, rewrite))
+
+    return "", rows
+
+
+def resume(action: str = "read", path: str = "", role: str = "", review: str = "") -> str:
+    """简历体检：读一份简历并按四项打分，或者把打好的分校验后落盘。
+
+    和 gap 的分工：gap 问「这个岗位要的能力你缺哪条」，resume 问「同一段经历，
+    写成这样能不能过筛」。前者缺能力，后者缺写法。
+    """
+    p, err = _resume_target(path)
+    if p is None:
+        return err
+
+    body = _resume_text(p)
+    if not body.strip():
+        return f"{p.name} 里没读到文字。扫描件要 OCR，这个项目不做，让用户贴文字版。"
+
+    if action == "save":
+        if not review.strip():
+            return 'save 要给 review：一段 JSON，含 items（E1-E4 各一条）和 summary。'
+        try:
+            data = json.loads(review)
+        except json.JSONDecodeError as exc:
+            return f"review 不是合法 JSON：{exc}"
+        if not isinstance(data, dict):
+            return "review 要是对象，不是数组或字符串。"
+
+        problem, rows = _check_review(data, body)
+        if problem:
+            return f"体检结果没通过校验，没有写盘。\n{problem}"
+
+        total = sum(r[2] for r in rows)
+        summary = str(data.get("summary") or "").strip()
+        payload = {
+            "file": p.name,
+            "role": role.strip(),
+            "total": total,
+            "items": [
+                {
+                    "id": r[0],
+                    "name": r[1],
+                    "score": r[2],
+                    "quote": r[3],
+                    "issue": r[4],
+                    "rewrite": r[5],
+                }
+                for r in rows
+            ],
+            "summary": summary,
+        }
+
+        lines = [f"# 简历体检：{p.name}", ""]
+        if role.strip():
+            lines += [f"对照岗位：{role.strip()}", ""]
+        lines += ["| 项 | 分数 | 一句话 |", "|---|---|---|"]
+        for rid, label, score, _q, issue, _w in rows:
+            lines.append(f"| {rid} {label} | {score}/25 | {issue} |")
+        lines += ["", f"**总分 {total}/100**", ""]
+        for rid, label, score, quote, issue, rewrite in rows:
+            lines += [
+                f"## {rid} {label} {score}/25",
+                "",
+                f"原文：{quote}",
+                "",
+                f"问题：{issue}",
+                "",
+                f"改法：{rewrite}",
+                "",
+            ]
+        if summary:
+            lines += ["## 先改这三处", "", summary, ""]
+        text = "\n".join(lines)
+
+        out = _out()
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "resume-review.md").write_text(text, encoding="utf-8")
+        (out / "resume-review.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return f"已写入 out/resume-review.md，总分 {total}/100（{p.name}）"
+
+    head = f"{p.name}\n\n{body.strip()[:MAX_CHARS]}\n\n---\n{RESUME_RULE}"
+    if role.strip():
+        head += f"\n\n对照的岗位：{role.strip()}。E2 按这个岗位的要求看。"
+    head += (
+        '\n\n打完后调 resume(action="save", path="' + p.name + '", review=\'{"items":[...],'
+        '"summary":"..."}\')。工具会核对每条 quote 是否真在这份简历里，总分也由工具加。'
+    )
+    return head
+
+
+# ---------- 模拟面试 ----------
+
+MOCK_LOCK = threading.Lock()
+
+
+def _mock_file() -> Path:
+    return _work() / "mock.json"
+
+
+def _mock_out(report: str, topic: str, items: list, score) -> tuple[str, int, float]:
+    """一场面试落盘，并追加一行到全局场次记录。"""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    day = _date.today().isoformat()
+    name = f"interview-{stamp}.md"
+
+    score_text = f"{score}/100" if isinstance(score, int) else "未自评"
+    head = (
+        f"# 模拟面试 {day}\n\n"
+        f"方向：{topic or '未指定'} · {len(items)} 题 · 自评 {score_text}\n\n"
+    )
+
+    out = _out()
+    out.mkdir(parents=True, exist_ok=True)
+    (out / name).write_text(head + report.strip() + "\n", encoding="utf-8")
+
+    p = interviews_file()
+    with MOCK_LOCK:
+        data = _load(p, {"interviews": []})
+        rows = data.get("interviews")
+        if not isinstance(rows, list):
+            rows = []
+        rows.append(
+            {
+                "date": day,
+                "topic": topic or "",
+                "count": len(items),
+                "score": score if isinstance(score, int) else None,
+                "file": f"out/{name}",
+            }
+        )
+        data["interviews"] = rows
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    scored = [r["score"] for r in rows if isinstance(r.get("score"), int)]
+    avg = sum(scored) / len(scored) if scored else 0.0
+    return name, len(rows), avg
+
+
+def mock(
+    action: str = "start",
+    topic: str = "",
+    count: int = 3,
+    qid: str = "",
+    answer: str = "",
+    report: str = "",
+    score: int | None = None,
+    path: str = "",
+) -> str:
+    """模拟面试：出题、记作答、收场出报告。三件事，一次只做一件。
+
+    和 quiz 的分工：quiz 是抽题对答案，一个人对着屏幕看；mock 是问一句答一句，
+    你的话要被记下来，最后必须有报告。答不出来不算失败，没作答才算。
+    """
+    qp = Path(path) if path else _data() / "questions.json"
+    state_p = _mock_file()
+    state = _load(state_p, {})
+    if not isinstance(state, dict):
+        state = {}
+
+    if action == "start":
+        items_open = state.get("items") or []
+        if items_open:
+            left = [x["id"] for x in items_open if x["id"] not in (state.get("answers") or {})]
+            if left:
+                return (
+                    f"上一场还没收（还剩 {'、'.join(left)} 没答）。"
+                    '先把它们答完再 mock(action="wrap")，或者先收场再换个方向重开。'
+                )
+
+        data = _load(qp, {"questions": []})
+        items = data.get("questions", [])
+        if not items:
+            return (
+                f"{qp.name} 里还没有题。不要自己编题充当题库，"
+                "让用户提供题目，或者按他的简历项目口头提问。"
+            )
+
+        pool = items
+        if topic:
+            pool = [q for q in items if topic in q.get("topic", "")]
+            if not pool:
+                topics = "、".join(sorted({q.get("topic", "?") for q in items}))
+                return f"没有 topic 含「{topic}」的题，现有 topic：{topics}"
+
+        picked = pool[: max(1, min(int(count), 5))]
+        state = {
+            "topic": topic,
+            "items": [{"id": q["id"], "question": q["question"]} for q in picked],
+            "answers": {},
+            "started": datetime.now().isoformat(timespec="seconds"),
+        }
+        state_p.parent.mkdir(parents=True, exist_ok=True)
+        state_p.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        lines = [f"开场：{len(picked)} 题（{topic or '题库全部'}）"]
+        lines += [f"[{x['id']}] {x['question']}" for x in state["items"]]
+        lines.append('一次只问一道。他答完调 mock(action="answer", qid=..., answer=...) 记下来。')
+        return "\n".join(lines)
+
+    items = state.get("items") or []
+    if not items:
+        return '还没有开场的面试。先 mock(action="start", topic=...)，别凭空开始问。'
+
+    if action == "answer":
+        hit = next((x for x in items if x["id"] == qid), None)
+        if hit is None:
+            return f"本场没有 {qid}。本场是：{'、'.join(x['id'] for x in items)}"
+        text = answer.strip()
+        if len(text) < 15:
+            return (
+                f"作答只有 {len(text)} 字，记下来也评不出东西。"
+                "让他把思路说完；真不会，也写清卡在哪一步。"
+            )
+        answers = state.setdefault("answers", {})
+        answers[qid] = {"text": text, "at": datetime.now().isoformat(timespec="seconds")}
+        state_p.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        done = len(answers)
+        left = [x["id"] for x in items if x["id"] not in answers]
+        tail = (
+            f"还剩 {'、'.join(left)}。"
+            if left
+            else '全答完了，可以 mock(action="wrap", report=...) 收场。'
+        )
+        return f"第 {done}/{len(items)} 题已记下（{len(text)} 字）。{tail}"
+
+    if action == "wrap":
+        answers = state.get("answers") or {}
+        missing = [x["id"] for x in items if x["id"] not in answers]
+        if missing:
+            return (
+                f"还有 {len(missing)} 道没答：{'、'.join(missing)}。"
+                "现在收场，报告里那几题就是空的。先把题问完。"
+            )
+        body = report.strip()
+        need = max(70, 70 * len(items))
+        if len(body) < need:
+            return (
+                f"报告只有 {len(body)} 字，{len(items)} 题至少要 {need} 字。"
+                "逐题评价加下一步，写够再交。"
+            )
+        if body.count("##") < 2:
+            return "报告至少分两节（## 逐题、## 下一步）。一大段文字没人回头看。"
+        if score is not None and (not isinstance(score, int) or not 0 <= score <= 100):
+            return f"score 要 0-100 的整数或留空，现在是 {score!r}"
+
+        name, total, avg = _mock_out(body, state.get("topic", ""), items, score)
+        avg_text = f"，历次均分 {avg:.0f}" if avg else ""
+        return f"已写入 out/{name}。这是第 {total} 场{avg_text}。"
+
+    return 'action 只能是 start / answer / wrap'
+
+
 # ---------- 写 ----------
 
 
@@ -1108,6 +1472,77 @@ SCHEMAS = [
     {
         "type": "function",
         "function": {
+            "name": "resume",
+            "description": (
+                "简历体检：按四项各 25 分给简历打分，落 resume-review.md。"
+                "不给 path 就取上传目录里第一份简历。"
+                '先 action="read" 拿正文和评分规则，打完分再 action="save" 交 JSON。'
+                "quote 必须逐字来自简历，工具会核对，编的会被拒收。"
+                "它和 gap 不是一回事：gap 看岗位要的能力缺哪条，它看同一段经历写得行不行。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["read", "save"],
+                        "description": "read 取简历和规则，save 交评分",
+                    },
+                    "path": {
+                        "type": "string",
+                        "description": "简历文件名，相对上传目录。留空取第一份",
+                    },
+                    "role": {"type": "string", "description": "对照的岗位名，可留空"},
+                    "review": {
+                        "type": "string",
+                        "description": "save 时给：JSON 字符串，含 items（E1-E4）与 summary",
+                    },
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "mock",
+            "description": (
+                "模拟面试：start 出题、answer 记作答、wrap 收场落报告。"
+                "一次只问一道，用户答完立刻记；不许替他作答，也不许替他编分数。"
+                "题没答完不能 wrap。"
+                "它和 quiz 不是一回事：quiz 抽题对答案，mock 要他真的说出来，"
+                "说完才有一份报告摆进产物。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["start", "answer", "wrap"],
+                        "description": "start 出题 / answer 记作答 / wrap 收场",
+                    },
+                    "topic": {
+                        "type": "string",
+                        "description": "题库方向，如 Agent、Python、算法，留空抽全部",
+                    },
+                    "count": {"type": "integer", "description": "本场题数 1-5，默认 3"},
+                    "qid": {"type": "string", "description": "answer 时给：哪道题，如 Q007"},
+                    "answer": {
+                        "type": "string",
+                        "description": "answer 时给：用户原话，尽量一字不改",
+                    },
+                    "report": {
+                        "type": "string",
+                        "description": "wrap 时给：Markdown 报告，至少两节（## 逐题 / ## 下一步）",
+                    },
+                    "score": {"type": "integer", "description": "wrap 时可选：0-100 的自评"},
+                },
+                "required": ["action"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "rm",
             "description": (
                 "删除你写在草稿区的文件或空目录，路径相对 workspace/work。"
@@ -1139,6 +1574,8 @@ REGISTRY = {
     "apply": apply,
     "company": company,
     "quiz": quiz,
+    "resume": resume,
+    "mock": mock,
     "set_target": set_target,
     "save": save,
 }
