@@ -41,8 +41,63 @@ class BoundsTest(unittest.TestCase):
             ws.ensure()
             token = tools.use(ws)
             try:
-                self.assertIn("不在用户上传的目录里", tools.read_file("../x.md"))
+                self.assertIn("不在这个工作区里", tools.read_file("../x.md"))
                 self.assertIn("不在用户上传的目录里", tools.read_docs("../.."))
+            finally:
+                tools.reset(token)
+
+    def test_write_file_can_make_subdirs_and_overwrite(self):
+        """草稿区要能建子目录、能改上一版——这两件事缺一个，多文件任务就做不下去。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            token = tools.use(ws)
+            try:
+                out = tools.write_file("samples/a.html", "<h1>v1</h1>")
+                self.assertIn("work/samples/a.html", out)
+                self.assertTrue((ws.work / "samples" / "a.html").is_file())
+
+                tools.write_file("samples/a.html", "<h1>v2</h1>")
+                self.assertEqual(
+                    (ws.work / "samples" / "a.html").read_text(encoding="utf-8"), "<h1>v2</h1>"
+                )
+
+                # 写进去的要能读回来，否则"改上一版"是空的
+                self.assertIn("v2", tools.read_file("samples/a.html"))
+                # 交付物不走这里，所以 out 里应该什么都没有
+                self.assertEqual(list(ws.out.glob("*")), [])
+            finally:
+                tools.reset(token)
+
+    def test_write_file_refuses_to_escape_or_write_into_out(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            token = tools.use(ws)
+            try:
+                for bad in ("../evil.md", "C:/Windows/evil.md", "/etc/evil.md", "notes"):
+                    self.assertIn("写不了", tools.write_file(bad, "x"), bad)
+                self.assertFalse((ws.root / "evil.md").exists())
+            finally:
+                tools.reset(token)
+
+    def test_ls_shows_all_three_areas(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace(td)
+            ws.ensure()
+            (ws.inbox / "简历.md").write_text("# 简历", encoding="utf-8")
+            (ws.work / "notes").mkdir(parents=True, exist_ok=True)
+            (ws.work / "notes" / "plan.md").write_text("x", encoding="utf-8")
+            (ws.out / "profile.json").write_text("{}", encoding="utf-8")
+            token = tools.use(ws)
+            try:
+                text = tools.ls()
+                self.assertIn("你给的", text)
+                self.assertIn("简历.md", text)
+                self.assertIn("你写的", text)
+                self.assertIn("notes/plan.md", text)
+                self.assertIn("产物", text)
+                self.assertIn("profile.json", text)
             finally:
                 tools.reset(token)
 

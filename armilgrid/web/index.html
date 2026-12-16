@@ -782,6 +782,21 @@
   .mat:hover .mat-x, .mat-x:focus-visible { opacity: 1; }
   .mat-x:hover { color: var(--danger-ink); }
   #tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 18px 0; }
+  /* 草稿：它中间写的东西，灰一点，别抢产物的位置 */
+  #drafts { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 18px 4px; }
+  #drafts span {
+    font: 11.5px ui-monospace, monospace;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition-property: color, border-color, background-color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+  #drafts span:hover { color: var(--ink); border-color: var(--rail); background: var(--card-2); }
+  #drafts span.on { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
   #tabs span {
     font: 12px ui-monospace, monospace;
     padding: 4px 10px;
@@ -803,7 +818,8 @@
   #view {
     flex: 1;
     margin: 12px 0 0;
-    padding: 4px 18px 28px;
+    padding: 12px 18px 28px;
+    border-top: 1px solid var(--line-soft);
     overflow: auto;
     font: 12.5px/1.75 ui-monospace, "Cascadia Mono", Consolas, monospace;
     white-space: pre-wrap;
@@ -1051,6 +1067,8 @@
     <div id="materials"></div>
     <div class="files-head">产物 · 它写的</div>
     <div id="tabs"></div>
+    <div class="files-head" id="drafts-head" hidden>草稿 · 它中间写的</div>
+    <div id="drafts"></div>
     <pre id="view"></pre>
   </aside>
 </main>
@@ -1110,6 +1128,7 @@ const drawer = document.getElementById('drawer');
 const histList = document.getElementById('hist-list');
 const materials = document.getElementById('materials');
 const pick = document.getElementById('pick');
+const draftsBox = document.getElementById('drafts');
 const ask = document.getElementById('ask');
 
 let timer = null;
@@ -1563,6 +1582,7 @@ async function loadGoal() {
 // 一次会话就是一个工作区：有它自己的文件、产物、多轮对话。
 let wsFiles = 0;
 let wsOuts = 0;
+let wsDrafts = 0;
 
 function paintWsMeta() {
   const meta = document.getElementById('ws-meta');
@@ -1570,7 +1590,9 @@ function paintWsMeta() {
     meta.textContent = '还没建';
     return;
   }
-  meta.textContent = wsFiles + ' 文件 · ' + wsOuts + ' 产物';
+  let text = wsFiles + ' 文件 · ' + wsOuts + ' 产物';
+  if (wsDrafts) text += ' · ' + wsDrafts + ' 草稿';
+  meta.textContent = text;
 }
 
 function sysNote(html) {
@@ -1594,7 +1616,9 @@ async function loadMaterials() {
   const d = await r.json();
   materials.innerHTML = '';
   wsFiles = (d.inbox || []).length;
+  wsDrafts = (d.work || []).length;
   paintWsMeta();
+  loadDrafts(d.work);
   if (!d.inbox || !d.inbox.length) {
     materials.appendChild(el('div', 'empty', '空的。把简历、笔记、目标岗位放进来，它只看得到这些。'));
     return;
@@ -1680,9 +1704,28 @@ async function loadFiles() {
   showFile(list[0]);
 }
 
-async function showFile(name) {
+async function loadDrafts(list) {
+  draftsBox.innerHTML = '';
+  document.getElementById('drafts-head').hidden = !list || !list.length;
+  if (!list || !list.length) return;
+  list.slice(0, 12).forEach((f) => {
+    const t = el('span', '', f.name);
+    t.title = f.name + '  ' + (f.size / 1024).toFixed(1) + ' KB';
+    t.onclick = () => {
+      draftsBox.querySelectorAll('span').forEach((s) => s.classList.remove('on'));
+      tabs.querySelectorAll('span').forEach((s) => s.classList.remove('on'));
+      t.classList.add('on');
+      showFile(f.name, 'work');
+    };
+    draftsBox.appendChild(t);
+  });
+  if (list.length > 12) draftsBox.appendChild(el('span', '', '+' + (list.length - 12)));
+}
+
+async function showFile(name, where) {
   const r = await fetch('/api/file?session=' + encodeURIComponent(session)
-    + '&name=' + encodeURIComponent(name));
+    + '&name=' + encodeURIComponent(name)
+    + (where === 'work' ? '&where=work' : ''));
   const data = await r.json();
   if (data.error) {
     view.className = '';
@@ -1934,6 +1977,9 @@ document.getElementById('new-btn').onclick = () => {
   stream.innerHTML = '<div class="empty"><p class="lead">新工作区</p><p>先放文件，或者直接说你想投什么岗位、现在什么水平。</p></div>';
   currentTurn = null;
   tabs.innerHTML = '';
+  draftsBox.innerHTML = '';
+  document.getElementById('drafts-head').hidden = true;
+  wsDrafts = 0;
   view.className = '';
   view.textContent = '';
   stateEl.textContent = '空闲';

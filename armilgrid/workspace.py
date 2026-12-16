@@ -64,6 +64,10 @@ class Workspace:
         self.root = Path(root)
         self.inbox = self.root / "inbox"
         self.out = self.root / "out"
+        # 草稿区：模型自己建目录、写中间文件、改自己上一版的地方。
+        # inbox 是用户的、只读，out 是交付物，中间过程总得有地方放——
+        # 不放这里，它就只能把半成品也写进 out，用户一开产物列表全是草稿。
+        self.work = self.root / "work"
         self.data = self.root / "data"
 
     # ---------- 建 ----------
@@ -83,7 +87,7 @@ class Workspace:
         return ws
 
     def ensure(self) -> None:
-        for d in (self.inbox, self.out, self.data):
+        for d in (self.inbox, self.out, self.work, self.data):
             d.mkdir(parents=True, exist_ok=True)
         # 标尺和三个库从项目默认复制一份。会话里改了只影响这一会话，
         # 两个人同时用不会互相覆盖。
@@ -95,25 +99,35 @@ class Workspace:
 
     # ---------- 用 ----------
 
-    def safe(self, rel: str = "") -> Path | None:
-        """把相对路径解到 inbox 里。越界或解析不了返回 None。
+    def safe_in(self, base, rel: str = "") -> Path | None:
+        """把相对路径解到一个目录里，越界返回 None。
 
-        这是整个工作区唯一的安全边界：模型给 '../..' 也只能拿到 None。
+        这是整个工作区唯一的安全边界：'../..'、绝对路径、盘符，
+        到了这里都只能是 None。所有读写都从这儿过一遍。
         """
         text = (rel or "").strip().replace("\\", "/")
         # 绝对路径直接拒。悄悄当成相对路径更糟：模型会以为读到了 /etc/passwd
         if text.startswith("/") or (len(text) > 1 and text[1] == ":"):
             return None
         text = text.strip("/")
+        root = Path(base).resolve()
         if not text:
-            return self.inbox
+            return Path(base)
         try:
-            p = (self.inbox / text).resolve()
+            p = (Path(base) / text).resolve()
         except (OSError, ValueError):
             return None
-        if p != self.inbox.resolve() and not p.is_relative_to(self.inbox.resolve()):
+        if p != root and not p.is_relative_to(root):
             return None
         return p
+
+    def safe(self, rel: str = "") -> Path | None:
+        """解到 inbox：用户给的材料，模型只读。"""
+        return self.safe_in(self.inbox, rel)
+
+    def draft(self, rel: str = "") -> Path | None:
+        """解到 work：模型自己的草稿区，可以有子目录。"""
+        return self.safe_in(self.work, rel)
 
     def files(self) -> list[Path]:
         if not self.inbox.exists():
@@ -156,6 +170,37 @@ class Workspace:
             return False
         return True
 
+    def write_draft(self, rel: str, text: str) -> Path | None:
+        """在 work 里写一个文件，父目录不存在就建。
+
+        带子目录是重点：写 10 个页面样本不该全摊在根上，
+        而且它得能反复覆盖同一个文件去"改自己上一版"。
+        """
+        if not (rel or "").strip():
+            return None
+        target = self.draft(rel)
+        if target is None:
+            return None
+        if target.suffix == "":
+            # 没有后缀，多半是把目录当文件名了，别造一个读不了的文件出来
+            return None
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except OSError:
+            return None
+        return target
+
+    def drafts(self) -> list[dict]:
+        """work 里现在有什么，相对路径。空的就空着。"""
+        if not self.work.exists():
+            return []
+        return [
+            {"name": p.relative_to(self.work).as_posix(), "size": p.stat().st_size}
+            for p in sorted(self.work.rglob("*"))
+            if p.is_file()
+        ]
+
     def id(self) -> str:
         return self.root.name
 
@@ -163,6 +208,7 @@ class Workspace:
         return {
             "session": self.id(),
             "inbox": self.listing(),
+            "work": self.drafts(),
             "out": sorted(p.name for p in self.out.glob("*") if p.is_file())
             if self.out.exists()
             else [],

@@ -16,7 +16,7 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 用户会把自己的简历、笔记、目标岗位发进来。你看得到的就是工作目录里那些文件，
 看不到他电脑上的任何其他目录——不要猜路径，也不要假设某个文件存在。
 
-你有八把工具，按用户要的东西选路子：
+你有十把工具，按用户要的东西选路子：
 - 摸现状、算差什么：read_docs / read_file 读用户给的材料 → 按 R1-R6 打分（每分要有依据）
   → save(profile) → gap
 - 能力雷达：profile 里带 radar 六维（0-10）→ radar
@@ -28,6 +28,15 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文。
 - 练题：quiz 抽题，答完用 quiz(reveal) 对答案，判分由你按答案给
 - 查公司：company 查库；查不到就说"库里没有"，不要编流程和面经
 - 看投递：funnel
+- 干活：ls 看工作区，write_file 在草稿区写文件（可建子目录、可覆盖改稿），read_file 读回来
+
+工作区分三块，别混：
+- 用户给的文件（inbox）：只读，是唯一的事实来源
+- 你的草稿区（work）：随便写、随便改，中间稿、样本、分析、多文件方案都放这里
+- 产物（out）：只有 save 会写，用户在界面上看的就是这一栏
+
+要交付的东西一律走 save。草稿留在 work 里别塞进 out，
+否则用户一开产物列表，看到一半是半成品。
 
 硬性要求：
 - 只能通过工具读真实材料，不许凭印象编造用户的情况。
@@ -86,6 +95,15 @@ def new_messages(question: str, ws=None, docs_root: str = "") -> list[dict]:
                 "\n\n用户还什么都没给。不要调 read_docs 或 read_file——那里是空的，"
                 "调一次就浪费一步。直接用文字问他要：简历或项目经历、学过的课与做过的题、"
                 "想投什么岗位。"
+            )
+        # 草稿区里有什么，直接报给它。多轮之后它不会记得自己上一轮写过哪几个文件，
+        # 让它去 ls 一次是白烧一步；写在 system 里，它接着改就行。
+        drafts = ws.drafts()
+        if drafts:
+            names = "\n".join(f"- {d['name']}" for d in drafts[:40])
+            system += (
+                f"\n\n你的草稿区 work/ 里现在有 {len(drafts)} 个文件：\n{names}\n"
+                "可以直接 read_file 读、用 write_file 同名覆盖来改。"
             )
         system += _target_block(ws.data / "target.json")
     else:

@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.19.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.20.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -19,7 +19,7 @@ The repository holds two layers:
 | Layer | What it is | Where | Status |
 |---|---|---|---|
 | **Skill layer** | One instruction, nine modules; drop it into an AI assistant and it works | `skill/` | Available (v0.8.0) |
-| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Eight tools + a UI + replay evals |
+| **Agent layer** | Those modules turned into tools, plus a loop that decides what to call next | `armilgrid/` | Ten tools + a UI + replay evals |
 
 ## The interface: double-click and go
 
@@ -110,20 +110,24 @@ Folding is not deletion: the originals stay in the trace under `runs/`. The UI s
 
 `MAX_TOKENS` overrides the budget.
 
-## The agent layer: eight tools
+## The agent layer: ten tools
 
-Eight tools, one loop.
+Ten tools, one loop.
 
 | Tool | Arguments | What it does |
 |---|---|---|
 | `read_docs` | `path?` (relative, optional) | Lists everything in the inbox; with `path`, just that file |
-| `read_file` | `path, offset, limit` | Reads a file, paginated; PDF and Word come out as text |
+| `read_file` | `path, offset, limit` | Reads a file, paginated; PDF and Word come out as text; its own drafts read back too |
+| `ls` | `path?` | Shows all three areas: what you gave, its own drafts, shipped artifacts |
+| `write_file` | `path, content` | Writes into the draft area, creating parent dirs; overwrite is how it revises |
 | `gap` | none | Scores the profile against the role's requirements |
 | `radar` | none | Six-axis capability bars, written to `radar.md` |
 | `quiz` | `action, topic, count, qid` | Draws questions, reveals answers |
 | `company` | `name` | Interview process from the company database |
 | `funnel` | none | Counts and ratios at each application stage |
 | `save` | `target, content` | Six targets: profile / report / projects / course / resume / portfolio |
+
+The workspace is deliberately split three ways: `inbox/` is yours, read-only, and the only source of fact; `work/` is its draft area, free to create directories and revise; only `save` writes to `out/`, which is the "artifacts" column in the UI. Half-finished work stays in `work` — otherwise the artifact list is half drafts.
 
 ```powershell
 python -m armilgrid "what am I missing"
@@ -195,6 +199,7 @@ Now it is one workspace per session:
 ```text
 runs/20261216-121218/
   inbox/       what you uploaded. the only place the agent reads
+  work/        its draft area: intermediate notes, samples, multi-file plans
   out/         what it wrote
   data/        the role rubric, copied from data/
   trace.json   the whole run
@@ -275,7 +280,7 @@ armilgrid/
   __main__.py   CLI entry: one run / --resume / serve / eval / check
   loop.py       the while loop: ask the model → run tools → feed results back → ask again
   budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      eight tools, functions plus schemas
+  tools.py      ten tools, functions plus schemas
   workspace.py  one workspace per session: inbox / out / data, and the bounds check
   server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call. no retry, no swallowed errors

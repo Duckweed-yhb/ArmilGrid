@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.19.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.20.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -19,7 +19,7 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 | 层 | 是什么 | 在哪 | 状态 |
 |---|---|---|---|
 | **Skill 层** | 一份指令，九个模块，挂到 AI 助手里就能用 | `skill/` | 已可用（v0.8.0） |
-| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 八把工具 + 界面 + 回放评测 |
+| **Agent 层** | 把模块沉淀成工具集，加一个能自己决定调什么的循环 | `armilgrid/` | 十把工具 + 界面 + 回放评测 |
 
 ## 界面：双击就能用
 
@@ -111,18 +111,22 @@ ArmilGrid 给的是路线，不是课程清单：锁定目标岗位 → 对照�
 
 ## Agent 层：有哪些能力
 
-八把工具，一个循环。
+十把工具，一个循环。
 
 | 工具 | 参数 | 干什么 |
 |---|---|---|
 | `read_docs` | `path?`（相对，可省） | 列上传目录的全部文件；给 path 就只看那一份 |
-| `read_file` | `path, offset, limit` | 读文件内容，分页；PDF / Word 直接出文字 |
+| `read_file` | `path, offset, limit` | 读文件内容，分页；PDF / Word 直接出文字；自己写的草稿也能读回来 |
+| `ls` | `path?` | 看工作区三段：用户给的、自己写的草稿、已产出的交付物 |
+| `write_file` | `path, content` | 在草稿区写文件，父目录自动建，同名覆盖就是改上一版 |
 | `gap` | 无 | 拿自评和目标岗位要求对齐，算差多少 |
 | `radar` | 无 | 六维能力条形图，落 `radar.md` |
 | `quiz` | `action, topic, count, qid` | 题库抽题、揭晓答案 |
 | `company` | `name` | 查公司库里的招聘流程 |
 | `funnel` | 无 | 投递记录的各级数量与占比 |
 | `save` | `target, content` | 六种落盘：profile / report / projects / course / resume / portfolio |
+
+工作区分三块，是刻意分开的：`inbox/` 是用户给的，只读，也是唯一的事实来源；`work/` 是它的草稿区，随便建目录随便改；`out/` 只有 `save` 能写，界面上"产物"那一栏就是它。中间稿留在 `work`，成品才进 `out`——否则用户一开产物列表，一半是半成品。
 
 ```powershell
 python -m armilgrid "看看我差什么"
@@ -274,7 +278,7 @@ armilgrid/
   __main__.py   命令行入口：跑一轮 / --resume 续聊 / serve / eval / check
   loop.py       while 循环：问模型 → 执行工具 → 结果塞回去 → 再问
   budget.py     上下文预算：单条截断 + 从旧到新折叠 + 头和尾不动
-  tools.py      八把工具的函数 + schema
+  tools.py      十把工具的函数 + schema
   workspace.py  一次会话一个工作区：inbox / out / data，以及越界判定
   server.py     本地服务：会话、上传、起一轮、设置、停止、历史
   llm.py        一次 HTTP，不重试，不吞错误
@@ -296,6 +300,7 @@ data/                默认标尺与库，每次开新会话复制一份进去
   applications.json  投递记录（现在空，投一次记一条）
 runs/                会话。每次一个目录：
   <时间戳>/inbox/      用户上传的材料
+  <时间戳>/work/       它的草稿区：中间稿、样本、多文件方案
   <时间戳>/out/        这次会话的产物
   <时间戳>/data/       这次会话的标尺副本
   <时间戳>/trace.json  全过程 + 上下文

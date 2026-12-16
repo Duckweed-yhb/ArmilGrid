@@ -11,7 +11,7 @@ import os
 from contextvars import ContextVar
 from pathlib import Path
 
-from .workspace import DOCX_SUFFIX, PDF_SUFFIX, has_docx, has_pdf, readable_suffixes
+from .workspace import DOCX_SUFFIX, PDF_SUFFIX, Workspace, has_docx, has_pdf, readable_suffixes
 
 BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
@@ -51,6 +51,22 @@ def set_root(path) -> None:
 def _out() -> Path:
     ws = _WS.get()
     return ws.out if ws is not None else OUT
+
+
+def _work() -> Path:
+    ws = _WS.get()
+    return ws.work if ws is not None else (BASE / "work")
+
+
+def _is_draft(p: Path) -> bool:
+    """这个文件是不是它自己写在 work 里的。"""
+    ws = _WS.get()
+    if ws is None:
+        return False
+    try:
+        return p.resolve().is_relative_to(ws.work.resolve())
+    except (OSError, ValueError):
+        return False
 
 
 def _data() -> Path:
@@ -253,12 +269,18 @@ def _read_docx(p: Path, offset: int, limit: int) -> str:
 
 
 def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
-    """读一个文件的正文，分页。大文件不要一次读完。"""
+    """读一个文件的正文，分页。大文件不要一次读完。
+
+    先找用户上传的，找不到再找它自己写在 work 里的——
+    「写一段、读回来看看、再改」是最基本的闭环，读不回来就断了。
+    """
     ws = _WS.get()
     if ws is not None:
         p = ws.safe(path)
+        if p is None or not p.exists():
+            p = ws.draft(path)
         if p is None:
-            return f"「{path}」不在用户上传的目录里。" + _path_hint()
+            return f"「{path}」不在这个工作区里。" + _path_hint()
     else:
         p = Path(path)
 
@@ -268,21 +290,25 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     if p.is_dir():
         return f"这是目录不是文件：{p}，先用 read_docs 看里面有什么"
 
-    if p.suffix.lower() == PDF_SUFFIX:
-        if not has_pdf():
-            return _pdf_missing(p.name)
-        return _read_pdf(p, offset, limit)
+    # 自己写的草稿不挑格式：它刚写了一份 .html，读不回来就没法改。
+    # PDF / Word 只可能是用户传的，那才需要按格式挑工具。
+    own = _is_draft(p)
+    if not own:
+        if p.suffix.lower() == PDF_SUFFIX:
+            if not has_pdf():
+                return _pdf_missing(p.name)
+            return _read_pdf(p, offset, limit)
 
-    if p.suffix.lower() == DOCX_SUFFIX:
-        if not has_docx():
-            return _docx_missing(p.name)
-        return _read_docx(p, offset, limit)
+        if p.suffix.lower() == DOCX_SUFFIX:
+            if not has_docx():
+                return _docx_missing(p.name)
+            return _read_docx(p, offset, limit)
 
-    if p.suffix.lower() not in readable_suffixes():
-        return (
-            f"{p.name} 是 {p.suffix or '无后缀'}，读不了。"
-            "只支持 md、txt、json、csv、yaml，让用户换格式或把内容贴进来。"
-        )
+        if p.suffix.lower() not in readable_suffixes():
+            return (
+                f"{p.name} 是 {p.suffix or '无后缀'}，读不了。"
+                "只支持 md、txt、json、csv、yaml，让用户换格式或把内容贴进来。"
+            )
 
     lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
     if not lines:
@@ -291,8 +317,84 @@ def read_file(path: str, offset: int = 0, limit: int = 200) -> str:
     return _paginate(p.name, lines, offset, limit)
 
 
-# ---------- 算 ----------
+# ---------- 写 ----------
 
+MAX_WRITE = 120_000  # 一次别写太长，长了模型自己会漏内容
+
+
+def _kb(size: int) -> str:
+    return f"{size / 1024:.1f} KB" if size >= 1024 else f"{size} B"
+
+
+def _tree(root: Path, label: str, shown: str) -> str:
+    """列一个目录，给出相对路径。只看两层，再多不列了。"""
+    items = [p for p in sorted(root.rglob("*")) if p.is_file()]
+    if not items:
+        return f"{label}：{shown or '.'} 是空目录"
+    rows = [f"{p.relative_to(root).as_posix()}  {_kb(p.stat().st_size)}" for p in items[:60]]
+    more = f"\n……还有 {len(items) - 60} 个没列" if len(items) > 60 else ""
+    return f"{label}：{shown or '.'}，{len(items)} 个文件\n" + "\n".join(rows) + more
+
+
+def ls(path: str = "") -> str:
+    """看工作区里有什么。不带参数给三段总览，给了路径就列那个目录。"""
+    ws = _WS.get()
+    if ws is None:
+        return read_docs(path)
+
+    places = (("你给的", ws.inbox), ("你写的", ws.work), ("产物", ws.out))
+
+    if path.strip():
+        for label, base in places:
+            target = ws.safe_in(base, path)
+            if target is not None and target.exists():
+                if target.is_file():
+                    return f"{label}：{path}，{_kb(target.stat().st_size)}，用 read_file 读它"
+                return _tree(target, label, path)
+        return f"工作区里没有「{path}」。不带参数看全部。"
+
+    blocks = []
+    for label, base in places:
+        items = [p for p in sorted(base.rglob("*")) if p.is_file()] if base.exists() else []
+        if not items:
+            blocks.append(f"{label}：空")
+            continue
+        rows = [
+            f"  {p.relative_to(base).as_posix()}  {_kb(p.stat().st_size)}" for p in items[:40]
+        ]
+        head = f"{label}：{len(items)} 个"
+        if len(items) > 40:
+            head += "（只列前 40 个）"
+        blocks.append(head + "\n" + "\n".join(rows))
+    return "\n\n".join(blocks)
+
+
+def write_file(path: str, content: str) -> str:
+    """在 work 里写文件，父目录自动建，同名就覆盖。
+
+    这是它自己动手的那半边：建子目录、写中间稿、改上一版。
+    交付物不要走这里，走 save，那边会落到 out 并做格式校验。
+    """
+    if not (path or "").strip():
+        return 'path 不能为空。写 "notes/plan.md" 这样的相对路径，目录会自动建。'
+    if len(content) > MAX_WRITE:
+        return (
+            f"一次写 {len(content)} 字符太长了（上限 {MAX_WRITE}）。"
+            "拆成几个文件，或先写骨架再逐节补。"
+        )
+
+    ws = _WS.get() or Workspace(BASE)
+    target = ws.write_draft(path, content)
+    if target is None:
+        return (
+            f'写不了「{path}」。要用 work 里的相对路径，带后缀，例如 "samples/a.html"；'
+            "不要写盘符、绝对路径，也不要用 ../ 往外跑。"
+        )
+    rel = target.relative_to(ws.work).as_posix()
+    return f"已写入 work/{rel}（{len(content)} 字符）。要交给用户的东西用 save 放 out。"
+
+
+# ---------- 算 ----------
 
 def gap(profile_path: str = "", target_path: str = "") -> str:
     """拿 out/profile.json 和 data/target.json 对齐，算每一项差多少。"""
@@ -597,6 +699,47 @@ SCHEMAS = [
     {
         "type": "function",
         "function": {
+            "name": "ls",
+            "description": (
+                "看工作区里有什么，分三段：用户给的文件、你自己写的草稿、已产出的交付物。"
+                "不带参数给总览，给了 path 就列那个目录。动手前后都值得看一眼。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "相对路径，如 \"samples\"；一般留空看全部",
+                    }
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": (
+                "在你的草稿区写一个文件，父目录自动建，同名直接覆盖（这就是改上一版的办法）。"
+                "中间产物、样本、临时分析都写这里。"
+                "要交付给用户的正式产物不要用这个，用 save，那才会落到产物列表并做格式校验。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "相对路径，如 \"samples/page-01.html\"，可带子目录",
+                    },
+                    "content": {"type": "string", "description": "完整文件内容"},
+                },
+                "required": ["path", "content"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "gap",
             "description": "把已存下的能力自评和目标岗位要求对齐，算出每一项差多少。无参数。",
             "parameters": {"type": "object", "properties": {}},
@@ -683,6 +826,8 @@ SCHEMAS = [
 REGISTRY = {
     "read_docs": read_docs,
     "read_file": read_file,
+    "ls": ls,
+    "write_file": write_file,
     "gap": gap,
     "radar": radar,
     "funnel": funnel,

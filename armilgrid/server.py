@@ -352,18 +352,28 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/file":
             name = (qs.get("name") or [""])[0]
             sid = (qs.get("session") or [""])[0]
-            if not _safe_name(name):
-                self._json({"error": "只允许产物目录下的文件名"}, 400)
-                return
+            where = (qs.get("where") or ["out"])[0]
             ws = find(RUNS_DIR, sid)
             if ws is None:
                 self._json({"error": "没有这个会话"}, 404)
                 return
-            path = ws.out / name
-            if not path.exists():
+            if where == "work":
+                # 草稿可以有子目录，越界由 draft() 挡
+                path = ws.draft(name)
+            elif _safe_name(name):
+                path = ws.out / name
+            else:
+                self._json({"error": "只允许产物目录下的文件名"}, 400)
+                return
+            if path is None or not path.is_file():
                 self._json({"error": f"没有 {name}"}, 404)
                 return
-            self._json({"name": name, "content": path.read_text(encoding="utf-8")})
+            self._json(
+                {
+                    "name": name,
+                    "content": path.read_text(encoding="utf-8", errors="replace"),
+                }
+            )
             return
 
         self._json({"error": "没有这个路径"}, 404)

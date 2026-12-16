@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-16
+
+Now it can actually do things. Before, it could only read what you uploaded and `save` finished artifacts into `out/` — with nowhere to put a draft, any multi-file task was out of reach.
+
+### Added
+
+- **`work/` draft area**: one more layer per session. The model creates its own subdirectories, writes intermediate files, and overwrites to revise
+- **`write_file(path, content)`**: creates parent dirs; refuses drive letters, absolute paths, `../`, and suffix-less names (usually a directory passed as a file)
+- **`ls(path?)`**: three-way overview — what you gave, what it wrote, what it shipped. Skipping this look before acting was an early habit of its
+- **`read_file` reads back its own drafts**: drafts are not filtered by suffix, so `.html` and `.py` come back fine; your uploads still go through format-specific readers
+- **"Drafts" section in the sidebar**: small solid-border pills, click to view; the workspace header gains `· N drafts`
+- `GET /api/file?where=work`, bounded by `Workspace.draft()`
+- `Workspace.write_draft()` / `drafts()` / `safe_in()`: bounds logic factored into one function shared by inbox and work
+
+### Changed
+
+- The workspace section of the system prompt was rewritten: what each of the three areas is for, artifacts go through `save`, drafts stay in `work`. Existing drafts are listed in the system prompt so a later turn does not need an extra `ls`
+- "Eight tools" → "ten tools" across both READMEs and DESIGN.md
+- Three tests: subdirectory + overwrite + read-back, refusing escapes and writes into out, and ls covering all three areas
+
+### Measured
+
+A real model, one run: `ls` → read two documents → `write_file('plan/week1.md')` and `write_file('samples/hello.html')` → `ls('plan')` and `ls('samples')` to confirm. It decided by itself that "save has no weekly-plan target, so these stay in work" — that boundary is not in any tool description; it came from the prompt line about artifacts going through `save`.
+
 ## [0.19.0] - 2026-12-16
 
 Ships as a Windows app. Until now the only way in was `start.bat` opening a browser, address bar and tab strip and bookmarks bar included — which reads as a web page, not as software.
