@@ -33,6 +33,13 @@
     --danger-soft: #fdf1ef;
     --danger-ink: #ffffff;
 
+    /* 正文的字体族、字号、行高。主题只管颜色，字体单独一组
+       [data-font=...] 覆盖，见下面 */
+    --font-body: -apple-system, "Segoe UI Variable Text", "Segoe UI",
+      "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-size: 14.5px;
+    --line-body: 1.7;
+
     /* 圆角：外层 = 内层 + 内边距，避免嵌套面半径打架 */
     --r-lg: 10px;
     --r-md: 8px;
@@ -193,12 +200,37 @@
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); background-clip: content-box; }
+  /* 正文三套中文字体。字号和行高跟着调：宋体、楷体笔画细，同样 14.5px 会显小 */
+  [data-font=sans] {
+    --font-body: -apple-system, "Segoe UI Variable Text", "Segoe UI",
+      "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-size: 14.5px;
+    --line-body: 1.7;
+  }
+  [data-font=song] {
+    --font-body: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+      "STSong", "SimSun", serif;
+    --font-size: 15px;
+    --line-body: 1.8;
+  }
+  [data-font=kai] {
+    --font-body: "Kaiti SC", "STKaiti", "KaiTi", "KaiTi_GB2312", "SimSun", serif;
+    --font-size: 15.5px;
+    --line-body: 1.78;
+  }
+  [data-font=fang] {
+    --font-body: "FangSong", "STFangsong", "FangSong_GB2312", "SimSun", serif;
+    --font-size: 15px;
+    --line-body: 1.82;
+  }
+
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 14.5px/1.7 -apple-system, "Segoe UI Variable Text", "Segoe UI",
-      "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: var(--font-body);
+    font-size: var(--font-size);
+    line-height: var(--line-body);
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -298,8 +330,7 @@
     content: '✓';
     margin-left: auto;
     color: var(--accent);
-    font-size: 12px;
-    font-weight: 400;
+    font-size: 12px;    font-weight: 400;
   }
   .themes .sw {
     flex: none;
@@ -312,6 +343,24 @@
   }
   .themes .sw i { display: block; flex: 1; }
   .themes .sw i:last-child { flex: none; width: 7px; }
+
+  /* 面板底部那排字体：每个按钮用自己的字族写自己的名字，选之前就能看出差别 */
+  .themes .font-sep { height: 1px; margin: 4px 3px; background: var(--line); }
+  .themes .font-head { padding: 2px 9px 4px; font-size: 11px; color: var(--mute); }
+  .themes .font-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; }
+  .themes .font-row button {
+    justify-content: center;
+    padding: 6px 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .themes .font-row button::after { content: none; }
+  /* 选中跟主题列表一个口径：底色 + 字重，不另造一套记号 */
+  .themes .font-row button[aria-checked=true] {
+    background: var(--card-2);
+    color: var(--ink);
+    font-weight: 600;
+  }
 
   /* 新建：对话 or 工作任务。两句话说明区别，别让人猜 */
   .menu {
@@ -428,7 +477,10 @@
   /* 模型说的是 markdown，界面得把它排出来，不能把 # 和 | 直接摊给人看 */
   .md {
     white-space: normal;
-    font: 14px/1.8 inherit;
+    /* 跟着全局字体走：宋体楷体的字面比雅黑小，正文只比 --font-size 小半档 */
+    font-family: inherit;
+    font-size: calc(var(--font-size) - 0.5px);
+    line-height: 1.85;
     color: var(--ink-2);
     word-break: break-word;
   }
@@ -914,7 +966,7 @@
   #view.md .md p, #view.md p { margin: 7px 0; }
   .empty {
     color: var(--mute);
-    font-size: 14px;
+    font-size: calc(var(--font-size) - 0.5px);
     line-height: 1.9;
     padding: 9vh 2px 48px;
     max-width: 40ch;
@@ -1075,6 +1127,10 @@
   /* 弹窗里的多行框：粘 JD 用。全局 textarea 是输入栏那根（flex:1、56px），
      这里要反过来，按内容长高 */
   #newtask .sheet { width: 556px; }
+  /* 这三格填的是中文句子和整段 JD，跟着正文的字体走；
+     设置面板那几格是 URL 和 key，仍用等宽 */
+  #nt-title, #nt-goal, #nt-jd { font-family: inherit; }
+  #nt-jd { font-size: 13.5px; line-height: 1.78; }
   .sheet-body textarea {
     flex: none;
     width: 100%;
@@ -1120,12 +1176,15 @@
   }
 </style>
 <script>
-// 进页面先上色，避免先白一下再变深。?theme=ink 只影响这一次，不覆盖你的选择
+// 进页面先上色、先选字体，避免先白一下、字跳一下。
+// ?theme=ink 与 ?font=kai 只影响这一次，不覆盖你的选择
 (function () {
   try {
-    var q = new URLSearchParams(location.search).get('theme');
+    var p = new URLSearchParams(location.search);
     document.documentElement.dataset.theme =
-      q || localStorage.getItem('armil_theme') || 'paper';
+      p.get('theme') || localStorage.getItem('armil_theme') || 'paper';
+    document.documentElement.dataset.font =
+      p.get('font') || localStorage.getItem('armil_font') || 'song';
   } catch (e) {}
 })();
 </script>
@@ -2154,6 +2213,14 @@ const THEMES = [
   { id: 'graphite', name: '石墨', bg: '#f6f6f6', accent: '#101010' },
 ];
 
+// css 只给面板里那颗按钮做预览用；真正的字体族和字号在样式表里按 data-font 配
+const FONTS = [
+  { id: 'sans', name: '黑体', css: '"Microsoft YaHei", system-ui, sans-serif' },
+  { id: 'song', name: '宋体', css: '"Songti SC", "SimSun", serif' },
+  { id: 'kai', name: '楷体', css: '"Kaiti SC", "KaiTi", serif' },
+  { id: 'fang', name: '仿宋', css: '"FangSong", "STFangsong", serif' },
+];
+
 const themeBtn = document.getElementById('theme-btn');
 const themeBox = document.getElementById('themes');
 
@@ -2171,7 +2238,29 @@ themeBox.innerHTML = THEMES.map(
   (t) => `<button data-theme="${t.id}" aria-checked="false">
     <span class="sw" style="background:${t.bg}"><i></i><i style="background:${t.accent}"></i></span>${t.name}
   </button>`
-).join('');
+).join('')
+  + '<div class="font-sep"></div><div class="font-head">字体</div>'
+  + `<div class="font-row">${FONTS.map(
+    (f) => `<button data-font="${f.id}" aria-checked="false" style="font-family:${f.css}">${f.name}</button>`
+  ).join('')}</div>`;
+
+const fontRow = themeBox.querySelector('.font-row');
+
+function applyFont(id, remember) {
+  document.documentElement.dataset.font = id;
+  if (remember) {
+    try { localStorage.setItem('armil_font', id); } catch (e) {}
+  }
+  for (const b of fontRow.querySelectorAll('button')) {
+    b.setAttribute('aria-checked', String(b.dataset.font === id));
+  }
+}
+applyFont(document.documentElement.dataset.font || 'song', false);
+
+for (const b of fontRow.querySelectorAll('button')) {
+  // 换字体不收起面板：想看哪个顺手点，字就在上面变
+  b.onclick = () => applyFont(b.dataset.font, true);
+}
 
 for (const b of themeBox.querySelectorAll('button')) {
   b.onclick = () => {
