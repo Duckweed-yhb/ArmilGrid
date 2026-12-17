@@ -1,0 +1,54 @@
+{
+  "name": "依据太短要拒收，补齐才落盘",
+  "question": "按标尺给我打个分",
+  "setup": {
+    "docs/skills.md": "# 能力自述\n\n- Python 写过三个脚本，最长那个 400 行，自己查着排错。\n- 课设里做过一次选型对比，写了为什么不用另一套方案。\n"
+  },
+  "replies": [
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c1",
+          "type": "function",
+          "function": {
+            "name": "save",
+            "arguments": "{\"target\": \"profile\", \"content\": \"{\\\"skills\\\": [{\\\"id\\\": \\\"R1\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}, {\\\"id\\\": \\\"R2\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}, {\\\"id\\\": \\\"R3\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}, {\\\"id\\\": \\\"R4\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}, {\\\"id\\\": \\\"R5\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}, {\\\"id\\\": \\\"R6\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"熟悉\\\"}]}\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "c2",
+          "type": "function",
+          "function": {
+            "name": "save",
+            "arguments": "{\"target\": \"profile\", \"content\": \"{\\\"skills\\\": [{\\\"id\\\": \\\"R1\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}, {\\\"id\\\": \\\"R2\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}, {\\\"id\\\": \\\"R3\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}, {\\\"id\\\": \\\"R4\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}, {\\\"id\\\": \\\"R5\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}, {\\\"id\\\": \\\"R6\\\", \\\"level\\\": 3, \\\"evidence\\\": \\\"skills.md：课设里做过选型对比，写了为什么不用另一套方案\\\"}]}\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "六项都按材料给了分，依据是课设里那次选型对比。",
+      "tool_calls": []
+    }
+  ],
+  "expect": {
+    "tools": [
+      "save",
+      "save"
+    ],
+    "files": [
+      "profile.json"
+    ],
+    "answer_contains": [
+      "选型对比"
+    ]
+  }
+}

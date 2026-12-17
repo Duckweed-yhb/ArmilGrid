@@ -142,8 +142,8 @@ class BoundsTest(unittest.TestCase):
 
                 # 标尺定下来，profile 就能按它落盘
                 self.assertIn("已写入", tools.save(
-                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"x"},'
-                    '{"id":"R2","level":1,"evidence":"y"}]}'))
+                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"课设里独立写完了查询模块"},'
+                    '{"id":"R2","level":1,"evidence":"跟着实验课做过一次假设检验"}]}'))
                 # 换成不含 R2 的标尺，要提醒旧分数对不上
                 self.assertIn("不在新标尺里", tools.set_target(
                     "后端实习生", '[{"id":"R1","name":"SQL","need":4},{"id":"R3","name":"Go","need":5}]'))
@@ -390,6 +390,16 @@ class LibraryTest(unittest.TestCase):
             for s in r["samples"]:
                 self.assertTrue(s["url"].startswith("https://jobs.bytedance.com/"))
 
+    def test_levels_library_shape(self):
+        """六档齐全、判据与反例都在，缺一条模型就会自己发挥。"""
+        d = json.loads((self.data / "levels.json").read_text(encoding="utf-8"))
+        self.assertEqual([x["level"] for x in d["levels"]], [0, 1, 2, 3, 4, 5])
+        for x in d["levels"]:
+            for k in ("name", "criterion", "evidence", "not_enough"):
+                self.assertTrue(x.get(k), f"{x['level']} 缺 {k}")
+        self.assertTrue(d["rules"])
+        self.assertIn("不是官方标准", d["note"])
+
     def test_applications_start_empty(self):
         """预填投递记录会让转化率失真，必须空着开箱。"""
         d = json.loads((self.data / "applications.json").read_text(encoding="utf-8"))
@@ -430,6 +440,7 @@ class LibraryTest(unittest.TestCase):
             self.assertIn("companies.json", names)
             self.assertNotIn("applications.json", names)
             self.assertNotIn("roles.json", names, "方向预设是只读参考库，不该每会话抄一份")
+            self.assertNotIn("levels.json", names, "评分档位同理，全局一份")
 
 
 class PdfTest(unittest.TestCase):

@@ -110,7 +110,10 @@ class SaveTest(unittest.TestCase):
             )
             tools.set_root(td)
             try:
-                skills = [{"id": f"R{i}", "level": 4, "evidence": "x"} for i in range(1, 7)]
+                skills = [
+                    {"id": f"R{i}", "level": 4, "evidence": "实习里带过这个模块，有线上数据"}
+                    for i in range(1, 7)
+                ]
                 content = json.dumps({"skills": skills}, ensure_ascii=False)
 
                 msg = tools.save("profile", content, out_dir=td)
@@ -207,6 +210,70 @@ class JobsTest(unittest.TestCase):
         msg = tools.set_target(role="后端实习")
         self.assertIn("requirements", msg)
         self.assertIn("preset", msg)
+
+
+class LevelsTest(unittest.TestCase):
+    """0-5 得有锚点。没有锚点，同一份材料换一轮就能差一分，报告里的数字没有意义。"""
+
+    def test_prompt_block_carries_every_band(self):
+        block = tools.levels_block()
+        for lv in range(6):
+            self.assertIn(f"- {lv} ", block)
+        self.assertIn("拿不准取低", block)
+        self.assertIn("0 是材料里没证据", block)
+
+    def test_names_are_looked_up_not_hardcoded(self):
+        self.assertEqual(tools.level_name(0), "无证据")
+        self.assertEqual(tools.level_name(5), "定过标准")
+        self.assertEqual(tools.level_name(9), "")
+
+    def test_short_evidence_is_refused_with_the_band_named(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace.create(Path(td) / "runs", kind="task")
+            token = tools.use(ws)
+            try:
+                tools.set_target(role="", preset="backend")
+                ids = [r["id"] for r in json.loads(
+                    (ws.data / "target.json").read_text(encoding="utf-8"))["requirements"]]
+                thin = json.dumps(
+                    {"skills": [{"id": i, "level": 3, "evidence": "熟悉"} for i in ids]},
+                    ensure_ascii=False,
+                )
+                msg = tools.save("profile", thin)
+                self.assertIn("evidence 太短", msg)
+                self.assertIn("讲清取舍", msg, "拒收时要说清这一档是什么，让它知道该降到哪")
+                self.assertFalse((ws.out / "profile.json").exists())
+
+                full = json.dumps(
+                    {
+                        "skills": [
+                            {"id": i, "level": 3, "evidence": "简历里写了选型对比与压测数字"}
+                            for i in ids
+                        ]
+                    },
+                    ensure_ascii=False,
+                )
+                self.assertIn("已写入", tools.save("profile", full))
+            finally:
+                tools.reset(token)
+
+    def test_gap_prints_the_band_next_to_the_number(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "target.json").write_text(
+                json.dumps({"role": "岗", "requirements": [{"id": "R1", "name": "Go", "need": 4}]},
+                           ensure_ascii=False),
+                encoding="utf-8",
+            )
+            (root / "profile.json").write_text(
+                json.dumps({"skills": [{"id": "R1", "level": 2, "evidence": "课设里独立写完"}]},
+                           ensure_ascii=False),
+                encoding="utf-8",
+            )
+            out = tools.gap(
+                profile_path=str(root / "profile.json"), target_path=str(root / "target.json")
+            )
+            self.assertIn("我 2 独立做完 / 要 4", out)
 
 
 if __name__ == "__main__":

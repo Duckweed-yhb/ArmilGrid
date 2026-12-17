@@ -259,7 +259,18 @@ class GoalPanelTest(unittest.TestCase):
         )
         if with_profile:
             (ws.out / "profile.json").write_text(
-                json.dumps({"skills": [{"id": "R1", "level": 2}]}),
+                json.dumps(
+                    {
+                        "skills": [
+                            {
+                                "id": "R1",
+                                "level": 2,
+                                "evidence": "课设里独立写完了这个模块，自己查着排错",
+                            }
+                        ]
+                    },
+                    ensure_ascii=False,
+                ),
                 encoding="utf-8",
             )
         return ws
@@ -287,6 +298,20 @@ class GoalPanelTest(unittest.TestCase):
     def test_no_session_is_an_error_not_a_zero(self):
         d = server.goal_view(None)
         self.assertIn("error", d)
+
+    def test_evidence_reaches_the_panel(self):
+        """面板上要能看出这一分是照哪句话给的，所以依据要跟着行走。"""
+        with tempfile.TemporaryDirectory() as td:
+            rows = server.goal_view(self._ws(td, with_profile=True))["rows"]
+            self.assertIn("课设里独立写完", rows[0]["evidence"])
+            self.assertEqual(rows[1]["evidence"], "", "没评过的那条不许有依据")
+
+    def test_levels_endpoint_returns_the_whole_ladder(self):
+        d = server.levels_view()
+        self.assertEqual([x["level"] for x in d["levels"]], [0, 1, 2, 3, 4, 5])
+        self.assertTrue(d["levels"][3]["not_enough"], "反例也要给，不然只说判据还是含糊")
+        self.assertTrue(d["rules"])
+        self.assertIn("不是官方标准", d["note"])
 
     def test_posting_shows_up_as_a_summary(self):
         """面板上一行要能看出"这份标尺有原文可依"，所以只回摘要，不回十几条正文。"""

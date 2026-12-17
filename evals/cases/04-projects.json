@@ -2,7 +2,7 @@
   "name": "项目建议要落盘，不能只在回答里",
   "question": "按我的缺口给项目建议",
   "setup": {
-    "out/profile.json": "{\"skills\": [{\"id\": \"R1\", \"level\": 2, \"evidence\": \"写过 read_docs.py，会用 pathlib\"}, {\"id\": \"R2\", \"level\": 1, \"evidence\": \"没自己写过 agent 循环\"}, {\"id\": \"R3\", \"level\": 1, \"evidence\": \"没设计过 system prompt\"}, {\"id\": \"R4\", \"level\": 0, \"evidence\": \"没有评测集\"}, {\"id\": \"R5\", \"level\": 2, \"evidence\": \"把学习回路拆成六层\"}, {\"id\": \"R6\", \"level\": 1, \"evidence\": \"只做过少量题\"}], \"radar\": {\"语言与框架\": 5, \"数据与存储\": 3, \"工程实践\": 4, \"架构与设计\": 3, \"领域知识\": 3, \"软技能\": 5}}"
+    "out/profile.json": "{\"skills\": [{\"id\": \"R1\", \"level\": 2, \"evidence\": \"skills.md：Python 能写脚本，pathlib / json / 命令行都用过\"}, {\"id\": \"R2\", \"level\": 0, \"evidence\": \"skills.md 的「不会什么」写明没写过 agent 循环\"}, {\"id\": \"R3\", \"level\": 0, \"evidence\": \"skills.md 的「不会什么」写明没设计过 prompt\"}, {\"id\": \"R4\", \"level\": 0, \"evidence\": \"skills.md 的「不会什么」写明没有评测集\"}, {\"id\": \"R5\", \"level\": 2, \"evidence\": \"skills.md：把 2027 春实习拆成六层学习回路\"}, {\"id\": \"R6\", \"level\": 0, \"evidence\": \"skills.md 只说刷题数量很少，没写做过哪些题\"}], \"radar\": {\"语言与框架\": 5, \"数据与存储\": 3, \"工程实践\": 4, \"架构与设计\": 3, \"领域知识\": 3, \"软技能\": 5}}"
   },
   "replies": [
     {

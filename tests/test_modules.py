@@ -237,7 +237,8 @@ class SaveTargetsTest(unittest.TestCase):
             try:
                 six = "、".join(f"R{i}" for i in range(1, 7))
                 skills = ",".join(
-                    f'{{"id":"R{i}","level":2,"evidence":"x"}}' for i in range(1, 7)
+                    f'{{"id":"R{i}","level":2,"evidence":"课设里独立写完了这个模块"}}'
+                    for i in range(1, 7)
                 )
                 ok = tools.save("profile", f'{{"skills":[{skills}]}}', out_dir=td)
                 self.assertIn("已写入", ok, f"六个 id 齐了就该过（{six}）")

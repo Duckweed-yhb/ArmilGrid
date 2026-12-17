@@ -51,7 +51,11 @@ class FlowTest(unittest.TestCase):
 
             profile = {
                 "skills": [
-                    {"id": f"R{i}", "level": 2 if i == 1 else 0, "evidence": "现状.md"}
+                    {
+                        "id": f"R{i}",
+                        "level": 2 if i == 1 else 0,
+                        "evidence": "现状.md 里写了课设做过这块" if i == 1 else "现状.md 通篇没提到这块",
+                    }
                     for i in range(1, 7)
                 ]
             }
