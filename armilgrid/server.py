@@ -156,21 +156,22 @@ def goal_view(ws: Workspace | None) -> dict:
     # 旧会话就没有，按 id 从仓库根的那份补齐，不动会话自己的 need。
     stages = _stage_map()
 
-    mine: dict[str, int] = {}
+    mine: dict[str, dict] = {}
     prof = ws.out / "profile.json"
     if prof.exists():
         try:
             data = json.loads(prof.read_text(encoding="utf-8"))
             for s in data.get("skills") or []:
                 if s.get("id") is not None:
-                    mine[str(s["id"])] = int(s.get("level") or 0)
+                    mine[str(s["id"])] = s
         except (OSError, ValueError, TypeError):
             mine = {}
 
     rows = []
     for r in target.get("requirements") or []:
         need = int(r.get("need") or 0)
-        lv = mine.get(str(r.get("id")))
+        item = mine.get(str(r.get("id"))) or {}
+        lv = None if not item else int(item.get("level") or 0)
         rows.append(
             {
                 "id": r.get("id"),
@@ -179,6 +180,8 @@ def goal_view(ws: Workspace | None) -> dict:
                 "stage": r.get("stage") or stages.get(str(r.get("id")), ""),
                 "why": r.get("why", ""),
                 "mine": lv,
+                # 依据跟着分数走：界面上悬停能看到这个分是拿哪句话打的
+                "evidence": str(item.get("evidence") or ""),
                 "gap": None if lv is None else max(0, need - lv),
             }
         )
@@ -228,6 +231,19 @@ def goal_view(ws: Workspace | None) -> dict:
         "stage": (focus["stage"] if focus and focus["gap"] else None),
         "focus": (focus["id"] if focus and focus["gap"] else None),
         "posting": posting,
+    }
+
+
+def levels_view() -> dict:
+    """评分档位，给界面的口径面板用。只读参考库，全局一份。"""
+    try:
+        data = json.loads((TEMPLATE / "levels.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"levels": [], "rules": [], "note": ""}
+    return {
+        "note": data.get("note", ""),
+        "rules": data.get("rules") or [],
+        "levels": data.get("levels") or [],
     }
 
 
@@ -400,6 +416,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if u.path == "/api/roles":
             self._json(roles_view())
+            return
+
+        if u.path == "/api/levels":
+            self._json(levels_view())
             return
 
         if u.path == "/api/config":

@@ -956,6 +956,35 @@
   }
   .bar-row.now .bar-id { color: var(--accent); }
   .bar-row.now .bar-name { color: var(--ink); font-weight: 600; }
+  .bar-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  /* 档位与依据的浮层。原生 title 要等一秒、字号也压不住，这里自己画一个，
+     鼠标进去就出，键盘 Tab 到这一行同样出 */
+  .bar-tip {
+    position: fixed;
+    z-index: 40;
+    width: 300px;
+    padding: 11px 13px 12px;
+    border-radius: 12px;
+    background:
+      linear-gradient(var(--glass-thick), var(--glass-thick)),
+      linear-gradient(var(--glass-thick), var(--glass-thick));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-sheet);
+    font-size: 12.5px;
+    line-height: 1.72;
+    color: var(--ink-2);
+    pointer-events: none;
+  }
+  .bar-tip.hidden { display: none; }
+  .bar-tip b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .bar-tip .lv { color: var(--accent); font-weight: 600; }
+  .bar-tip p { margin: 5px 0 0; text-wrap: pretty; }
+  .bar-tip .ev { color: var(--mute); }
   .goal-note {
     margin: 9px 0 0;
     font-size: 11.5px;
@@ -963,6 +992,50 @@
     color: var(--mute);
     text-wrap: pretty;
   }
+  /* 评分口径入口：分数旁边就该有「这个分怎么来的」 */
+  .goal-note .link {
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  #levels .sheet { width: 620px; }
+  /* 六档加规矩比一屏长，滚起来时标题和关闭按钮要留在原位。
+     玻璃叠两层：单层 .86 挡不住底下滚过去的正文，会透出鬼影 */
+  #levels .sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background:
+      linear-gradient(var(--glass-thick), var(--glass-thick)),
+      linear-gradient(var(--glass-thick), var(--glass-thick));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 16px 16px 0 0;
+  }
+  .lv-row {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+  }
+  .lv-row:first-child { border-top: 0; }
+  .lv-n {
+    font: 600 15px/1.5 ui-monospace, Consolas, monospace;
+    color: var(--accent);
+    text-align: right;
+  }
+  .lv-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .lv-body { font-size: 13px; line-height: 1.75; color: var(--ink-2, var(--mute)); }
+  .lv-body p { margin: 3px 0 0; }
+  .lv-body .no { color: var(--mute); }
+  .lv-rules { margin: 14px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; color: var(--mute); }
+  .lv-rules li { margin: 3px 0; }
   .files-head[hidden] { display: none; }
   .files-head {
     padding: 13px 18px 10px;
@@ -1455,6 +1528,22 @@
   </div>
 </div>
 
+<div id="bar-tip" class="bar-tip hidden" role="tooltip"></div>
+
+<div id="levels" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      评分口径
+      <button class="ghost" id="lv-close">×</button>
+    </div>
+    <div class="sheet-body">
+      <div class="hint" id="lv-note"></div>
+      <div id="lv-list"></div>
+      <ul class="lv-rules" id="lv-rules"></ul>
+    </div>
+  </div>
+</div>
+
 <div id="setup" class="modal hidden">
   <div class="sheet">
     <div class="sheet-head">
@@ -1914,15 +2003,59 @@ async function stopRun() {
   });
 }
 
+// 评分档位：只读参考库，取一次缓存住。条上悬停和口径面板都用它。
+let levelList = [];
+const levelsModal = document.getElementById('levels');
+
+function loadLevels() {
+  if (levelList.length) return Promise.resolve(levelList);
+  return fetch('/api/levels')
+    .then((r) => r.json())
+    .then((d) => {
+      levelList = d.levels || [];
+      document.getElementById('lv-note').textContent = d.note || '';
+      document.getElementById('lv-list').innerHTML = levelList.map((x) =>
+        '<div class="lv-row"><div class="lv-n">' + x.level + '</div><div>'
+        + '<div class="lv-name">' + esc(x.name) + '</div>'
+        + '<div class="lv-body"><p>' + esc(x.criterion) + '</p>'
+        + '<p>算数：' + esc(x.evidence) + '</p>'
+        + '<p class="no">不算：' + esc(x.not_enough) + '</p></div></div></div>'
+      ).join('');
+      document.getElementById('lv-rules').innerHTML = (d.rules || [])
+        .map((r) => '<li>' + esc(r) + '</li>').join('');
+      return levelList;
+    })
+    .catch(() => levelList);
+}
+
+function levelOf(n) {
+  return levelList.find((x) => x.level === n);
+}
+
+document.getElementById('lv-close').onclick = () => levelsModal.classList.add('hidden');
+levelsModal.addEventListener('click', (e) => {
+  if (e.target === levelsModal) levelsModal.classList.add('hidden');
+});
+
+function openLevels() {
+  levelsModal.classList.remove('hidden');
+  loadLevels();
+}
+
 function barRow(x, now) {
   // 五格是"岗位要求"的刻度。深色 = 评估出来的水平，浅色 = 还差多少
   const pc = (n) => Math.min(100, Math.max(0, (n / 5) * 100));
   const have = x.mine === null ? 0 : pc(x.mine);
   const needFrom = x.mine === null ? 0 : pc(x.mine);
   const needLen = pc(x.mine === null ? x.need : Math.max(0, x.need - x.mine));
-  return `<div class="bar-row${now ? ' now' : ''}">
+  // 悬停给出这个分是哪一档、拿哪句话打的——只给数字，用户没法判断准不准
+  const lv = x.mine === null ? null : levelOf(x.mine);
+  const band = x.mine === null ? '还没评' : x.mine + ' ' + (lv ? lv.name : '');
+  return `<div class="bar-row${now ? ' now' : ''}" tabindex="0"
+    data-name="${esc(x.name)}" data-band="${esc(band)}"
+    data-crit="${esc(lv ? lv.criterion : '')}" data-ev="${esc(x.evidence || '')}">
     <span class="bar-id">${esc(x.id)}</span>
-    <span class="bar-name" title="${esc(x.name)}">${esc(x.name)}</span>
+    <span class="bar-name">${esc(x.name)}</span>
     <span class="bar-track">
       <span class="need" style="left:${needFrom}%;width:${needLen}%"></span>
       <span class="have" style="width:${have}%"></span>
@@ -1930,6 +2063,45 @@ function barRow(x, now) {
     <span class="bar-num">${x.mine === null ? '—' : x.mine}/${x.need}</span>
   </div>`;
 }
+
+const barTip = document.getElementById('bar-tip');
+
+function showBarTip(row) {
+  const d = row.dataset;
+  barTip.innerHTML = '<b>' + esc(d.name) + '</b>'
+    + '<p><span class="lv">' + esc(d.band) + '</span>'
+    + (d.crit ? '　' + esc(d.crit) : '') + '</p>'
+    + (d.ev ? '<p class="ev">依据：' + esc(d.ev) + '</p>' : '');
+  barTip.classList.remove('hidden');
+  const r = row.getBoundingClientRect();
+  const side = row.closest('aside');
+  const h = barTip.offsetHeight;
+  // 侧栏贴右边，浮层整块落在侧栏左边，不压着面板边线；左边放不下就贴着这一行往下落
+  const edge = side ? side.getBoundingClientRect().left : r.left;
+  let left = edge - 312;
+  if (left < 8) left = Math.min(r.left, window.innerWidth - 308);
+  const top = Math.max(8, Math.min(r.top - 6, window.innerHeight - h - 8));
+  barTip.style.left = left + 'px';
+  barTip.style.top = top + 'px';
+}
+
+function hideBarTip() {
+  barTip.classList.add('hidden');
+}
+
+document.getElementById('goal-body').addEventListener('mouseover', (e) => {
+  const row = e.target.closest('.bar-row');
+  if (row) showBarTip(row);
+});
+document.getElementById('goal-body').addEventListener('mouseout', (e) => {
+  if (e.target.closest('.bar-row')) hideBarTip();
+});
+document.getElementById('goal-body').addEventListener('focusin', (e) => {
+  const row = e.target.closest('.bar-row');
+  if (row) showBarTip(row);
+});
+document.getElementById('goal-body').addEventListener('focusout', hideBarTip);
+window.addEventListener('scroll', hideBarTip, true);
 
 async function loadGoal() {
   const roleEl = document.getElementById('goal-role');
@@ -1995,10 +2167,12 @@ async function loadGoal() {
   }
   html += '<p class="goal-note">'
     + (d.assessed
-      ? '彩色是评出的水平，灰色是差距，满格 5 分；右侧留白表示岗位没要求到那么高。评分只依据本次会话的文件。'
+      ? '彩色是评出的水平，灰色是差距，满格 5 分；右侧留白表示岗位没要求到那么高。'
+        + '分数只依据本次会话的材料，悬停一条能看到档位与依据。'
       : '还没评估。跑一轮后才有分数，现在只显示岗位要求。')
-    + '</p>';
+    + ' <button class="link" id="lv-open">评分口径</button></p>';
   body.innerHTML = html;
+  document.getElementById('lv-open').onclick = openLevels;
 }
 
 // ---------- 工作区 ----------
@@ -2660,7 +2834,8 @@ q.addEventListener('keydown', (e) => {
 loadMaterials();
 loadFiles();
 loadRuns();
-loadGoal();
+// 档位先取回来，目标面板的悬停提示才有内容
+loadLevels().then(loadGoal);
 
 const params = new URLSearchParams(location.search);
 
@@ -2699,6 +2874,9 @@ if (params.get('panel') === 'newtask') {
 }
 if (params.get('panel') === 'setup') {
   openSetup('填好保存，立刻生效。');
+}
+if (params.get('panel') === 'levels') {
+  openLevels();
 }
 </script>
 </body>
