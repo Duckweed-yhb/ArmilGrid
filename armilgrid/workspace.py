@@ -124,7 +124,8 @@ class Workspace:
         # 见 paths.applications_file()。
         if TEMPLATE.exists():
             for src in TEMPLATE.glob("*.json"):
-                if src.name == "applications.json":
+                # 投递记录全局一份；方向预设是只读参考库，不跟着会话复制。
+                if src.name in ("applications.json", "roles.json"):
                     continue
                 dst = self.data / src.name
                 if not dst.exists():

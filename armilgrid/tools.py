@@ -15,7 +15,15 @@ from datetime import datetime
 from pathlib import Path
 
 from .paths import applications_file, interviews_file
-from .workspace import DOCX_SUFFIX, PDF_SUFFIX, Workspace, has_docx, has_pdf, readable_suffixes
+from .workspace import (
+    DOCX_SUFFIX,
+    PDF_SUFFIX,
+    TEMPLATE,
+    Workspace,
+    has_docx,
+    has_pdf,
+    readable_suffixes,
+)
 
 BASE = Path(__file__).resolve().parent.parent
 DATA = BASE / "data"
@@ -632,6 +640,94 @@ def company(name: str = "", path: str = "") -> str:
     return "\n".join(lines)
 
 
+def _roles() -> dict:
+    """岗位预设是只读参考库，不跟着会话复制，也不让会话改。"""
+    return _load(TEMPLATE / "roles.json", {"roles": []})
+
+
+def _pick_role(roles: list[dict], key: str) -> dict | None:
+    key = key.strip()
+    for r in roles:
+        if r.get("id") == key:
+            return r
+    hit = [r for r in roles if key and key in r.get("name", "")]
+    return hit[0] if len(hit) == 1 else None
+
+
+def jobs(direction: str = "") -> str:
+    """查方向行情与预设标尺。数据是字节 JD 离线快照的统计，不是实时岗位。"""
+    data = _roles()
+    roles = data.get("roles") or []
+    if not roles:
+        return (
+            "roles.json 是空的，没有方向数据。不要凭印象编一份行情，"
+            "先让用户给 JD 原文，用 set_target 照原文定标尺。"
+        )
+
+    src = data.get("source") or {}
+    campus = src.get("campus") or {}
+    snap = str(campus.get("observed_at", ""))[:10]
+    tail = (
+        f"\n口径：{src.get('coverage_rule', '')}"
+        "\n边界：只是字节样本，覆盖率是 JD 提及率，不是招聘人数或录取概率；"
+        "社招榜看的是 3-5 年后的能力演进，不是应届门槛。"
+    )
+
+    if not direction.strip():
+        lines = [
+            f"离线快照 {snap}，校招 {campus.get('records', '?')} 份。"
+            "方向（校招/社招岗位数，前三硬技能）："
+        ]
+        for r in roles:
+            top = "、".join(
+                f"{s['label']} {s['coverage']:.0%}" for s in (r["skills"]["hard"])[:3]
+            )
+            flag = "  样本较少" if r.get("low_sample") else ""
+            lines.append(
+                f"  {r['id']:18s} {r['name']}  {r['campus_n']}/{r['experienced_n']}{flag}｜{top}"
+            )
+        lines.append("\n看某个方向：jobs(direction=\"ai-application\") 或用中文名。")
+        return "\n".join(lines) + tail
+
+    r = _pick_role(roles, direction)
+    if r is None:
+        names = "、".join(f"{x['name']}({x['id']})" for x in roles)
+        return f"没有匹配「{direction}」的方向，不要自己编一个。现有：{names}"
+
+    flag = "（样本较少，结论只作参考）" if r.get("low_sample") else ""
+    lines = [
+        f"{r['name']}｜校招 {r['campus_n']} 份 / 社招 {r['experienced_n']} 份{flag}",
+        r.get("summary", ""),
+        "",
+        "校招硬技能（提及率）：",
+    ]
+    for s in r["skills"]["hard"]:
+        lines.append(f"  {s['label']:20s} {s['count']}/{s['total']}  {s['coverage']:.0%}")
+    if r["skills"]["common"]:
+        lines.append("通用能力：" + "、".join(
+            f"{s['label']} {s['coverage']:.0%}" for s in r["skills"]["common"]
+        ))
+    if r["skills"]["experience"]:
+        lines.append("经历信号：" + "、".join(
+            f"{s['label']} {s['coverage']:.0%}" for s in r["skills"]["experience"]
+        ))
+    if r.get("senior_skills"):
+        lines.append("社招前三（3-5 年后要的）：" + "、".join(
+            f"{s['label']} {s['coverage']:.0%}" for s in r["senior_skills"][:3]
+        ))
+    lines.append("")
+    lines.append(f"预设标尺（可用 set_target(preset=\"{r['id']}\") 起草，之后按用户材料改）：")
+    for q in r["requirements"]:
+        lines.append(f"  {q['id']} {q['name']}  need {q['need']}  {q['stage']}｜{q['why']}")
+    if r.get("samples"):
+        lines.append("")
+        lines.append("代表 JD（原文核对走链接，快照可能已下线）：")
+        for j in r["samples"][:4]:
+            market = "校招" if j["market"] == "campus" else "社招"
+            lines.append(f"  [{market}] {j['title']}\n        {j['url']}")
+    return "\n".join(lines) + tail
+
+
 def quiz(
     action: str = "draw", topic: str = "", count: int = 3, qid: str = "", path: str = ""
 ) -> str:
@@ -1214,13 +1310,43 @@ def _clean_posting(raw: str) -> tuple[dict | None, str]:
 
 
 def set_target(
-    role: str, requirements: str, source: str = "", posting: str = ""
+    role: str, requirements: str = "", source: str = "", posting: str = "", preset: str = ""
 ) -> str:
     """定这个会话的岗位标尺。以后打分、算差距都以它为准。
 
     requirements 走 JSON 字符串而不是嵌套数组：模型拼数组时少括号、
     把数字写成字符串的概率远高于拼一段 JSON 文本。posting 同理。
+
+    preset 是从离线 JD 统计派生的参考标尺，只在没有 JD 原文时用。
+    它不是原文，source 会写明出处，界面上也标成参考。
     """
+    preset_role = None
+    if preset.strip():
+        if posting.strip():
+            return (
+                "给了 JD 原文就不要用预设：标尺要照原文列，预设只是没原文时的参考。"
+                "去掉 preset 重试。"
+            )
+        preset_role = _pick_role(_roles().get("roles") or [], preset)
+        if preset_role is None:
+            return f"预设里没有「{preset}」。用 jobs() 看有哪些方向，或照 JD 原文自己列。"
+        if not requirements.strip():
+            requirements = json.dumps(
+                [
+                    {k: q[k] for k in ("id", "name", "need", "stage", "why")}
+                    for q in preset_role["requirements"]
+                ],
+                ensure_ascii=False,
+            )
+        if not role.strip():
+            role = preset_role["name"]
+
+    if not requirements.strip():
+        return (
+            "标尺是空的。有 JD 原文就照原文列 requirements；"
+            '没有原文可以用 preset 从离线 JD 统计起草，例如 set_target(role="", preset="后端")。'
+        )
+
     try:
         rows = json.loads(requirements)
     except json.JSONDecodeError as exc:
@@ -1258,6 +1384,14 @@ def set_target(
         if not data["source"]:
             who = f" @ {jd['company']}" if jd["company"] else ""
             data["source"] = f"JD：{jd['title']}{who}"
+    if preset_role is not None:
+        data["preset"] = preset_role["id"]
+        if not data["source"]:
+            snap = str((_roles().get("source") or {}).get("campus", {}).get("observed_at", ""))[:10]
+            data["source"] = (
+                f"预设 · {preset_role['name']} · 字节校招 {snap} · "
+                f"n={preset_role['campus_n']} · 非 JD 原文"
+            )
     d = _data()
     d.mkdir(parents=True, exist_ok=True)
     (d / "target.json").write_text(
@@ -1539,8 +1673,17 @@ SCHEMAS = [
                             "只剩岗位名没有原文时不要填，宁可留空。"
                         ),
                     },
+                    "preset": {
+                        "type": "string",
+                        "description": (
+                            "方向 id 或中文名，如 ai-application、后端。"
+                            "没有 JD 原文、用户也说不清要求时，用它从离线 JD 统计起草标尺，"
+                            "requirements 可留空。给了 posting 就不能用它。"
+                            "预设是参考不是原文，起草后要按用户材料调整。"
+                        ),
+                    },
                 },
-                "required": ["role", "requirements"],
+                "required": ["role"],
             },
         },
     },
@@ -1635,6 +1778,30 @@ SCHEMAS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "jobs",
+            "description": (
+                "查技术方向的行情与预设标尺。数据是字节跳动招聘官网的离线 JD 快照统计，"
+                "不是实时岗位，也不代表全行业。"
+                "不给 direction 列出所有方向和校招/社招岗位数；"
+                "给了就返回该方向的技能提及率、经历信号、社招前三、预设标尺和代表 JD 链接。"
+                "用户还没定方向、或只说了岗位名没有 JD 时用它；"
+                "拿到方向后可 set_target(preset=方向id) 起草标尺。"
+                "覆盖率是 JD 提及率，不是招聘人数、录取概率或薪资，转述时不许换算成这些。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "direction": {
+                        "type": "string",
+                        "description": "方向 id 或中文名，如 ai-application、后端。留空看总览",
+                    }
+                },
+            },
+        },
+    },
 ]
 
 REGISTRY = {
@@ -1648,6 +1815,7 @@ REGISTRY = {
     "funnel": funnel,
     "apply": apply,
     "company": company,
+    "jobs": jobs,
     "quiz": quiz,
     "resume": resume,
     "mock": mock,
