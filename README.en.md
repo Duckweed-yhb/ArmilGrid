@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.30.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.31.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@ The repository holds two layers, usable independently:
 | Skill | One methodology instruction, nine modules, drop-in for any assistant with a skills directory | `skill/` |
 | Agent | Those nine modules implemented as 16 tools, plus a loop that decides the call order and a desktop UI | `armilgrid/` |
 
-Size: 13 functional modules, about 3,400 lines of Python; the UI is a single HTML file (about 2,600 lines) with no build step; 115 unit tests and 7 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
+Size: 13 functional modules, about 3,500 lines of Python; the UI is a single HTML file (about 2,700 lines) with no build step; 122 unit tests and 8 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool timeline on the left, goal panel, files and artifacts on the right" width="900">
 
@@ -83,7 +83,7 @@ Task view. The left column is the tool timeline; the right column holds this ses
 
 ### Run path
 
-1. The desktop window (pywebview) loads the single-page UI, which talks to a local `http.server` over HTTP: 14 routes, 500 ms polling, no SSE or WebSocket.
+1. The desktop window (pywebview) loads the single-page UI, which talks to a local `http.server` over HTTP: 15 routes, 500 ms polling, no SSE or WebSocket.
 2. The server creates a session workspace for a request and starts one run.
 3. Each step in `loop.py` does five things in order: read config, assemble context (folding oldest first when over budget), call the model, execute the tools it asks for, write results back into the context. The default ceiling is 12 steps, configurable from 1 to 60.
 4. Tool reads and writes stay inside this session's directory; the only external call is one OpenAI-compatible endpoint.
@@ -112,12 +112,13 @@ armilgrid/
     index.html  the UI, plain JS, no build step
 start.bat       double-click: start the server and open the browser
 ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
-evals/cases/    7 fixed tasks, each with a recorded reply and assertions
-data/                default scale and databases; copied into every new session except the two noted below
+evals/cases/    8 fixed tasks, each with a recorded reply and assertions
+data/                default scale and databases; copied into every new session except the three noted below
   target.json        role scale (six axes, 0-5 each)
   questions.json     question bank: 52, each with a reference answer
   companies.json     company database: 20, stages and interview reports left blank
   roles.json         direction presets: skill statistics and reference scales for 12 directions, read-only, not copied per session
+  levels.json        score bands: criteria, counting evidence and counter-examples for 0-5, read-only, not copied per session
   applications.json  template for the log; the live log sits next to the install
   interviews.json    mock interview rounds; also next to the install, created after round one
 runs/                sessions, one directory each:
@@ -133,7 +134,7 @@ skill/               methodology: nine modules with supporting material
   templates/         starting skeletons for projects and courses
   examples/          full conversation walkthroughs
 docs/agent/          design doc (tech stack in 2.6), acceptance criteria (2.9) and roadmap
-tests/               115 tests: end-to-end flow, bounds and server event collection
+tests/               122 tests: end-to-end flow, bounds and server event collection
 ```
 
 Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
@@ -143,14 +144,14 @@ Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
 | Component | Choice | Notes |
 |---|---|---|
 | Language | Python 3.13 | Standard library first |
-| HTTP server | `http.server` | 14 routes, no web framework |
+| HTTP server | `http.server` | 15 routes, no web framework |
 | Model calls | `urllib.request` | OpenAI-compatible `/chat/completions`, no retry, no swallowed errors |
 | Desktop window | pywebview | The only third-party runtime dependency |
 | UI | Plain HTML / CSS / JS | One file, no build step, Markdown renderer built in |
 | Config | Hand-written `.env` read/write | No python-dotenv |
 | Concurrency | threading + contextvars | One workspace context bound per run |
 | Packaging | PyInstaller | Output in `dist/ArmilGrid/` |
-| Tests | unittest + ruff | 115 tests, 7 replay cases |
+| Tests | unittest + ruff | 122 tests, 8 replay cases |
 | Optional parsing | pypdf / python-docx | Missing parsers report an explicit error instead of guessing |
 
 ### Selection notes
@@ -189,7 +190,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.30.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.31.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -336,7 +337,7 @@ Each of the six `save` targets maps to a fixed filename and a minimum check. Pat
 
 | target | File | Check |
 |---|---|---|
-| `profile` | `profile.json` | Valid JSON, scores are integers 0-5, ids present in the scale, all six radar axes |
+| `profile` | `profile.json` | Valid JSON, scores are integers 0-5, ids present in the scale, at least 12 characters of basis per item, all six radar axes |
 | `report` | `career-profile.md` | At least 80 characters and two heading levels |
 | `projects` | `projects.md` | At least 150 characters and two heading levels |
 | `course` | `course.md` | At least 150 characters and two heading levels |
@@ -357,13 +358,14 @@ Add a function in `armilgrid/tools.py`, add a schema, register it in `REGISTRY`.
 
 ## Bundled data
 
-Four JSON files under `data/`, populated on install:
+Five JSON files under `data/`, populated on install:
 
 | File | Content | Current state |
 |---|---|---|
 | `questions.json` | Interview and written-test questions with reference answers | 52: Python 12, Agent 14, LLM 10, algorithms 8, CS basics 8 |
 | `companies.json` | Companies building LLM / agent products, by city and role area | 20, public product lines only, no interview reports or stages |
 | `roles.json` | Skill statistics and reference scales for 12 technical directions | 77 KB of derived data; source and method stored in the file |
+| `levels.json` | Criteria, counting evidence and counter-examples for the six bands 0-5 | 6 bands and 6 rules, defined by this project, not an official standard |
 | `applications.json` | Template for the application log | Empty; the live log is not here |
 
 All questions are general. Every `process` field in the company database is blank: hiring stages change with the year and the team, no stable public version exists, and a query returns:
@@ -371,6 +373,33 @@ All questions are general. Every `process` field in the company database is blan
 ```
 Stages: not recorded (check the company's own careers page before applying)
 ```
+
+### Score bands: how 0-5 is assigned
+
+`need` in the scale is how much the role demands; `level` in the profile is where the user stands. Both use 0-5 but mean different things. The six bands for `level` live in `data/levels.json` and describe how far the material can prove — not how clever the person is, and not a job grade at any company:
+
+| Score | Band | Criterion |
+|---|---|---|
+| 0 | No evidence | Nothing related in the material |
+| 1 | Followed along | Completed something by following a tutorial, course or someone else's code, and can state the steps |
+| 2 | Built it alone | Built something runnable from a blank page and debugged it himself |
+| 3 | Explains trade-offs | Can say why this choice, what was dropped, with a comparison or a number |
+| 4 | Handled real constraints | Worked under real constraints and solved problems outside the tutorial |
+| 5 | Set the standard | Defined a practice others adopted, or has verifiable external recognition |
+
+Each band carries two more columns: the evidence that counts, and the counter-examples that do not. The counter-examples are what make the ladder usable — a list of technology names stops at 2, a solo toy project does not rise to 4 for having more lines, and a self-declared "expert" with nothing checkable does not get 5.
+
+Four rules for placing a band: only two kinds of basis (a line from this session's material, or something the user said explicitly, marked as his own statement); unsure between two bands, take the lower one and state which condition is missing; integers only, no 3.5; and 0 is not the same as unassessed — 0 means the material was read and holds no evidence, so a report must not render it as "cannot do it".
+
+The band table enters the system prompt once a scale exists, carrying only the criterion column, not the evidence and counter-example columns, to avoid several thousand extra characters per turn. The enforcement point is the write check: `save profile` refuses any item whose `evidence` is under 12 characters, and the refusal names the current band, telling the model to drop a band rather than keep the score and reword the basis.
+
+<img src="docs/screenshots/08-levels.png" alt="Score-band dialog: criteria, counting evidence and counter-examples for six bands, followed by the rules" width="900">
+
+The "score bands" button in the UI opens the full table. Hovering any row in the goal panel shows which band the score is, its criterion, and the line of material behind it; tabbing to the row with the keyboard opens the same card.
+
+<img src="docs/screenshots/09-evidence.png" alt="Goal panel hover card: band name, criterion and the quoted basis" width="900">
+
+`gap` prints the band name too: `我 2 独立做完 / 要 4` is easier to sanity-check than `我 2 / 要 4`.
 
 ### Source and method of the direction data
 
@@ -405,7 +434,7 @@ Recorded: ByteDance | Agent application development intern | applied (2026-12-16
 
 ## Tests and evals
 
-115 unit tests cover the end-to-end flow, workspace bounds and server event collection:
+122 unit tests cover the end-to-end flow, workspace bounds and server event collection:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -416,7 +445,7 @@ Recorded: ByteDance | Agent application development intern | applied (2026-12-16
 
 Changing a prompt or a tool signature cannot be judged without a run, and a real model costs money, takes time, and blurs whether a failure came from the code or from the model.
 
-The 7 cases under `evals/cases/` record the model's replies; everything else (loop, argument parsing, tools, budget, writes) runs in seconds at no cost:
+The 8 cases under `evals/cases/` record the model's replies; everything else (loop, argument parsing, tools, budget, writes) runs in seconds at no cost:
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid eval
@@ -426,7 +455,9 @@ The 7 cases under `evals/cases/` record the model's replies; everything else (lo
 [pass] 01-read-gap.json  read profile -> score -> gaps
        tools: read_docs -> save -> gap
 ...
-7 / 7 passed
+[pass] 08-evidence.json  thin basis refused, written only once filled in
+       tools: save -> save
+8 / 8 passed
 ```
 
 `--twice` runs each case twice and compares artifacts byte for byte. This tests the engineering path, not model quality: the fake model only plays back recorded replies.
@@ -486,7 +517,8 @@ Two earlier versions each failed once: one spent six steps guessing drive letter
 | Live posting scraping | Direction data is an offline snapshot and is never refreshed online. Snapshots go stale, so the date comes with the output; for current requirements, paste the posting |
 | Splitting embedded hardware from software | The corpus has one "hardware, chip and embedded" direction: of 17 campus postings, 8 are chip design/verification and 4 embedded, too few to split, so the output is flagged low-sample |
 | Non-engineering directions | The 8 product, operations and similar directions are left out: the six radar axes and the question bank are built for technical roles and would distort them |
-| Judging whether a conclusion is right | Tools catch structural problems (invented quotes, out-of-range scores, unfinished rounds) but not a judgement that is simply off; a report still needs a human read |
+| Judging whether a conclusion is right | Tools catch structural problems (invented quotes, out-of-range scores, thin bases, unfinished rounds) but not a judgement that is simply off; a report still needs a human read |
+| Calibrating bands against outcomes | The six bands are criteria defined by this project, never compared with real interview results. They fix the scoring standard for the same material; a score is not a pass probability |
 
 Only Windows x64 is packaged. The source runs as a browser version on macOS and Linux, but that is unverified and not claimed as supported.
 
@@ -505,6 +537,8 @@ Only Windows x64 is packaged. The source runs as a browser version on macOS and 
 **Does the application log survive a new session.** Yes. The application log and mock interview rounds live next to the install and are shared across sessions; the role scale is per session.
 
 **A company's interview stages are missing.** Every `process` field is blank and returns "not recorded"; check the company's own careers page before applying.
+
+**An item scored 0 — does that mean I cannot do it at all?** No. 0 means this session's material holds no evidence for that item, which is also different from "not assessed yet". Write what you have done into a resume or notes, upload it, and the score follows.
 
 **How a preset scale differs from a posting scale.** A preset is a reference derived from ByteDance's offline JD statistics; the source line reads "reference" with the snapshot date and sample size. A posting scale is listed item by item from the text you pasted, and its source line reads "JD". With the original text present the preset is not applied, and the two never write into one scale together.
 

@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.30.0, implemented)
+> Version: 1.0 (matches 0.31.0, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
@@ -318,7 +318,28 @@ Three boundaries are written into the tool output and travel with every number: 
 
 Two known mismatches are recorded here rather than smoothed over: the corpus has a single "hardware, chip and embedded" direction, so embedded software and hardware cannot be separated (17 campus postings, 8 chip and 4 embedded, already flagged `low_sample`); and the six radar axes were defined for software roles, so they fit hardware roles poorly — changing the axes means changing the data structure, and was not done.
 
-#### 2.8.5 Open questions
+#### 2.8.5 Score bands: turning "every score needs a basis" into a check
+
+`level` has always been an integer 0-5, but nowhere did the project say what separates a 3 from a 4. The check only asked whether it was an integer and whether the id matched the scale; an `evidence` of one character still landed on disk. **This is a subtler hole than missing data: the number looks precise while the standard behind it is empty, so the same material can land a point apart between runs.** The skill's methodology did have "level anchors", but only three of them (beginner / junior / intermediate), with no mapping to the six bands, and it said "the user's self-rating is the authoritative source", which contradicts the agent's "material only" rule.
+
+The fix defines the bands first, then makes the code refuse writes that do not fit them:
+
+| Decision | How | Why |
+|---|---|---|
+| Bands by evidence, not by fluency | The six bands say how far the material can prove: 0 no evidence / 1 followed along / 2 built it alone / 3 explains trade-offs / 4 handled real constraints / 5 set the standard | "Familiar with" and "expert" are self-rating words that cannot be checked; "built it alone in a course project" can |
+| Three columns per band | Criterion, evidence that counts, counter-examples that do not, all in `data/levels.json` | Criteria alone still let two runs judge differently. Counter-examples pin the edges: a list of names stops at 2, a toy project does not rise to 4 for line count |
+| One source of truth | Code, UI and the skill methodology all read this JSON rather than keeping their own copy | Three copies drift the moment one is edited |
+| The check is the enforcement point | `_check_profile` requires at least 12 characters of `evidence` per item, otherwise it refuses and names the current band | A prompt is a convention the model may ignore; a write check simply does not write |
+| The refusal offers a way out | It says "if the basis cannot carry this band, drop a band; do not keep the score and reword" | Told only that it failed, the model pads the wording and keeps the score |
+| Only the criterion column enters system | Injected after a scale exists, without the evidence and counter-example columns | The full table is thousands of characters; sending it every turn is costly and eats the budget |
+| Self-statements count but are marked | Something the user said explicitly can be a basis, marked as his own statement in `evidence` | Resolves the conflict with the skill's "self-rating first": a self-rating is usable, but must not pose as a fact from the material |
+| 0 does not mean cannot | 0 means no evidence in the material, different from "not assessed"; a report must not write "cannot do it" | Rendering missing evidence as a verdict on ability misjudges the user |
+
+Two UI changes follow: hovering a row in the goal panel shows the band name, its criterion and the quoted basis (a drawn card, not the native title, which waits a second and cannot be styled), and tabbing to the row triggers the same; a "score bands" button opens the full six-band table and the six rules. Each `gap` line changes from `我 2` to `我 2 独立做完`.
+
+The bands are criteria defined by this project, never compared with real interview results. They fix the scoring standard for the same material, not a relation between score and pass rate; that line is in the README's known limitations.
+
+#### 2.8.6 Open questions
 
 - [x] Agent runtime (in-house lightweight; LangGraph rejected)
 - [x] Memory shape (Markdown profile + JSON state first; no vector store yet)
@@ -327,10 +348,10 @@ Two known mismatches are recorded here rather than smoothed over: the corpus has
 - [x] Data boundary (§2.8.2)
 - [x] Application shape: carry on / configure in the UI / stop (§2.8.3)
 - [x] Direction data source and licensing boundary (§2.8.4)
-- [ ] Anchors for the 0-5 levels: none are defined anywhere in the project, so the same material can land a point apart between runs
+- [x] Anchors for the 0-5 levels (§2.8.5): six criteria plus a basis-length check that refuses before writing
 - [ ] Whether to fold this into Crafts-Island as a "career growth islander" (unrelated to the 2027 spring internship; parked)
 
-#### 2.8.6 Next steps
+#### 2.8.7 Next steps
 
 1. Stay on stage one until loop plus one tool works end to end
 2. Move the skill's minimal loop across in stage two (read profile → score gaps → list learning items)

@@ -10,11 +10,25 @@ This document records the rules behind every judgement ArmilGrid makes: the capa
 
 ## Level anchors
 
-- **Beginner**: can follow a tutorial but cannot start from a blank page; needs step-by-step guidance.
-- **Junior**: can build independently, looks things up occasionally; stalls on debugging and design decisions.
-- **Intermediate**: develops, debugs and explains trade-offs independently; can guide others.
+Six bands, integers 0–5. A band says **how far the material can prove**, not how clever the person is, and not a job grade at any company.
 
-Every assessment asks the user to self-rate by skill category. Never guess from a resume — the user's self-rating is the authoritative source for current level.
+| Score | Band | Criterion | Evidence that counts | Does not count |
+|---|---|---|---|---|
+| 0 | No evidence | Nothing related in the material | Never mentioned; or only "familiar with" / "studied" with nothing done afterwards | 0 means the material is silent, not that he cannot do it |
+| 1 | Followed along | Completed something by following a tutorial, course or someone else's code, and can state the steps | Coursework, tutorial rebuilds, lab sessions, naming the material followed | Stalls when the requirement changes, or cannot say why it is written that way |
+| 2 | Built it alone | Built something runnable from a blank page and debugged it himself | Course projects, personal projects, his own scripts, with an output and a size | A duty statement like "owned module X" with nothing specific done |
+| 3 | Explains trade-offs | Can say why this choice, what was dropped, with a comparison or a number | Option comparisons, performance numbers, pitfalls and fixes, rejected approaches | A list of technology names with no trade-off and no number |
+| 4 | Handled real constraints | Worked under real constraints and solved problems outside the tutorial | Internships, contests, open source, team projects, with a specific duty and result | A solo toy project does not rise a band for having more lines |
+| 5 | Set the standard | Defined a practice others adopted, or has verifiable external recognition | An adopted convention or component, mentoring records, a PR merged upstream, a checkable placing | Self-declared "expert" with nothing that can be checked |
+
+Constraints mean several people, real data, a live environment, scale or a deadline. The older three-name grouping maps on as: beginner 0–1, junior 2–3, intermediate 4–5.
+
+Four rules for placing a band:
+
+1. Only two kinds of basis: a line from this session's material, or something the user said explicitly. Model impressions and industry averages are not a basis.
+2. A user's own statement counts, but mark it as his statement rather than a fact from the material.
+3. Round down: unsure between two bands, take the lower one and state which condition is missing.
+4. No half bands, integers only; every score carries a basis pointing at the line that supports it.
 
 ## Gap scoring and ranking
 

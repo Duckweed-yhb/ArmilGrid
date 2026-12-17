@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.30.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.31.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@ ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描�
 | Skill | 一份方法论指令，九个模块，可放进任意支持技能目录的 AI 助手 | `skill/` |
 | Agent | 把九个模块实现为 16 个工具，加一个自主决定调用顺序的循环与桌面界面 | `armilgrid/` |
 
-工程规模：13 个功能模块、约 3400 行 Python；界面为单文件 HTML（约 2600 行），无构建步骤；单元测试 115 条，回放用例 7 个。运行时第三方依赖只有 `pywebview`，打包后的 exe 不需要安装 Python。
+工程规模：13 个功能模块、约 3500 行 Python；界面为单文件 HTML（约 2700 行），无构建步骤；单元测试 122 条，回放用例 8 个。运行时第三方依赖只有 `pywebview`，打包后的 exe 不需要安装 Python。
 
 <img src="docs/screenshots/01-task.png" alt="任务视图：左侧工具调用时间线，右侧目标面板、文件与产物" width="900">
 
@@ -83,7 +83,7 @@ ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描�
 
 ### 运行链路
 
-1. 桌面窗口（pywebview）加载单页界面，界面通过 HTTP 访问本机 `http.server`，14 个路由，500 ms 轮询，不使用 SSE 或 WebSocket。
+1. 桌面窗口（pywebview）加载单页界面，界面通过 HTTP 访问本机 `http.server`，15 个路由，500 ms 轮询，不使用 SSE 或 WebSocket。
 2. 服务端为一次请求创建会话工作区，启动一轮循环。
 3. `loop.py` 每步依次完成：读配置、组装上下文（超预算时从旧到新折叠）、调用模型、执行模型要求的工具、把结果写回上下文；默认最多 12 步，可配 1 到 60。
 4. 工具读写限定在本次会话目录内，外部请求只有一个 OpenAI 兼容接口。
@@ -112,12 +112,13 @@ armilgrid/
     index.html  界面，原生 JS，无构建
 start.bat       双击启动：起服务并打开浏览器
 ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
-evals/cases/    7 个固定任务，各带录好的模型回复与断言
-data/                默认标尺与库；除下面注明的两份外，每次新会话复制一份
+evals/cases/    8 个固定任务，各带录好的模型回复与断言
+data/                默认标尺与库；除下面注明的三份外，每次新会话复制一份
   target.json        岗位能力标尺（六项，每项 0-5 分）
   questions.json     题库：52 道，带参考答案
   companies.json     公司库：20 家，面经与流程留空
   roles.json         方向预设：12 个技术方向的技能统计与参考标尺，只读，不随会话复制
+  levels.json        评分档位：0-5 六档的判据、算数证据与反例，只读，不随会话复制
   applications.json  投递记录模板；真实记录在安装目录
   interviews.json    模拟面试场次；同样在安装目录，首场结束后生成
 runs/                会话目录，每次一个：
@@ -133,7 +134,7 @@ skill/               方法论：九个模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）与路线图
-tests/               115 条测试：端到端流程、边界与服务端事件收集
+tests/               122 条测试：端到端流程、边界与服务端事件收集
 ```
 
 验收标准见 `docs/agent/DESIGN.md` §2.9，共五条。
@@ -143,14 +144,14 @@ tests/               115 条测试：端到端流程、边界与服务端事件�
 | 组件 | 选择 | 说明 |
 |---|---|---|
 | 语言 | Python 3.13 | 以标准库为主 |
-| HTTP 服务 | `http.server` | 14 个路由，不引入 Web 框架 |
+| HTTP 服务 | `http.server` | 15 个路由，不引入 Web 框架 |
 | 模型调用 | `urllib.request` | OpenAI 兼容 `/chat/completions`，不重试、不吞错误 |
 | 桌面窗口 | pywebview | 唯一的运行时第三方依赖 |
 | 界面 | 原生 HTML / CSS / JS | 单文件，无构建，Markdown 渲染器内置 |
 | 配置 | 手写 `.env` 读写 | 不引入 python-dotenv |
 | 并发 | threading + contextvars | 每轮运行绑定一个工作区上下文 |
 | 打包 | PyInstaller | 产物在 `dist/ArmilGrid/` |
-| 测试 | unittest + ruff | 115 条测试，7 个回放用例 |
+| 测试 | unittest + ruff | 122 条测试，8 个回放用例 |
 | 可选解析 | pypdf / python-docx | 缺失时明确报错，不猜测内容 |
 
 ### 选型说明
@@ -189,7 +190,7 @@ tests/               115 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.30.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.31.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -336,7 +337,7 @@ copy .env.example .env
 
 | target | 文件 | 校验 |
 |---|---|---|
-| `profile` | `profile.json` | 合法 JSON，分值为 0-5 整数，id 必须在标尺内，雷达六维齐全 |
+| `profile` | `profile.json` | 合法 JSON，分值为 0-5 整数，id 必须在标尺内，每项依据不少于 12 字，雷达六维齐全 |
 | `report` | `career-profile.md` | 不少于 80 字符，至少两级标题 |
 | `projects` | `projects.md` | 不少于 150 字符，至少两级标题 |
 | `course` | `course.md` | 不少于 150 字符，至少两级标题 |
@@ -357,13 +358,14 @@ copy .env.example .env
 
 ## 内置数据
 
-`data/` 下四份 JSON，安装后即有内容：
+`data/` 下五份 JSON，安装后即有内容：
 
 | 文件 | 内容 | 现状 |
 |---|---|---|
 | `questions.json` | 面试与笔试题，每题带参考答案 | 52 道：Python 12、Agent 14、LLM 10、算法 8、计算机基础 8 |
 | `companies.json` | 做 LLM / Agent 的公司，按城市与岗位方向分类 | 20 家，只写公开产品线，不写面经与流程 |
 | `roles.json` | 12 个技术方向的技能统计与参考标尺 | 77 KB，派生数据，来源与口径随文件一起保存 |
+| `levels.json` | 0-5 六档的判据、算数证据与反例 | 6 档 6 条规矩，本项目自定，不是官方标准 |
 | `applications.json` | 投递记录模板 | 空，真实记录不在此处 |
 
 题目均为通用题。公司库的 `process` 字段一律留空：招聘流程随年份与部门变化，公开信息中没有稳定版本，查询时返回：
@@ -371,6 +373,33 @@ copy .env.example .env
 ```
 流程：未记录（投递前以官网校招页为准）
 ```
+
+### 评分档位：0-5 分怎么给
+
+标尺里的 `need` 是岗位要求的分量，档案里的 `level` 是用户当前的水平，两者都用 0-5，但含义不同。`level` 的六档写在 `data/levels.json`，说的是材料能证明到哪一步，不是这个人有多聪明，也不是任何公司的职级：
+
+| 分 | 档位 | 判据 |
+|---|---|---|
+| 0 | 无证据 | 材料里找不到相关记载 |
+| 1 | 跟着做过 | 跟着教程、课程或别人的代码完成过，能说清步骤 |
+| 2 | 独立做完 | 从空白开始独立做出能跑的东西，报错自己查着解决 |
+| 3 | 讲清取舍 | 能说明为什么这么选、放弃了什么，有对比或数字 |
+| 4 | 扛过复杂 | 在有约束的真实场景里做过，处理过教程范围外的问题 |
+| 5 | 定过标准 | 为别人定过做法并被采用，或有可核验的外部认可 |
+
+每档另有两栏：算数的证据形态，以及不算数的反例。反例是这套档位能落地的关键——「只罗列技术栈名词」停在 2，「一个人做的玩具项目」不因代码行数多而升到 4，「自封精通」拿不出可核对的东西不给 5。
+
+四条定档规矩：依据只有两种（本次会话材料里的原话，或用户明说的原话，后者要标明是自述）；两档之间拿不准取低的，并写清缺哪一条；只给整数，不给 3.5；0 与未评不是一回事，0 是看过了材料里没有证据，报告里不许写成「不具备」。
+
+档位表在定标尺之后注入 system，只给判据一栏，不给证据与反例两栏，避免每轮多发几千字。真正的强制点在落盘校验：`save profile` 时每项的 `evidence` 少于 12 字直接拒收，拒收消息带上当前档位名，提示依据撑不住就降一档，而不是保留分数改说法。
+
+<img src="docs/screenshots/08-levels.png" alt="评分口径弹窗：六档的判据、算数证据与反例，末尾是定档规矩" width="900">
+
+界面上「评分口径」按钮打开完整六档表。目标面板里悬停任意一条，浮层给出这一分是哪一档、判据是什么、依据是材料里的哪句话；键盘 Tab 到该行同样弹出。
+
+<img src="docs/screenshots/09-evidence.png" alt="目标面板悬停浮层：档位名、判据与依据原文" width="900">
+
+`gap` 的输出也带档位名，`我 2 独立做完 / 要 4` 比 `我 2 / 要 4` 更容易判断这个分打得准不准。
 
 ### 方向数据的来源与口径
 
@@ -405,7 +434,7 @@ copy .env.example .env
 
 ## 测试与评测
 
-单元测试 115 条，覆盖端到端流程、工作区边界与服务端事件收集：
+单元测试 122 条，覆盖端到端流程、工作区边界与服务端事件收集：
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -416,7 +445,7 @@ copy .env.example .env
 
 改一句提示词或动一个工具参数，不跑一遍无法确认是否破坏行为；跑真模型则有成本、有等待，也分不清失败来自代码还是模型波动。
 
-`evals/cases/` 下 7 个用例把模型回复录死，其余全链路（循环、参数解析、工具、预算、落盘）每次秒级跑完，零成本：
+`evals/cases/` 下 8 个用例把模型回复录死，其余全链路（循环、参数解析、工具、预算、落盘）每次秒级跑完，零成本：
 
 ```powershell
 .\.venv\Scripts\python.exe -m armilgrid eval
@@ -426,7 +455,9 @@ copy .env.example .env
 [通过] 01-read-gap.json  读档案 → 打分 → 算差距
         工具：read_docs → save → gap
 ...
-7 / 7 通过
+[通过] 08-evidence.json  依据太短要拒收，补齐才落盘
+        工具：save → save
+8 / 8 通过
 ```
 
 加 `--twice` 会把同一用例跑两遍并逐字节比对产物。这里测的是工程链路，不是模型水平：假模型只回放录好的回复。
@@ -486,7 +517,8 @@ copy .env.example .env
 | 实时岗位抓取 | 方向数据是离线快照，不联网刷新。快照会过期，日期随输出给出；要最新的岗位要求，贴 JD 原文 |
 | 嵌入式软硬件分开 | 语料只有一个「硬件、芯片与嵌入式」方向，校招 17 份中芯片设计/验证 8 份、嵌入式 4 份，样本不足以拆分，输出标注「样本较少」 |
 | 非研发方向 | 产品、运营等 8 个方向未纳入：能力雷达六维与题库都是按技术岗定的，套用会失真 |
-| 判断结论对错 | 工具能拦结构问题（引文编造、分数越界、题目未答完），拦不住判断本身跑偏，报告仍需人工过目 |
+| 判断结论对错 | 工具能拦结构问题（引文编造、分数越界、依据过短、题目未答完），拦不住判断本身跑偏，报告仍需人工过目 |
+| 档位对外校准 | 六档是本项目自定的判据，没有与真实面试结果对照过。它让同一份材料的打分口径固定，不代表分数等于面试通过率 |
 
 发行版只打包 Windows x64。源码在 macOS 与 Linux 上可运行浏览器版，但未经验证，不列入支持范围。
 
@@ -505,6 +537,8 @@ copy .env.example .env
 **换个会话，投递记录还在吗。** 在。投递记录与模拟面试场次存在安装目录，跨会话共用；岗位标尺是会话级的，每个会话一份。
 
 **查不到某公司的面试流程。** 公司库的 `process` 字段一律留空，返回「未记录」，投递前以官网校招页为准。
+
+**某项给了 0 分，是说我完全不会吗。** 不是。0 表示本次会话的材料里没有这一项的证据，与「还没评」也不同。把做过的事写进简历或笔记再上传，分数会跟着变。
 
 **预设标尺和 JD 标尺有什么区别。** 预设是从字节的离线 JD 统计派生的参考，来源栏标「参考」并写出快照日期与样本量；JD 标尺照你贴的原文逐条列，来源栏标「JD」。有原文时预设不生效，两者不会同时写进一份标尺。
 

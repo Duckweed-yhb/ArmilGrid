@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-12-17
+
+`level` has always been an integer 0-5, but nowhere did the project say what separates a 3 from a 4, and an `evidence` of one character still landed on disk. The number looked precise while the standard behind it was empty. This version defines the bands and makes the write check refuse anything that does not fit them.
+
+### Added
+
+- `data/levels.json`: criteria, counting evidence and counter-examples for the six bands 0-5, plus six rules for placing a band. Bands are drawn by how far the material can prove — 0 no evidence / 1 followed along / 2 built it alone / 3 explains trade-offs / 4 handled real constraints / 5 set the standard
+- A basis-length check on `save profile`: any item with `evidence` under 12 characters is refused, and the message names the current band, telling the model to drop a band rather than keep the score and reword the basis
+- The `/api/levels` route and a "score bands" dialog: the full six-band table and six rules, with a sticky header and a scrollable body
+- A hover card in the goal panel: which band the score is, its criterion, and the line of material behind it; a drawn card rather than the native title, also triggered by tabbing to the row
+- `/api/goal` carries `evidence` on every row, so the card and the artifact pane read the same basis
+- Seven tests and one replay case: library shape, band-name lookup, thin-basis refusal naming the band, writing once filled in, band names in `gap`, basis passthrough to the panel, the full `/api/levels` payload
+- Two documentation screenshots: the score-band dialog and the goal-panel hover card
+
+### Changed
+
+- A compressed band table enters the system prompt once a rubric exists, carrying only the criterion column, not the evidence and counter-example columns
+- `gap` output changes from `我 2 / 要 4` to `我 2 独立做完 / 要 4`
+- The skill methodology's "level anchors" go from three bands to six, sourced from the same `levels.json` as the code; "the user's self-rating is the authoritative source" becomes "a self-statement counts but must be marked as such", matching the agent's material-only rule
+- `workspace.ensure()` no longer copies `levels.json`, read-only like `roles.json`
+- Route count 14 → 15; unit tests 115 → 122 and replay cases 7 → 8
+- Eval fixtures now quote the material for their bases and follow the new bands: items the material says were never done move from 1 to 0
+
+### Known limits
+
+- The six bands are criteria defined by this project, never compared with real interview results; they fix the scoring standard for the same material, not a relation between score and pass rate
+
 ## [0.30.0] - 2026-12-17
 
 The rubric had one source: a posting pasted by the user. Without one, the model listed six items under "industry consensus", and in the UI that looked exactly like a rubric taken from the original text — a score that appears grounded but is made up. This version gives the no-posting case a checkable starting point: offline JD statistics for 12 technical directions, and a reference rubric derived from them.
@@ -35,7 +62,7 @@ The rubric had one source: a posting pasted by the user. Without one, the model 
 - The corpus has one "hardware, chip and embedded" direction, so embedded software and hardware cannot be separated; of 17 campus postings, 8 are chip and 4 embedded, flagged low-sample
 - The six radar axes were defined for software roles and fit hardware roles poorly; changing them means changing the data structure and was not done here
 - Only derived results are committed, not the raw corpus: about 21 MB of original text from a package with no licence; verifying the text goes through the official links
-- The 0-5 levels still have no anchors, so the same material can land a point apart between runs; recorded as an open question in the design doc
+- The 0-5 levels still have no anchors, so the same material can land a point apart between runs; recorded as an open question in the design doc (addressed in 0.31.0)
 
 ## [0.29.2] - 2026-12-16
 
