@@ -16,12 +16,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import config
+from . import config, tools
 from .config import Config, load_env, save_env
 from .loop import new_messages, run
 from .paths import bundle_dir, env_file, home
 from .trace import load
-from .workspace import Workspace, find, short_name
+from .workspace import TEMPLATE, Workspace, find, short_name
 
 # 页面是只读资源（打包后在解包目录里），runs 和 .env 是可写数据（可能在 %APPDATA%）
 WEB_DIR = bundle_dir() / "armilgrid" / "web"
@@ -215,6 +215,10 @@ def goal_view(ws: Workspace | None) -> dict:
     return {
         "role": target.get("role", ""),
         "note": target.get("note", ""),
+        # 标尺从哪来要摆在面板上：照 JD 原文列的和用预设起草的，
+        # 在界面上不能长得一样。
+        "source": target.get("source", ""),
+        "preset": target.get("preset", ""),
         # 空标尺是新装软件的默认状态：界面不显示空表，显示一句"还没定岗位"。
         "empty": not rows,
         "assessed": bool(scored),
@@ -224,6 +228,40 @@ def goal_view(ws: Workspace | None) -> dict:
         "stage": (focus["stage"] if focus and focus["gap"] else None),
         "focus": (focus["id"] if focus and focus["gap"] else None),
         "posting": posting,
+    }
+
+
+def roles_view() -> dict:
+    """方向列表，给新建任务的下拉用。
+
+    只回选择器要显示的几栏：名称、岗位数、前三硬技能、样本是否偏少。
+    技能明细和 JD 链接留给 jobs 工具，界面不铺一屏表。
+    """
+    try:
+        data = json.loads((TEMPLATE / "roles.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"roles": [], "snapshot": "", "note": ""}
+    src = data.get("source") or {}
+    campus = src.get("campus") or {}
+    return {
+        "snapshot": str(campus.get("observed_at", ""))[:10],
+        "records": campus.get("records", 0),
+        "note": "字节招聘官网的离线快照统计，只作参考；有 JD 原文以原文为准。",
+        "roles": [
+            {
+                "id": r.get("id", ""),
+                "name": r.get("name", ""),
+                "campus_n": r.get("campus_n", 0),
+                "experienced_n": r.get("experienced_n", 0),
+                "low_sample": bool(r.get("low_sample")),
+                "top": [s["label"] for s in (r.get("skills") or {}).get("hard", [])[:3]],
+                "need": [
+                    {"id": q["id"], "name": q["name"], "need": q["need"], "stage": q["stage"]}
+                    for q in r.get("requirements", [])
+                ],
+            }
+            for r in data.get("roles") or []
+        ],
     }
 
 
@@ -360,6 +398,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(goal_view(find(RUNS_DIR, sid)))
             return
 
+        if u.path == "/api/roles":
+            self._json(roles_view())
+            return
+
         if u.path == "/api/config":
             self._json(config_dict())
             return
@@ -491,6 +533,15 @@ class Handler(BaseHTTPRequestHandler):
             jd = str(body.get("jd") or "").strip()
             if jd:
                 ws.write_inbox("JD.md", jd[:20000].encode("utf-8"))
+            # 没贴 JD、只挑了方向：直接把预设标尺写进这个工作区。
+            # 走工具而不是另写一份 JSON，校验和 source 标注只有一处实现。
+            preset = str(body.get("preset") or "").strip()
+            if preset and not jd:
+                token = tools.use(ws)
+                try:
+                    tools.set_target(role="", preset=preset)
+                finally:
+                    tools.reset(token)
             self._json(ws.as_dict())
             return
 

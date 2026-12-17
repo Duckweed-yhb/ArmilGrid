@@ -850,6 +850,12 @@
     border-radius: 3px;
     color: var(--mute);
   }
+  /* 预设起草的标尺要和照 JD 抄的区分开，标签换个色 */
+  .goal-posting .jd-tag.ref { border-color: var(--accent); color: var(--accent); }
+  /* 出处是判断这份标尺可不可信的依据，宁可折两行，也不截成半句 */
+  .goal-posting.src { align-items: flex-start; line-height: 1.6; }
+  .goal-posting.src span:last-child { white-space: normal; overflow: visible; }
+  .goal-posting.src .jd-tag { margin-top: 2px; }
   .goal-stage {
     flex: none;
     font-size: 11px;
@@ -1244,6 +1250,22 @@
      设置面板那几格是 URL 和 key，仍用等宽 */
   #nt-title, #nt-goal, #nt-jd { font-family: inherit; }
   #nt-jd { font-size: 13.5px; line-height: 1.78; }
+  .field select {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--glass-thick);
+    color: var(--ink);
+    outline: none;
+  }
+  .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  /* 方向说明跟在下拉后面，不占一格里的高度 */
+  #nt-dir-note { margin-top: -6px; }
   .sheet-body textarea {
     flex: none;
     width: 100%;
@@ -1415,6 +1437,11 @@
         <span>目标（一句话，可留空）</span>
         <input id="nt-goal" placeholder="拿到一份 Agent 应用开发实习的 offer" maxlength="200">
       </label>
+      <label class="field">
+        <span>技术方向（还没拿到 JD 时选一个）</span>
+        <select id="nt-dir"><option value="">先不选</option></select>
+      </label>
+      <div class="hint" id="nt-dir-note" hidden></div>
       <label class="field">
         <span>岗位 JD（可选，整段粘贴）</span>
         <textarea id="nt-jd" rows="10" spellcheck="false" placeholder="岗位名称 - 公司 / 团队&#10;城市 / 实习类型&#10;&#10;职位描述&#10;1、……&#10;&#10;职位要求&#10;1、本科及以上学历在读，计算机相关专业优先……"></textarea>
@@ -1916,7 +1943,7 @@ async function loadGoal() {
     body.innerHTML = '<p class="goal-note">' + note + '</p>';
   };
   if (!session) {
-    blank('还没定岗位', '新建任务时粘一份 JD，或者直接说想投什么岗位。');
+    blank('还没定岗位', '新建任务时粘一份 JD，或选一个技术方向；也可以直接说想投什么。');
     return;
   }
   const r = await fetch('/api/goal?session=' + encodeURIComponent(session));
@@ -1927,7 +1954,7 @@ async function loadGoal() {
   }
   if (d.empty) {
     blank('还没定岗位', '说一句想投的岗位（公司、方向、级别都行），'
-      + '它列成 2-6 条要求，之后的打分按它算。');
+      + '它列成 2-6 条要求，之后的打分按它算。不知道投什么，就让它先查方向行情。');
     return;
   }
   roleEl.textContent = d.role || '没写岗位';
@@ -1947,6 +1974,12 @@ async function loadGoal() {
     html += '<div class="goal-posting" title="' + esc(title) + '">'
       + '<span class="jd-tag">JD</span>'
       + '<span>' + esc(bits.join(' · ') || p.title || '') + '</span></div>';
+  } else if (d.source) {
+    // 没有原文时也得说清标尺从哪来：预设是统计出来的参考，不是哪家公司的要求。
+    html += '<div class="goal-posting src" title="' + esc(d.source) + '">'
+      + '<span class="jd-tag' + (d.preset ? ' ref' : '') + '">'
+      + (d.preset ? '参考' : '来源') + '</span>'
+      + '<span>' + esc(d.source) + '</span></div>';
   }
   if (focus) {
     html += '<div class="goal-focus">现在：' + esc(focus.id + ' ' + focus.name)
@@ -2479,11 +2512,13 @@ const emptyChat = document.getElementById('empty-chat');
 if (emptyChat) emptyChat.onclick = () => startSession('chat');
 
 // 清空屏幕、换一个会话，两种类型只有开场白不同
-function startSession(kind, title, goal, jd) {
+function startSession(kind, title, goal, jd, preset) {
   return fetch('/api/session', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ kind, title: title || '', goal: goal || '', jd: jd || '' }),
+    body: JSON.stringify({
+      kind, title: title || '', goal: goal || '', jd: jd || '', preset: preset || '',
+    }),
   })
     .then((r) => r.json())
     .then((d) => {
@@ -2517,11 +2552,63 @@ function startSession(kind, title, goal, jd) {
     });
 }
 
+// 方向下拉：数据来自离线 JD 统计，只在没贴 JD 时用。
+// 贴了 JD 就把它禁掉——原文比统计准，两个来源不能同时往标尺里写。
+let roleList = [];
+const dirSel = document.getElementById('nt-dir');
+const dirNote = document.getElementById('nt-dir-note');
+
+function loadRoles() {
+  if (roleList.length) return Promise.resolve();
+  return fetch('/api/roles')
+    .then((r) => r.json())
+    .then((d) => {
+      roleList = d.roles || [];
+      dirSel.innerHTML = '';
+      dirSel.appendChild(new Option('先不选', ''));
+      roleList.forEach((r) => {
+        const few = r.low_sample ? '（样本少）' : '';
+        dirSel.appendChild(new Option(r.name + '　校招 ' + r.campus_n + ' 份' + few, r.id));
+      });
+      dirNote.dataset.snap = d.snapshot || '';
+    })
+    .catch(() => {});
+}
+
+function showDirNote() {
+  const r = roleList.find((x) => x.id === dirSel.value);
+  if (!r) {
+    dirNote.hidden = true;
+    return;
+  }
+  dirNote.textContent = '常见要求：' + r.top.join('、')
+    + '。会按这个方向起一份参考标尺（字节 ' + (dirNote.dataset.snap || '') + ' 快照），'
+    + '不是你要投那家的原文，后面按你的材料改。';
+  dirNote.hidden = false;
+}
+
+dirSel.onchange = showDirNote;
+document.getElementById('nt-jd').addEventListener('input', () => {
+  const has = document.getElementById('nt-jd').value.trim().length > 0;
+  dirSel.disabled = has;
+  if (has) {
+    dirSel.value = '';
+    dirNote.textContent = '贴了 JD 就照原文定标尺，方向预设不生效。';
+    dirNote.hidden = false;
+  } else {
+    showDirNote();
+  }
+});
+
 function openNewTask() {
   document.getElementById('nt-title').value = '';
   document.getElementById('nt-goal').value = '';
   document.getElementById('nt-jd').value = '';
+  dirSel.disabled = false;
+  dirSel.value = '';
+  dirNote.hidden = true;
   newTask.classList.remove('hidden');
+  loadRoles();
   setTimeout(() => document.getElementById('nt-title').focus(), 30);
 }
 
@@ -2536,7 +2623,7 @@ document.getElementById('nt-create').onclick = () => {
     return;
   }
   newTask.classList.add('hidden');
-  startSession('task', title, goal, jd);
+  startSession('task', title, goal, jd, dirSel.value);
 };
 newTask.addEventListener('click', (e) => {
   if (e.target === newTask) newTask.classList.add('hidden');
