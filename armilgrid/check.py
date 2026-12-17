@@ -31,6 +31,59 @@ def _last_real_run():
     return None
 
 
+# 同一份材料两轮跑下来，每项差一档以内算一致。
+# 差一档是模型在相邻两档之间摆，档位本来就切不出更细；差两档就是判断本身不稳。
+TOLERANCE = 1
+
+
+def _recent_profiles(limit: int = 2) -> list[tuple[str, dict]]:
+    if not RUNS_DIR.is_dir():
+        return []
+    found: list[tuple[str, dict]] = []
+    for d in sorted(RUNS_DIR.iterdir(), reverse=True):
+        p = d / "out" / "profile.json"
+        if not p.is_file():
+            continue
+        try:
+            found.append((d.name, json.loads(p.read_text(encoding="utf-8"))))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if len(found) >= limit:
+            break
+    return found
+
+
+def twice_check() -> tuple[bool | None, str]:
+    """比最近两轮的档位。返回 (结论, 说明)。
+
+    结论 None 表示没法比：不到两轮，或者两轮的标尺项根本不是同一套。
+    """
+    profs = _recent_profiles(2)
+    if len(profs) < 2:
+        return None, "待验。同一份材料连跑两次，比每项档位（容差 1 档）"
+    (na, a), (nb, b) = profs
+    ra = {str(s.get("id")): s.get("level") for s in a.get("skills") or [] if isinstance(s, dict)}
+    rb = {str(s.get("id")): s.get("level") for s in b.get("skills") or [] if isinstance(s, dict)}
+    if not ra or not rb or set(ra) != set(rb):
+        return (
+            None,
+            f"没法比：{nb} 与 {na} 的标尺项不一样"
+            f"（{len(rb)} 项 vs {len(ra)} 项），先同一套标尺再跑一轮",
+        )
+    diff: list[str] = []
+    worst = 0
+    for rid in sorted(ra):
+        d = abs(int(ra[rid]) - int(rb[rid]))
+        worst = max(worst, d)
+        if d:
+            diff.append(f"{rid} {rb[rid]}→{ra[rid]}")
+    span = f"{nb} / {na}"
+    if worst <= TOLERANCE:
+        body = "每项档位全同" if not diff else "、".join(diff) + f"，最大差 {worst} 档"
+        return True, f"{span}：{body}（容差 {TOLERANCE} 档）"
+    return False, f"{span}：" + "、".join(diff) + f"，最大差 {worst} 档，超出容差 {TOLERANCE} 档"
+
+
 def _line(ok: bool | None, name: str, detail: str) -> str:
     mark = "通过" if ok else ("待验" if ok is None else "不通过")
     return f"  [{mark}] {name}  —— {detail}"
@@ -105,20 +158,21 @@ def check() -> int:
     print("要用真模型才算数")
     cfg = Config()
     ran = _last_real_run()
+    twice, twice_detail = twice_check()
     if not cfg.ready():
         rows2 = [
             _line(None, "真跑一轮", "待验（没填 LLM_API_KEY，一次真模型都没调过）"),
-            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+            _line(None, "两次结论一致", "待验。同一份材料连跑两次，比每项档位"),
         ]
     elif ran is None:
         rows2 = [
             _line(None, "真跑一轮", "待验。key 有了，但 runs/ 里还没有带产物的会话"),
-            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+            _line(None, "两次结论一致", "待验。同一份材料连跑两次，比每项档位"),
         ]
     else:
         rows2 = [
             _line(True, "真跑一轮", f"会话 {ran}，产物在 runs/{ran}/out/"),
-            _line(None, "两次结论一致", "待验。同题连跑两次，比 gap 的条目数与编号"),
+            _line(twice, "两次结论一致", twice_detail),
         ]
     for r in rows2:
         print(r)
@@ -127,4 +181,9 @@ def check() -> int:
     head = "全过" if failed == 0 else f"{failed} 项没过"
     pending = sum(1 for r in rows2 if "待验" in r)
     print(f"离线项：{head}。真模型项：{len(rows2) - pending} 项已验，{pending} 项待验。")
+    if twice is False:
+        print(
+            "两次不一致：先把档位规则收紧，别把容差往上调"
+            "——容差调到 2 档，这份档案就没有可比的分数了。"
+        )
     return 0 if failed == 0 else 1

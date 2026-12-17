@@ -142,8 +142,8 @@ class BoundsTest(unittest.TestCase):
 
                 # 标尺定下来，profile 就能按它落盘
                 self.assertIn("已写入", tools.save(
-                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"课设里独立写完了查询模块"},'
-                    '{"id":"R2","level":1,"evidence":"跟着实验课做过一次假设检验"}]}'))
+                    "profile", '{"skills":[{"id":"R1","level":2,"evidence":"「课设里独立写完了查询模块」"},'
+                    '{"id":"R2","level":1,"evidence":"「跟着实验课做过一次假设检验」"}]}'))
                 # 换成不含 R2 的标尺，要提醒旧分数对不上
                 self.assertIn("不在新标尺里", tools.set_target(
                     "后端实习生", '[{"id":"R1","name":"SQL","need":4},{"id":"R3","name":"Go","need":5}]'))

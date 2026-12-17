@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-17
+
+Two runs on the same material should reach the same conclusion. This version changes the three places that stopped it: band criteria written down, the radar derived instead of scored, and one source for the scale.
+
+### Added
+
+- A seventh band rule in `data/levels.json`: any band 1 or above must quote one line of the material in 「」; with nothing to quote, the item is band 0
+- A quote gate on `save(profile)`: a band 1+ item with no quoted line is refused, the message says the way out is band 0, and nothing is written
+- An `axes` mapping table in `data/levels.json`: six axis names with their match words; each requirement lands on the first axis it hits in table order
+- `radar_from()`: the six axes are aggregated from bands (average within an axis, doubled to 0-10, clamped), written into `profile.json` as `radar` and `radar_note`
+- `check.twice_check()`: compares the last two `out/profile.json` band by band with a one-band tolerance and names which item differs
+- 18 cases in `tests/test_scoring.py`: the quote gate, mapping order, averaging and rounding, unrated items not dragging an axis down, model-supplied radar ignored, uncovered axes not drawn as zero, and the four comparison outcomes (within tolerance, beyond tolerance, single run, different scale)
+
+### Changed
+
+- `radar` is no longer filled by the model: `save` drops any supplied `radar` without an error and recomputes from bands; for profiles from before 0.32 the `radar` tool says to save once more
+- `radar.md` renders an axis with no requirement as "not covered (no requirement in the scale maps here)" instead of an empty zero bar
+- `set_target` makes `preset` and `requirements` mutually exclusive: supplying both is refused, with the reason that copying derived data by hand makes the two runs' scale names diverge ("大模型/LLM" becomes "大模型 / LLM")
+- With `preset`, `set_target` copies `name` and `need` straight from `roles.json` instead of letting the model paraphrase them
+- `check`'s "two runs agree" now really compares instead of always printing pending, with a one-band tolerance; on failure it adds "tighten the band rules first, don't raise the tolerance"
+- Requirements that map to no axis are recorded in `radar_note` and named in the `save` reply, so they do not vanish from the radar silently
+- Three prompt passages updated: the preset block, the radar line, the basis line
+- Unit tests 122 → 140; still 8 replay cases, with the bases in cases 1, 2 and 8 changed to quote the material
+- Widening the scale to 0-100 is rejected: it renames units at the same ratio, and the model only ever used 1/2/3 on a 0-10 radar, so widening would add false precision; the problem was an unwritten criterion, not a narrow scale
+
+### Known limits
+
+- "Two runs agree" means every band differs by at most one, not that reports are identical: the prose still varies
+- The one-band tolerance comes from a single two-run pair; the tightened version has not been re-run against a real model yet
+
 ## [0.31.0] - 2026-12-17
 
 `level` has always been an integer 0-5, but nowhere did the project say what separates a 3 from a 4, and an `evidence` of one character still landed on disk. The number looked precise while the standard behind it was empty. This version defines the bands and makes the write check refuse anything that does not fit them.

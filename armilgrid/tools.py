@@ -8,6 +8,7 @@
 
 import json
 import os
+import re
 import threading
 from contextvars import ContextVar
 from datetime import date as _date
@@ -91,6 +92,63 @@ def _data() -> Path:
 
 
 RADAR_AXES = ["语言与框架", "数据与存储", "工程实践", "架构与设计", "领域知识", "软技能"]
+
+# 依据里这算「引了一句原文」：中文引号里至少四个字。
+# 挡的是「熟悉」「课程项目」这种自己总结的话，不是挡用户口述——口述也能引。
+_QUOTE = re.compile(r"「[^」]{4,}」")
+
+
+def has_quote(text: str) -> bool:
+    return bool(_QUOTE.search(text or ""))
+
+
+def _axis_rules() -> list[dict]:
+    """levels.json 里的归维词表。读不到就返回空，雷达退化成不出分。"""
+    data = _load(TEMPLATE / "levels.json", {})
+    return list(((data.get("axes") or {}).get("list")) or [])
+
+
+def axis_of(name: str) -> str:
+    """一条要求归哪个维度：按词表顺序取第一个命中的。"""
+    low = (name or "").lower()
+    for axis in _axis_rules():
+        for word in axis.get("match") or []:
+            if str(word).lower() in low:
+                return str(axis.get("name"))
+    return ""
+
+
+def radar_from(skills: list, rows: list) -> dict:
+    """雷达分从档位算，不让模型另打一次。
+
+    分档和雷达是同一个判断的两种画法：先按标尺逐项定档，再把同维的档位
+    平均乘 2 换成 0-10。这样两轮跑下来，只要档位一样，雷达一定一样；
+    某一维没有要求项落进去就留空，不补 0。
+    """
+    levels = {}
+    for s in skills or []:
+        if isinstance(s, dict):
+            levels[str(s.get("id"))] = s.get("level")
+    buckets: dict[str, list[int]] = {}
+    lost: list[str] = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        axis = axis_of(str(r.get("name") or ""))
+        lv = levels.get(str(r.get("id")))
+        if not axis:
+            lost.append(str(r.get("id")))
+            continue
+        if isinstance(lv, int):
+            buckets.setdefault(axis, []).append(lv)
+    out: dict[str, int | None] = {}
+    for axis in RADAR_AXES:
+        vals = buckets.get(axis)
+        out[axis] = None if not vals else max(0, min(10, int(sum(vals) / len(vals) * 2 + 0.5)))
+    if lost:
+        out["_没归维的"] = lost  # 落盘时剔掉，只在校验信息里提示
+    return out
+
 
 # target -> (类型, 最小字符数, 落盘文件名)
 SAVE_RULES = {
@@ -458,21 +516,30 @@ def radar(out_dir: str = "") -> str:
     root = Path(out_dir) if out_dir else _out()
     pp = root / "profile.json"
     if not pp.exists():
-        return "还没有 profile.json，先 save(target=\"profile\")，并在里面带 radar 字段"
+        return "还没有 profile.json。先 save(target=\"profile\")，雷达会跟着档位一起算出来"
 
     profile = _load(pp, {})
     values = profile.get("radar") or {}
+    if not values:
+        return (
+            'profile 里没有 radar。0.32 之前的旧档案没有这一项，'
+            '重新 save(target="profile") 一次，雷达会按档位自动算出来。'
+        )
     missing = [a for a in RADAR_AXES if a not in values]
     if missing:
         return (
-            "profile 里缺这几维的分值："
+            "profile 里缺这几维："
             + "、".join(missing)
-            + "。重新 save(target=\"profile\")，radar 字段要六维齐全，每维 0-10。"
+            + '。重新 save(target="profile") 一次，雷达由档位重算，不用手填。'
         )
 
-    lines = ["# 能力雷达", ""]
+    lines = ["# 能力雷达", "", "由标尺各项的档位聚合（同维取平均、×2），不是另打一次分。", ""]
     for axis in RADAR_AXES:
-        score = int(values[axis])
+        score = values.get(axis)
+        if score is None:
+            lines.append(f"{axis:<6} " + "·" * 10 + " 未覆盖（标尺里没有这一维的要求）")
+            continue
+        score = max(0, min(10, int(score)))
         bar = "█" * score + "·" * (10 - score)
         lines.append(f"{axis:<6} {bar} {score}/10")
 
@@ -678,6 +745,9 @@ def levels_block() -> str:
         "两档之间拿不准取低的那档，并在 evidence 里写清缺哪一条。"
         "依据只有两种：本次会话文件里的原话，或用户明说的原话（标明是他自述）；"
         "你的印象和行业平均都不算。0 是材料里没证据，不是他不会，报告里别写成「不具备」。"
+        "1 档以上（含 1 档）必须先引一句原话，用「」括起来；引不出原句就是 0 档，"
+        "依据写「没有相关记录」再给个非零档会被拒收。"
+        "雷达不用你填，save(profile) 会按档位自动算。"
     )
     return "\n".join(lines)
 
@@ -1177,7 +1247,8 @@ def _check_profile(data: dict) -> str:
     if not isinstance(skills, list) or not skills:
         return (
             'profile 必须含非空 skills 数组，形如 '
-            '{"skills":[{"id":"R1","level":2,"evidence":"依据"}],"radar":{...}}'
+            '{"skills":[{"id":"R1","level":2,"evidence":"「材料原句」支撑这一档"}]}；'
+            "radar 不用给，save 会按档位算"
         )
 
     try:
@@ -1232,21 +1303,22 @@ def _check_profile(data: dict) -> str:
                 f"当前 level {level} 是「{level_name(level)}」，"
                 "依据撑不住这一档就降一档，不要保留分数改说法。"
             )
-
-    radar = data.get("radar")
-    if radar is not None:
-        if not isinstance(radar, dict):
-            return "radar 要是对象，六维各一个 0-10 的整数"
-        miss = [a for a in RADAR_AXES if a not in radar]
-        if miss:
+        # 1 档以上必须能指到一句原话。这条是补 0 与 1 之间的漏：
+        # 依据写「简历里没有任何团队协作证据」，却给了 1 档，两次跑还不一样。
+        if level >= 1 and not has_quote(ev):
             return (
-                f'radar 缺这几维：{"、".join(miss)}。'
-                f'六维必须齐全且都用中文名：{"、".join(RADAR_AXES)}'
+                f'{s.get("id")} 给了 {level} 档「{level_name(level)}」，'
+                "但依据里没有一句材料原话。"
+                "1 档以上要引一句原文，用「」括起来——材料里的句子，"
+                "或者用户在这次对话里说的原话。引不出来，就说明材料没写到这一步，"
+                "改成 0 档（无证据）再存。"
             )
-        for axis in RADAR_AXES:
-            v = radar[axis]
-            if not isinstance(v, int) or not 0 <= v <= 10:
-                return f"radar 的「{axis}」要 0-10 的整数，现在是 {v!r}"
+
+    # radar 不再由模型填：它和档位是同一个判断，交给代码按档位聚合，
+    # 见 radar_from()。这里只把模型顺手带的 radar 剔掉，不报错——报错只会
+    # 让它白烧一步去改一个本来就不该它写的字段。
+    if isinstance(data.get("radar"), dict):
+        data.pop("radar", None)
 
     return ""
 
@@ -1259,6 +1331,7 @@ def save(target: str, content: str, out_dir: str = "") -> str:
 
     kind, min_len, filename = rule
     root = Path(out_dir) if out_dir else _out()
+    lost: list = []
 
     if kind == "json":
         try:
@@ -1269,6 +1342,29 @@ def save(target: str, content: str, out_dir: str = "") -> str:
             problem = _check_profile(data)
             if problem:
                 return f"profile 没通过校验，没有写盘。\n{problem}"
+            # 雷达由档位算，不由模型写。落盘一并写进去，radar 工具和界面读同一份。
+            try:
+                rows = json.loads(
+                    (_data() / "target.json").read_text(encoding="utf-8")
+                ).get("requirements") or []
+            except (OSError, json.JSONDecodeError):
+                rows = []
+            radar = radar_from(data.get("skills") or [], rows)
+            lost = radar.pop("_没归维的", [])
+            data["radar"] = radar
+            note = (
+                "六维由标尺各项的档位聚合：同维取平均、×2 换成 0-10，不是另打一次分。"
+                "显示「未覆盖」表示标尺里没有落到这一维的要求项，不等于 0 分。"
+            )
+            if lost:
+                # 归不了维的多半是标尺名字写得太随意（「项目管理」这种）。
+                # 说出来，别让它悄悄从雷达里消失。
+                note += (
+                    f" 这几项没归进任何一维：{'、'.join(lost)}"
+                    "（名字里没有归维词，雷达里不出分）。"
+                )
+            data["radar_note"] = note
+            content = json.dumps(data, ensure_ascii=False, indent=2)
     else:
         if len(content.strip()) < min_len:
             return f"{target} 太短了（{len(content.strip())} 字符），至少要 {min_len}"
@@ -1278,7 +1374,13 @@ def save(target: str, content: str, out_dir: str = "") -> str:
     root.mkdir(parents=True, exist_ok=True)
     (root / filename).write_text(content, encoding="utf-8")
     # 回相对路径：绝对路径会连用户名一起露在对话里，对用户也没有用
-    return f"已写入 out/{filename}（{len(content)} 字符）"
+    msg = f"已写入 out/{filename}（{len(content)} 字符）"
+    if lost:
+        msg += (
+            f"\n{'、'.join(lost)} 没归进雷达任何一维：名字里没有归维词。"
+            "想让它出现在雷达上，标尺的名字里带上「测试」「数据」「架构」这类词。"
+        )
+    return msg
 
 
 def _check_target(role: str, rows: list) -> str:
@@ -1374,6 +1476,13 @@ def set_target(
             return (
                 "给了 JD 原文就不要用预设：标尺要照原文列，预设只是没原文时的参考。"
                 "去掉 preset 重试。"
+            )
+        if requirements.strip():
+            return (
+                "给了 preset 就不要再传 requirements。预设的 name 和 need 是离线统计"
+                "派生的同一份东西，手抄一遍必然走样——「大模型/LLM」被写成"
+                "「大模型 / LLM」，两轮跑出来的标尺名字都对不上，差距没法比。"
+                "要么只给 preset，要么照 JD 原文自己列 requirements 并去掉 preset。"
             )
         preset_role = _pick_role(_roles().get("roles") or [], preset)
         if preset_role is None:
@@ -1584,10 +1693,10 @@ SCHEMAS = [
         "function": {
             "name": "radar",
             "description": (
-                "画六维条形图落盘 radar.md，profile 需带 radar 字段。"
-                "六维的名字是固定的，不能自己起："
+                "画六维条形图落盘 radar.md。六维由 save(profile) 按档位算好，"
+                "这里只读不算。六维名字固定："
                 + "、".join(RADAR_AXES)
-                + "。每维 0-10 的整数。"
+                + "；没有要求项落进去的维度显示「未覆盖」。"
             ),
             "parameters": {"type": "object", "properties": {}},
         },
@@ -1668,10 +1777,12 @@ SCHEMAS = [
                 "report（现状·目标·差距）/ projects（候选项目）/ course（课程大纲）/ "
                 "resume（简历草稿）/ portfolio（作品集汇总）。"
                 "profile 的形状是 {\"skills\":[{\"id\":\"R1\",\"level\":2,"
-                "\"evidence\":\"档案依据\"}],\"radar\":{\"语言与框架\":5,...}}；"
+                "\"evidence\":\"「材料原句」说明为什么是这一档\"}]}；"
                 "id 必须和 set_target 定下的标尺一一对应，level 是 0-5 的整数，"
                 "按 system 里的档位表给分，两档之间拿不准取低的。"
                 f"每项都要有 evidence，至少 {EVIDENCE_MIN} 字，指出材料里的哪一句支持这个分数；"
+                "1 档以上必须引一句原话，用「」括起来，引不出原句就是 0 档。"
+                "radar 不用给：档位存下后，六维按标尺自动算。"
                 "空着或写「熟悉」这类占位会被拒收。"
                 "不合格会被拒收，不会写盘。标尺还空着就不能落 profile，先 set_target。"
             ),
@@ -1728,9 +1839,10 @@ SCHEMAS = [
                         "type": "string",
                         "description": (
                             "方向 id 或中文名，如 ai-application、后端。"
-                            "没有 JD 原文、用户也说不清要求时，用它从离线 JD 统计起草标尺，"
-                            "requirements 可留空。给了 posting 就不能用它。"
-                            "预设是参考不是原文，起草后要按用户材料调整。"
+                            "没有 JD 原文、用户也说不清要求时，用它从离线 JD 统计起草标尺。"
+                            "用了它就不要再传 requirements：预设自带整套 name 与 need，"
+                            "抄一遍名字就走样，两轮标尺对不上。"
+                            "给了 posting 就不能用它。预设是参考不是原文。"
                         ),
                     },
                 },

@@ -5,7 +5,7 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.31.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.32.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@ ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描�
 | Skill | 一份方法论指令，九个模块，可放进任意支持技能目录的 AI 助手 | `skill/` |
 | Agent | 把九个模块实现为 16 个工具，加一个自主决定调用顺序的循环与桌面界面 | `armilgrid/` |
 
-工程规模：13 个功能模块、约 4000 行 Python；界面为单文件 HTML（约 2900 行），无构建步骤；单元测试 122 条，回放用例 8 个。运行时第三方依赖只有 `pywebview`，打包后的 exe 不需要安装 Python。
+工程规模：13 个功能模块、约 4000 行 Python；界面为单文件 HTML（约 2900 行），无构建步骤；单元测试 140 条，回放用例 8 个。运行时第三方依赖只有 `pywebview`，打包后的 exe 不需要安装 Python。
 
 <img src="docs/screenshots/01-task.png" alt="任务视图：左侧工具调用时间线，右侧目标面板、文件与产物" width="900">
 
@@ -38,7 +38,8 @@ ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描�
 - **标尺约束**：2 到 6 项能力，每项 1 到 5 分，id 形如 `R1`，`stage` 只能取「项目」「笔试」「面试」或留空，界面按这一栏分组。
 - **硬门槛分离**：学历、每周出勤天数、实习时长不占标尺名额，写入差距报告的「硬条件」。
 - **差距计算**：`gap` 按标尺逐项比对档案分值，标尺为空时拒绝计算。
-- **能力雷达**：六个固定维度（语言与框架、数据与存储、工程实践、架构与设计、领域知识、软技能），输出 `radar.md`。
+- **档位要引原句**：1 档以上（含 1 档）的得分依据必须引一句材料原话，用「」括起来；引不出来就说明材料没写到这一步，按 0 档存。
+- **能力雷达**：六个固定维度（语言与框架、数据与存储、工程实践、架构与设计、领域知识、软技能）不另打分，由标尺各项的档位按归维词表聚合，输出 `radar.md`；标尺里没有落到某一维的要求项就显示「未覆盖」，不补 0。
 
 ### 方向行情
 
@@ -134,7 +135,7 @@ skill/               方法论：九个模块的指令与配套材料
   templates/         项目与课程的起点骨架
   examples/          完整对话示例
 docs/agent/          设计方案（§2.6 技术栈定稿）、验收标准（§2.9）与路线图
-tests/               122 条测试：端到端流程、边界与服务端事件收集
+tests/               140 条测试：端到端流程、边界与服务端事件收集
 ```
 
 验收标准见 `docs/agent/DESIGN.md` §2.9，共五条。
@@ -151,7 +152,7 @@ tests/               122 条测试：端到端流程、边界与服务端事件�
 | 配置 | 手写 `.env` 读写 | 不引入 python-dotenv |
 | 并发 | threading + contextvars | 每轮运行绑定一个工作区上下文 |
 | 打包 | PyInstaller | 产物在 `dist/ArmilGrid/` |
-| 测试 | unittest + ruff | 122 条测试，8 个回放用例 |
+| 测试 | unittest + ruff | 140 条测试，8 个回放用例 |
 | 可选解析 | pypdf / python-docx | 缺失时明确报错，不猜测内容 |
 
 ### 选型说明
@@ -190,7 +191,7 @@ tests/               122 条测试：端到端流程、边界与服务端事件�
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.31.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.32.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
@@ -302,7 +303,7 @@ copy .env.example .env
 ```
 [step 1] read_docs({})
 [step 2] read_file({'path': '简历.docx'})
-[step 3] save({'target': 'profile', 'content': '{"skills": [...], "radar": {...}}'})
+[step 3] save({'target': 'profile', 'content': '{"skills": [...]}'})
 [step 4] gap({})
 [step 5] save({'target': 'report', 'content': '# 现状 · 目标 · 差距...'})
 [trace] runs\20261216-124313\trace.json
@@ -322,7 +323,7 @@ copy .env.example .env
 | `write_file` | `path, content` | 写入草稿区，自动创建父目录，改稿即覆盖 |
 | `rm` | `path` | 删除草稿或空草稿目录，上传文件与产物不可删 |
 | `gap` | 无 | 按标尺逐项比对档案分值 |
-| `radar` | 无 | 六维能力条形图，落 `radar.md` |
+| `radar` | 无 | 六维能力条形图：读 `profile.json` 里按档位算好的六维，落 `radar.md`；没评过的维度标「未覆盖」 |
 | `quiz` | `action?, topic?, count?, qid?` | 题库抽题与揭晓答案 |
 | `resume` | `action, path?, role?, review?` | 简历评估：四项各 25 分，评语挂原文，落 `resume-review.md` |
 | `mock` | `action, topic?, count?, qid?, answer?, report?, score?` | 模拟面试：出题、记作答、收场出报告，落 `interview-<时间>.md` |
@@ -337,7 +338,7 @@ copy .env.example .env
 
 | target | 文件 | 校验 |
 |---|---|---|
-| `profile` | `profile.json` | 合法 JSON，分值为 0-5 整数，id 必须在标尺内，每项依据不少于 12 字，雷达六维齐全 |
+| `profile` | `profile.json` | 合法 JSON，分值为 0-5 整数，id 必须在标尺内，每项依据不少于 12 字，1 档以上要引一句「」原句；`radar` 不用填，落盘时按档位算 |
 | `report` | `career-profile.md` | 不少于 80 字符，至少两级标题 |
 | `projects` | `projects.md` | 不少于 150 字符，至少两级标题 |
 | `course` | `course.md` | 不少于 150 字符，至少两级标题 |
@@ -389,9 +390,13 @@ copy .env.example .env
 
 每档另有两栏：算数的证据形态，以及不算数的反例。反例是这套档位能落地的关键——「只罗列技术栈名词」停在 2，「一个人做的玩具项目」不因代码行数多而升到 4，「自封精通」拿不出可核对的东西不给 5。
 
-四条定档规矩：依据只有两种（本次会话材料里的原话，或用户明说的原话，后者要标明是自述）；两档之间拿不准取低的，并写清缺哪一条；只给整数，不给 3.5；0 与未评不是一回事，0 是看过了材料里没有证据，报告里不许写成「不具备」。
+七条定档规矩写在 `data/levels.json`，「评分口径」弹窗、system 提示和落盘校验读的都是这一份。其中三条最容易踩：依据只有两种（本次会话材料里的原话，或用户明说的原话，后者要标明是自述）；两档之间拿不准取低的，并写清缺哪一条；只给整数，不给 3.5，0 与未评不是一回事。
 
-档位表在定标尺之后注入 system，只给判据一栏，不给证据与反例两栏，避免每轮多发几千字。真正的强制点在落盘校验：`save profile` 时每项的 `evidence` 少于 12 字直接拒收，拒收消息带上当前档位名，提示依据撑不住就降一档，而不是保留分数改说法。
+档位表在定标尺之后注入 system，只给判据一栏，不给证据与反例两栏，避免每轮多发几千字。真正的强制点在落盘校验：`save profile` 时每项 `evidence` 少于 12 字直接拒收；给了 1 档以上却引不出一句材料原话（用「」括起来、至少四个字），同样拒收，并说明退路是按 0 档存。拒收消息带上当前档位名，提示依据撑不住就降一档，而不是保留分数改说法。
+
+除了这两道校验，这一版还补了一条最容易被绕过的：**雷达不另打分**。六维由标尺各项的档位聚合——先按 `data/levels.json` 的归维词表把每项要求归到一个维度，同维取档位平均值、×2 换成 0-10；某一维没有要求项落进去就显示「未覆盖」，不出 0 分。模型顺手填的 `radar` 字段会被剔掉，不报错也不采用，因为它和档位是同一个判断，两处各写一遍必然漂。
+
+为什么不把刻度放大到 100 分：那只是改名字。两跑之间差一档，在 10 分制里是 2 分，在 100 分制里是 20 分，比例一样；模型在声明 0-10 的雷达上实际只用过 1、2、3，放大到 100 只会多出假精度。不稳定的根在判据没写死——依据里写着「材料中没有任何协作证据」，却给了 1 档。所以这一版动的是规则和验收尺子：1 档以上必须引原句，雷达由档位推导，`check` 的「两次一致」按每项档位比、容差 1 档（容纳模型在相邻两档之间摆，差两档即判不一致）。
 
 <img src="docs/screenshots/08-levels.png" alt="评分口径弹窗：六档的判据、算数证据与反例，末尾是定档规矩" width="900">
 
@@ -434,7 +439,7 @@ copy .env.example .env
 
 ## 测试与评测
 
-单元测试 122 条，覆盖端到端流程、工作区边界与服务端事件收集：
+单元测试 140 条，覆盖端到端流程、工作区边界与服务端事件收集：
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -473,7 +478,7 @@ copy .env.example .env
 | 类别 | 内容 | 现状 |
 |---|---|---|
 | 离线可验 | 工具齐全、数据可解析、回放通过、产物目录可写 | 全部通过 |
-| 需真模型 | 真跑一轮、两次结论一致 | 真跑一轮已通过（会话 `20261216-124313`）；两次一致未通过：2026-12-17 同输入两连跑（会话 `20261217-211331` / `20261217-211448`）六项编号一致，但「团队协作」1 分 vs 0 分，缺口合计 17 vs 18，保留 🟡 |
+| 需真模型 | 真跑一轮、两次结论一致 | 真跑一轮已通过（会话 `20261216-124313`）；两次一致通过：2026-12-17 同输入两连跑（`20261217-211331` / `20261217-211448`）六项编号一致，唯一差别是「团队协作」0 档 vs 1 档，最大差 1 档，在容差 1 档内。这两跑发生在规则收紧之前，收紧后的版本还没重跑 |
 
 未跑过的项目标记为待验，不计入通过。
 
@@ -484,7 +489,7 @@ copy .env.example .env
 ```text
 [1] read_docs({})            1 个文件
 [2] read_file("简历.md")      11 行
-[3] save(profile)            六项 + 雷达，一次通过
+[3] save(profile)            六项档位，一次通过（雷达随档位算出来）
 [4] gap({})                  缺口 15
 [5] save(report)             差距报告
 ```

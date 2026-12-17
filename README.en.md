@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.31.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.32.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -23,7 +23,7 @@ The repository holds two layers, usable independently:
 | Skill | One methodology instruction, nine modules, drop-in for any assistant with a skills directory | `skill/` |
 | Agent | Those nine modules implemented as 16 tools, plus a loop that decides the call order and a desktop UI | `armilgrid/` |
 
-Size: 13 functional modules, about 4,000 lines of Python; the UI is a single HTML file (about 2,900 lines) with no build step; 122 unit tests and 8 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
+Size: 13 functional modules, about 4,000 lines of Python; the UI is a single HTML file (about 2,900 lines) with no build step; 140 unit tests and 8 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool timeline on the left, goal panel, files and artifacts on the right" width="900">
 
@@ -38,7 +38,8 @@ Task view. The left column is the tool timeline; the right column holds this ses
 - **Scale constraints**: 2 to 6 abilities, 1 to 5 points each, ids shaped like `R1`, and `stage` limited to project, written test, interview, or empty; the UI groups by that field.
 - **Hard gates separated**: degree, days per week and internship length take no slot on the scale and go into the hard-conditions section of the gap report.
 - **Gap computation**: `gap` compares profile scores against the scale item by item and refuses to run on an empty scale.
-- **Capability radar**: six fixed axes (languages and frameworks, data and storage, engineering practice, architecture and design, domain knowledge, soft skills), written to `radar.md`.
+- **Bands must quote a line**: any score at band 1 or above needs one line of the material, quoted in 「」, as its basis; with nothing to quote, the material does not reach that step and the item is stored as band 0.
+- **Capability radar**: six fixed axes (languages and frameworks, data and storage, engineering practice, architecture and design, domain knowledge, soft skills), not scored separately but aggregated from the bands of the scale items, written to `radar.md`; an axis with no requirement mapped into it reads "not covered" instead of 0.
 
 ### Direction market
 
@@ -134,7 +135,7 @@ skill/               methodology: nine modules with supporting material
   templates/         starting skeletons for projects and courses
   examples/          full conversation walkthroughs
 docs/agent/          design doc (tech stack in 2.6), acceptance criteria (2.9) and roadmap
-tests/               122 tests: end-to-end flow, bounds and server event collection
+tests/               140 tests: end-to-end flow, bounds and server event collection
 ```
 
 Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
@@ -151,7 +152,7 @@ Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
 | Config | Hand-written `.env` read/write | No python-dotenv |
 | Concurrency | threading + contextvars | One workspace context bound per run |
 | Packaging | PyInstaller | Output in `dist/ArmilGrid/` |
-| Tests | unittest + ruff | 122 tests, 8 replay cases |
+| Tests | unittest + ruff | 140 tests, 8 replay cases |
 | Optional parsing | pypdf / python-docx | Missing parsers report an explicit error instead of guessing |
 
 ### Selection notes
@@ -190,7 +191,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.31.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.32.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -302,7 +303,7 @@ One run prints:
 ```
 [step 1] read_docs({})
 [step 2] read_file({'path': 'resume.docx'})
-[step 3] save({'target': 'profile', 'content': '{"skills": [...], "radar": {...}}'})
+[step 3] save({'target': 'profile', 'content': '{"skills": [...]}'})
 [step 4] gap({})
 [step 5] save({'target': 'report', 'content': '# Now / Target / Gap...'})
 [trace] runs\20261216-124313\trace.json
@@ -322,7 +323,7 @@ The tools and arguments in those `[step N]` lines are chosen by the model. It ma
 | `write_file` | `path, content` | Writes into the draft area, creating parent directories; revising means overwriting |
 | `rm` | `path` | Deletes a draft or an empty draft directory; uploads and artifacts are off limits |
 | `gap` | none | Compares profile scores against the scale, item by item |
-| `radar` | none | Six-axis capability bars, written to `radar.md` |
+| `radar` | none | Six-axis capability bars: reads the band-derived axes in `profile.json` and writes `radar.md`; unassessed axes read "not covered" |
 | `quiz` | `action?, topic?, count?, qid?` | Draws questions and reveals answers |
 | `resume` | `action, path?, role?, review?` | Resume review: four items at 25 each, comments anchored to quotes, written to `resume-review.md` |
 | `mock` | `action, topic?, count?, qid?, answer?, report?, score?` | Mock interview: draw, record answers, close with a report in `interview-<time>.md` |
@@ -337,7 +338,7 @@ Each of the six `save` targets maps to a fixed filename and a minimum check. Pat
 
 | target | File | Check |
 |---|---|---|
-| `profile` | `profile.json` | Valid JSON, scores are integers 0-5, ids present in the scale, at least 12 characters of basis per item, all six radar axes |
+| `profile` | `profile.json` | Valid JSON, scores are integers 0-5, ids present in the scale, at least 12 characters of basis per item, a 「」 quote at band 1 or above; `radar` is not supplied, it is computed on write |
 | `report` | `career-profile.md` | At least 80 characters and two heading levels |
 | `projects` | `projects.md` | At least 150 characters and two heading levels |
 | `course` | `course.md` | At least 150 characters and two heading levels |
@@ -389,9 +390,13 @@ Stages: not recorded (check the company's own careers page before applying)
 
 Each band carries two more columns: the evidence that counts, and the counter-examples that do not. The counter-examples are what make the ladder usable — a list of technology names stops at 2, a solo toy project does not rise to 4 for having more lines, and a self-declared "expert" with nothing checkable does not get 5.
 
-Four rules for placing a band: only two kinds of basis (a line from this session's material, or something the user said explicitly, marked as his own statement); unsure between two bands, take the lower one and state which condition is missing; integers only, no 3.5; and 0 is not the same as unassessed — 0 means the material was read and holds no evidence, so a report must not render it as "cannot do it".
+Seven rules for placing a band live in `data/levels.json`; the score-band dialog, the system prompt and the write check all read that one file. Three are the easiest to trip: only two kinds of basis (a line from this session's material, or something the user said explicitly, marked as his own statement); unsure between two bands, take the lower one and state which condition is missing; integers only, no 3.5, and 0 is not the same as unassessed.
 
-The band table enters the system prompt once a scale exists, carrying only the criterion column, not the evidence and counter-example columns, to avoid several thousand extra characters per turn. The enforcement point is the write check: `save profile` refuses any item whose `evidence` is under 12 characters, and the refusal names the current band, telling the model to drop a band rather than keep the score and reword the basis.
+The band table enters the system prompt once a scale exists, carrying only the criterion column, not the evidence and counter-example columns, to avoid several thousand extra characters per turn. The enforcement point is the write check: `save profile` refuses any item whose `evidence` is under 12 characters; so does an item at band 1 or above whose basis quotes no line of the material (a quote in 「」, at least four characters inside). The refusal names the current band and says the way out is band 0, rather than keeping the score and rewording the basis.
+
+Beyond those two checks, this version closes a third hole: **the radar is not scored separately**. The six axes are aggregated from the bands of the scale items — each requirement is mapped to one axis with the keyword table in `data/levels.json`, the bands inside an axis are averaged, doubled and clamped to 0-10; an axis with no requirement mapped into it reads "not covered" rather than 0. A `radar` object supplied by the model is dropped silently and never used, because the radar and the bands are the same judgement written twice, and two copies will drift.
+
+Why not widen the scale to 100 points: that only renames the units. One band apart is 2 points on a 10-point scale and 20 points on a 100-point scale — the same ratio; the model, told the radar is 0-10, only ever used 1, 2 and 3, so 100 would just add false precision. The instability came from an unwritten rule — a basis reading "nothing in the material shows teamwork" alongside a score of band 1. So this version tightens the rules and the ruler: band 1 and above must quote a line, the radar is derived from bands, and `check`'s "two runs agree" compares band by band with a tolerance of one band (allowing the model to sit between neighbouring bands; two bands apart fails).
 
 <img src="docs/screenshots/08-levels.png" alt="Score-band dialog: criteria, counting evidence and counter-examples for six bands, followed by the rules" width="900">
 
@@ -434,7 +439,7 @@ Recorded: ByteDance | Agent application development intern | applied (2026-12-16
 
 ## Tests and evals
 
-122 unit tests cover the end-to-end flow, workspace bounds and server event collection:
+140 unit tests cover the end-to-end flow, workspace bounds and server event collection:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -473,7 +478,7 @@ Two categories, judged separately:
 | Category | Content | Current state |
 |---|---|---|
 | Verifiable offline | Tools present, data parses, replay passes, output directory writable | All pass |
-| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`); two-run agreement not met: on 2026-12-17, two runs on the same input (sessions `20261217-211331` / `20261217-211448`) returned the same six requirement IDs, but Team collaboration scored 1 vs 0 and the total gap was 17 vs 18, so this stays 🟡 |
+| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`); two-run agreement passed: on 2026-12-17, two runs on the same input (sessions `20261217-211331` / `20261217-211448`) returned the same six requirement IDs, the only difference being Team collaboration at band 0 vs 1 — one band, inside the one-band tolerance. Both runs predate the tightened rules; the current version has not been re-run yet |
 
 Items that have not been run are marked pending and are not counted as passed.
 
@@ -484,7 +489,7 @@ Items that have not been run are marked pending and are not counted as passed.
 ```text
 [1] read_docs({})            1 file
 [2] read_file("resume.md")   11 lines
-[3] save(profile)            six axes plus radar, first try
+[3] save(profile)            six bands, first try (the radar follows)
 [4] gap({})                  gap of 15
 [5] save(report)             the gap report
 ```

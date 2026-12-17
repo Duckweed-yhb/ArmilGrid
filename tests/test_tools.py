@@ -111,7 +111,7 @@ class SaveTest(unittest.TestCase):
             tools.set_root(td)
             try:
                 skills = [
-                    {"id": f"R{i}", "level": 4, "evidence": "实习里带过这个模块，有线上数据"}
+                    {"id": f"R{i}", "level": 4, "evidence": "实习里带过「这个模块，有线上数据」"}
                     for i in range(1, 7)
                 ]
                 content = json.dumps({"skills": skills}, ensure_ascii=False)
@@ -247,7 +247,7 @@ class LevelsTest(unittest.TestCase):
                 full = json.dumps(
                     {
                         "skills": [
-                            {"id": i, "level": 3, "evidence": "简历里写了选型对比与压测数字"}
+                            {"id": i, "level": 3, "evidence": "简历里写「方案对比与压测数字」"}
                             for i in ids
                         ]
                     },
