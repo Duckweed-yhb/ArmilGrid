@@ -5,7 +5,7 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.29.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.30.0-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
@@ -21,9 +21,9 @@ The repository holds two layers, usable independently:
 | Layer | Content | Location |
 |---|---|---|
 | Skill | One methodology instruction, nine modules, drop-in for any assistant with a skills directory | `skill/` |
-| Agent | Those nine modules implemented as 15 tools, plus a loop that decides the call order and a desktop UI | `armilgrid/` |
+| Agent | Those nine modules implemented as 16 tools, plus a loop that decides the call order and a desktop UI | `armilgrid/` |
 
-Size: 13 functional modules, about 3,200 lines of Python; the UI is a single HTML file (about 2,300 lines) with no build step; 99 unit tests and 7 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
+Size: 13 functional modules, about 3,400 lines of Python; the UI is a single HTML file (about 2,600 lines) with no build step; 115 unit tests and 7 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool timeline on the left, goal panel, files and artifacts on the right" width="900">
 
@@ -34,10 +34,18 @@ Task view. The left column is the tool timeline; the right column holds this ses
 ### Role scale and capability scoring
 
 - **Posting kept verbatim**: a job description pasted at task creation is written to `inbox/JD.md` first, and every scale item carries a `why` field pointing at the original text.
+- **Direction preset**: with no posting yet, pick a technical direction and the app drafts a reference scale from offline JD statistics; the source line marks it "reference", distinct from a scale taken from the original text.
 - **Scale constraints**: 2 to 6 abilities, 1 to 5 points each, ids shaped like `R1`, and `stage` limited to project, written test, interview, or empty; the UI groups by that field.
 - **Hard gates separated**: degree, days per week and internship length take no slot on the scale and go into the hard-conditions section of the gap report.
 - **Gap computation**: `gap` compares profile scores against the scale item by item and refuses to run on an empty scale.
 - **Capability radar**: six fixed axes (languages and frameworks, data and storage, engineering practice, architecture and design, domain knowledge, soft skills), written to `radar.md`.
+
+### Direction market
+
+- Skill mention rates, experience signals and a senior-hiring comparison for 12 technical directions, derived from an offline snapshot of ByteDance's careers site (1,714 campus and 10,705 experienced postings).
+- Each direction carries a preset scale: at most 6 items, `need` banded from the mention rate, `why` stating "how many out of how many mentioned it", so it can be checked.
+- Representative postings are kept as official links for verifying the original text; the snapshot date is returned with the data, and directions with fewer than 30 campus postings are flagged as low-sample.
+- Coverage means mention rate in a JD. It is never converted into headcount, offer probability or salary.
 
 ### Resume review
 
@@ -75,7 +83,7 @@ Task view. The left column is the tool timeline; the right column holds this ses
 
 ### Run path
 
-1. The desktop window (pywebview) loads the single-page UI, which talks to a local `http.server` over HTTP: 13 routes, 500 ms polling, no SSE or WebSocket.
+1. The desktop window (pywebview) loads the single-page UI, which talks to a local `http.server` over HTTP: 14 routes, 500 ms polling, no SSE or WebSocket.
 2. The server creates a session workspace for a request and starts one run.
 3. Each step in `loop.py` does five things in order: read config, assemble context (folding oldest first when over budget), call the model, execute the tools it asks for, write results back into the context. The default ceiling is 12 steps, configurable from 1 to 60.
 4. Tool reads and writes stay inside this session's directory; the only external call is one OpenAI-compatible endpoint.
@@ -90,7 +98,7 @@ armilgrid/
   __main__.py   CLI entry: one run / --resume / serve / eval / check
   loop.py       main loop: ask the model, run tools, feed results back, ask again
   budget.py     context budget: truncate one, fold oldest first, keep both ends
-  tools.py      15 tools: functions, schemas and the registry
+  tools.py      16 tools: functions, schemas and the registry
   workspace.py  session workspace: inbox / work / out / data and the bounds check
   server.py     local server: sessions, uploads, runs, settings, stop, history
   llm.py        one HTTP call, no retry, no swallowed errors
@@ -105,10 +113,11 @@ armilgrid/
 start.bat       double-click: start the server and open the browser
 ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
 evals/cases/    7 fixed tasks, each with a recorded reply and assertions
-data/                default scale and databases, copied into every new session
+data/                default scale and databases; copied into every new session except the two noted below
   target.json        role scale (six axes, 0-5 each)
   questions.json     question bank: 52, each with a reference answer
   companies.json     company database: 20, stages and interview reports left blank
+  roles.json         direction presets: skill statistics and reference scales for 12 directions, read-only, not copied per session
   applications.json  template for the log; the live log sits next to the install
   interviews.json    mock interview rounds; also next to the install, created after round one
 runs/                sessions, one directory each:
@@ -124,7 +133,7 @@ skill/               methodology: nine modules with supporting material
   templates/         starting skeletons for projects and courses
   examples/          full conversation walkthroughs
 docs/agent/          design doc (tech stack in 2.6), acceptance criteria (2.9) and roadmap
-tests/               99 tests: end-to-end flow, bounds and server event collection
+tests/               115 tests: end-to-end flow, bounds and server event collection
 ```
 
 Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
@@ -134,21 +143,21 @@ Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
 | Component | Choice | Notes |
 |---|---|---|
 | Language | Python 3.13 | Standard library first |
-| HTTP server | `http.server` | 13 routes, no web framework |
+| HTTP server | `http.server` | 14 routes, no web framework |
 | Model calls | `urllib.request` | OpenAI-compatible `/chat/completions`, no retry, no swallowed errors |
 | Desktop window | pywebview | The only third-party runtime dependency |
 | UI | Plain HTML / CSS / JS | One file, no build step, Markdown renderer built in |
 | Config | Hand-written `.env` read/write | No python-dotenv |
 | Concurrency | threading + contextvars | One workspace context bound per run |
 | Packaging | PyInstaller | Output in `dist/ArmilGrid/` |
-| Tests | unittest + ruff | 99 tests, 7 replay cases |
+| Tests | unittest + ruff | 115 tests, 7 replay cases |
 | Optional parsing | pypdf / python-docx | Missing parsers report an explicit error instead of guessing |
 
 ### Selection notes
 
 - **No agent framework**: the loop here does three things (ask the model, run tools, feed results back) and fits in under a hundred lines; a framework's abstraction layer would hide the actual behaviour of step limits, budget and error handling.
 - **No SSE or WebSocket**: single machine, single user; 500 ms polling is cheaper to implement and debug, and refresh recovery needs no extra protocol.
-- **No RAG or vector search**: 52 questions and 20 companies fit into the context with room to spare; at this size a retrieval layer only adds a surface for errors.
+- **No RAG or vector search**: 52 questions, 20 companies and 12 direction presets; taking one of them into the context still leaves room, and at this size a retrieval layer only adds a surface for errors.
 - **No Electron or React**: the page must open offline with no build step, a single HTML file already covers it, and package size and startup time stay predictable.
 - **No python-dotenv**: fewer than ten config keys, under forty lines to read and write them.
 
@@ -160,7 +169,7 @@ Pasting the same material into a general chat window also produces advice. The d
 
 | Aspect | General chat window | ArmilGrid |
 |---|---|---|
-| Where requirements come from | Paraphrased by the model, no source to check against | The posting is kept in `inbox/JD.md` and each scale item carries a `why` pointing at it; given only a job title, the app asks for the text instead of inventing requirements |
+| Where requirements come from | Paraphrased by the model, no source to check against | The posting is kept in `inbox/JD.md` and each scale item carries a `why` pointing at it; with no posting, a scale drafted from offline JD statistics is marked "reference" and its source shown in the panel, instead of invented requirements |
 | Whether conclusions can be checked | Quotes and scores cannot be verified | Resume quotes are matched verbatim against the source and rejected if absent; the tool adds the total; an empty scale scores nothing; an unfinished round cannot close |
 | Where output goes | Stays in the conversation, copied out and filed by hand | Six artifact types are validated and written under fixed filenames, isolated per session workspace, editable, archivable and replayable |
 
@@ -180,7 +189,7 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 
 ### Download and run
 
-Download `ArmilGrid-0.29.2-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.30.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
@@ -235,17 +244,21 @@ On first launch there is no session: the reading area states how to start and of
 
 | | Conversation | Task |
 |---|---|---|
-| Input | One input box | Name, one-line goal, job posting |
+| Input | One input box | Name, one-line goal, direction, job posting |
 | Behaviour | Answer the question, done | Every step lands a piece in the artifacts |
 | Right column | Files and artifacts | Goal panel, files, artifacts, drafts |
 
-<img src="docs/screenshots/04-new.png" alt="The New menu: conversation and task" width="900">
+<img src="docs/screenshots/04-new.png" alt="New task: name, goal and technical direction, with common requirements and the snapshot date once a direction is picked" width="900">
 
 A task requires a name, capped at 20 characters; the one-line goal is optional. The name identifies it in the session list, the goal is how completion is judged, and both stay editable. A name occupies one line in the list and the sidebar heading, so shorter is better; an unnamed session is named from the first question by taking its first clause up to 12 characters, falling back to a hard cut with an ellipsis.
 
-The third field is the job posting, pasted whole. The app writes it to `inbox/JD.md` first, then builds the scale against the original text; a line under the goal shows company, city and job type, so the source of the scale is visible. Given only a job title with no text, it asks for the posting instead of inventing requirements.
+The third field is the technical direction and the fourth the job posting; pick one of the two. A pasted posting is written to `inbox/JD.md` first, then the scale is built against the original text, and a line under the goal shows company, city and job type so the source is visible. Once a posting is pasted the direction selector is disabled: the original text beats statistics, and the two sources must not both write into one scale.
 
-<img src="docs/screenshots/05-jd.png" alt="New task: the scale follows a pasted posting and the panel shows its source" width="900">
+With no posting yet, choosing a direction drafts a scale from that direction's offline statistics; the source line reads "reference" and states the snapshot date and sample size. It is a reference, not the original text, and is adjusted against the user's material afterwards. Given only a job title, with neither a direction nor a posting, the app asks for the posting instead of inventing requirements.
+
+<img src="docs/screenshots/07-preset.png" alt="A task created from a direction preset: the goal panel marks it as reference and states the snapshot date and sample size" width="900">
+
+<img src="docs/screenshots/05-jd.png" alt="New task: the direction selector is disabled once a posting is pasted and the scale follows the original text" width="900">
 
 <img src="docs/screenshots/02-chat.png" alt="Conversation view: the right column holds files and artifacts only" width="900">
 
@@ -300,7 +313,8 @@ The tools and arguments in those `[step N]` lines are chosen by the model. It ma
 
 | Tool | Arguments | Purpose |
 |---|---|---|
-| `set_target` | `role, requirements, source?, posting?` | Sets the role scale: 2 to 6 abilities, 1 to 5 each; with a posting it stores the summary too, so the scale's source is visible |
+| `set_target` | `role, requirements?, source?, posting?, preset?` | Sets the role scale: 2 to 6 abilities, 1 to 5 each; with a posting it stores the summary too, so the scale's source is visible; with `preset` it drafts from a direction preset, mutually exclusive with `posting` |
+| `jobs` | `direction?` | Direction market: without arguments lists 12 directions and posting counts; with one, returns mention rates, the preset scale and representative posting links |
 | `read_docs` | `path?` | Lists files in the upload area; with `path`, just that file |
 | `read_file` | `path, offset?, limit?` | Reads a file in pages; PDF and Word come out as text; drafts read back too |
 | `ls` | `path?` | Shows uploads, drafts and artifacts at once |
@@ -343,12 +357,13 @@ Add a function in `armilgrid/tools.py`, add a schema, register it in `REGISTRY`.
 
 ## Bundled data
 
-Three JSON files under `data/`, populated on install:
+Four JSON files under `data/`, populated on install:
 
 | File | Content | Current state |
 |---|---|---|
 | `questions.json` | Interview and written-test questions with reference answers | 52: Python 12, Agent 14, LLM 10, algorithms 8, CS basics 8 |
 | `companies.json` | Companies building LLM / agent products, by city and role area | 20, public product lines only, no interview reports or stages |
+| `roles.json` | Skill statistics and reference scales for 12 technical directions | 77 KB of derived data; source and method stored in the file |
 | `applications.json` | Template for the application log | Empty; the live log is not here |
 
 All questions are general. Every `process` field in the company database is blank: hiring stages change with the year and the team, no stable public version exists, and a query returns:
@@ -356,6 +371,30 @@ All questions are general. Every `process` field in the company database is blan
 ```
 Stages: not recorded (check the company's own careers page before applying)
 ```
+
+### Source and method of the direction data
+
+`roles.json` is not model-generated. It is derived from a snapshot of ByteDance's careers site:
+
+| Item | Value |
+|---|---|
+| Campus source | `jobs.bytedance.com/campus/position`, snapshot 2026-08-04, 1,714 records (1,717 at source, 3 failed to parse) |
+| Experienced source | `jobs.bytedance.com/experienced/position`, two snapshots 2026-07-11 / 07-13, 10,705 after deduplication |
+| Direction split | A deterministic 20-way classification; this project takes the 12 technical directions |
+| Coverage | A skill is matched only in the requirements field, counted once per posting; the denominator is the number of postings in that direction and hiring type |
+| Generated | Index 2026-09-11, derivation script `tools/build_roles.py` |
+
+The derivation rules are fixed in the script and stored with the output (the `rules` field), so they can be recomputed:
+
+- **Languages merged**: Go, Java, Python, C/C++ and others collapse into one item, "programming languages (A / B / C)", with coverage taken from the highest member. Postings usually say "at least one", not all three added up.
+- **need bands**: mention rate ≥75% gives 5, ≥50% gives 4, ≥30% gives 3, ≥15% gives 2, otherwise 1.
+- **stage mapping**: data structures and algorithms go to the written test, general abilities to the interview, everything else to projects.
+- **Item cap**: at most 6 (5 hard skills plus 1 general ability), matching the 2-to-6 scale constraint.
+- **Sample floor**: fewer than 30 campus postings sets `low_sample`, and the output says the conclusion is indicative only.
+
+Only the derived result is committed, not the raw corpus: the original JD text is about 21 MB and the source package carries no licence. Each direction keeps at most 4 representative postings as titles and official links; verifying the original text goes through those links.
+
+Three boundaries come with every number the tool returns: this is a ByteDance sample and is not extrapolated to the whole industry; coverage is a mention rate, not headcount, offer probability or salary; the experienced board shows what the role wants after 3-5 years, not the bar for a new graduate.
 
 The application log does not live in a session. A scale is "what this role wants", one per session, so applying to two directions does not interfere; the log is "what I have already applied to", the same fact across sessions, so it sits in `applications.json` next to the install (the repository root when running from source). When it is empty, `funnel` suggests recording with `apply`:
 
@@ -366,7 +405,7 @@ Recorded: ByteDance | Agent application development intern | applied (2026-12-16
 
 ## Tests and evals
 
-99 unit tests cover the end-to-end flow, workspace bounds and server event collection:
+115 unit tests cover the end-to-end flow, workspace bounds and server event collection:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -444,6 +483,9 @@ Two earlier versions each failed once: one spent six steps guessing drive letter
 | Cloud accounts and sync | Data stays on this machine; copying `runs/` is the backup. A server means login, storage and permissions, which conflicts with "install and use" |
 | RAG and vector search | 52 questions and 20 companies fit in the context with room to spare; at this size retrieval only adds a surface for errors |
 | "Real questions from company X" | All 52 are general; a bank claiming real questions is out of date the next year |
+| Live posting scraping | Direction data is an offline snapshot and is never refreshed online. Snapshots go stale, so the date comes with the output; for current requirements, paste the posting |
+| Splitting embedded hardware from software | The corpus has one "hardware, chip and embedded" direction: of 17 campus postings, 8 are chip design/verification and 4 embedded, too few to split, so the output is flagged low-sample |
+| Non-engineering directions | The 8 product, operations and similar directions are left out: the six radar axes and the question bank are built for technical roles and would distort them |
 | Judging whether a conclusion is right | Tools catch structural problems (invented quotes, out-of-range scores, unfinished rounds) but not a judgement that is simply off; a report still needs a human read |
 
 Only Windows x64 is packaged. The source runs as a browser version on macOS and Linux, but that is unverified and not claimed as supported.
@@ -463,6 +505,8 @@ Only Windows x64 is packaged. The source runs as a browser version on macOS and 
 **Does the application log survive a new session.** Yes. The application log and mock interview rounds live next to the install and are shared across sessions; the role scale is per session.
 
 **A company's interview stages are missing.** Every `process` field is blank and returns "not recorded"; check the company's own careers page before applying.
+
+**How a preset scale differs from a posting scale.** A preset is a reference derived from ByteDance's offline JD statistics; the source line reads "reference" with the snapshot date and sample size. A posting scale is listed item by item from the text you pasted, and its source line reads "JD". With the original text present the preset is not applied, and the two never write into one scale together.
 
 ## Using the skill alone
 

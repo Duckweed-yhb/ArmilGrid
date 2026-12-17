@@ -22,7 +22,7 @@
   <rect x="776" y="98" width="380" height="82" rx="8" fill="#FFFFFF" stroke="#C9DAF0"/>
   <text x="792" y="120" font-size="13" font-weight="700" fill="#1D3557">右栏 · 目标标尺 / 文件 / 产物</text>
   <text x="792" y="144" font-size="12" fill="#4A5B72">标尺按项目、笔试、面试分组</text>
-  <text x="792" y="166" font-size="12" fill="#4A5B72">JD 摘要一行：岗位 · 公司 · 城市 · 类型</text>
+  <text x="792" y="166" font-size="12" fill="#4A5B72">来源一行：JD 摘要，或预设与快照日期</text>
 
   <!-- 箭头 -->
   <line x1="600" y1="196" x2="600" y2="232" stroke="#7A7468" stroke-width="1.6" marker-end="url(#arrow)"/>
@@ -33,7 +33,7 @@
   <text x="44" y="262" font-size="16" font-weight="700" fill="#1F4330">本地服务 · http.server（只听 127.0.0.1，一个请求一个线程）</text>
 
   <rect x="44" y="274" width="1112" height="34" rx="6" fill="#F7FCF8" stroke="#C4E2CD"/>
-  <text x="60" y="296" font-size="12" fill="#33553F">GET　/api/state　/api/session　/api/files　/api/runs　/api/goal　/api/config　/api/trace　/api/file</text>
+  <text x="60" y="296" font-size="12" fill="#33553F">GET　/api/state　/api/session　/api/files　/api/runs　/api/goal　/api/roles　/api/config　/api/trace　/api/file</text>
 
   <rect x="44" y="316" width="1112" height="34" rx="6" fill="#F7FCF8" stroke="#C4E2CD"/>
   <text x="60" y="338" font-size="12" fill="#33553F">POST　/api/run　/api/stop　/api/session　/api/upload　/api/config</text>
@@ -82,7 +82,7 @@
   <text x="632" y="630" font-size="11.5" fill="#6B655C">按名字取工具</text>
 
   <rect x="396" y="646" width="780" height="150" rx="12" fill="#FFFFFF" stroke="#D9D3C6" stroke-width="1.5"/>
-  <text x="416" y="670" font-size="13" font-weight="700" fill="#3F3A31">工具层 · tools.py · 15 把：读与写 / 标尺与差距 / 求职流程</text>
+  <text x="416" y="670" font-size="13" font-weight="700" fill="#3F3A31">工具层 · tools.py · 16 把：读与写 / 标尺与差距 / 求职流程</text>
 
   <g font-size="11.5" font-family="ui-monospace, Consolas, monospace" text-anchor="middle">
     <rect x="416" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="473" y="700" fill="#3F3A31">read_docs</text>
@@ -92,9 +92,10 @@
     <rect x="908" y="680" width="115" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="965" y="700" fill="#3F3A31">save</text>
     <rect x="1031" y="680" width="125" height="30" rx="5" fill="#F4F1EA" stroke="#DDD6C8"/><text x="1093" y="700" fill="#3F3A31">rm</text>
 
-    <rect x="416" y="718" width="238" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="535" y="738" fill="#4A3A16">set_target</text>
-    <rect x="662" y="718" width="238" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="781" y="738" fill="#4A3A16">radar</text>
-    <rect x="908" y="718" width="248" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="1032" y="738" fill="#4A3A16">gap</text>
+    <rect x="416" y="718" width="179" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="505" y="738" fill="#4A3A16">set_target</text>
+    <rect x="603" y="718" width="179" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="692" y="738" fill="#4A3A16">radar</text>
+    <rect x="790" y="718" width="179" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="879" y="738" fill="#4A3A16">gap</text>
+    <rect x="977" y="718" width="179" height="30" rx="5" fill="#FBF6E8" stroke="#E4D8B4"/><text x="1066" y="738" fill="#4A3A16">jobs</text>
 
     <rect x="416" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="473" y="776" fill="#274635">resume</text>
     <rect x="539" y="756" width="115" height="30" rx="5" fill="#EDF5F0" stroke="#C6DDCF"/><text x="596" y="776" fill="#274635">quiz</text>

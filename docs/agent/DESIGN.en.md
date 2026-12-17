@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.29.2, implemented)
+> Version: 1.0 (matches 0.30.0, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
@@ -25,19 +25,19 @@
 ArmilGrid Agent (three layers)
 ├── Agent runtime (loop.py)
 │   ├── Ask, act, ask   the model says what to call; the result goes back in and it is asked again
-│   ├── Tool calls      15 tools dispatched by name; bad arguments get one corrective message
+│   ├── Tool calls      16 tools dispatched by name; bad arguments get one corrective message
 │   ├── Context budget  truncate a single message, fold old turns, keep head and tail intact
 │   ├── Trace           every tool, argument and result lands in trace.json, replayable
 │   └── Stop            /api/stop is set; the run exits before the next tool call
-├── Tool layer (tools.py · 15)
+├── Tool layer (tools.py · 16)
 │   ├── Read / write    read_docs · read_file · ls · write_file · save · rm
-│   ├── Rubric / gaps   set_target · radar · gap
+│   ├── Rubric / gaps   set_target · radar · gap · jobs
 │   └── Job search      resume · quiz · mock · company · apply · funnel
 └── Data layer (one workspace per session)
     ├── inbox           what you uploaded, read-only
     ├── work            its scratch space, safe to delete
     ├── out             artifacts; only save can write here
-    └── data            rubric and bank copies, seeded from data/ on each new session
+    └── data            rubric and bank copies, seeded from data/ per session (direction presets are read-only and not copied)
 
 One external call: any OpenAI-compatible /chat/completions
 ```
@@ -46,7 +46,7 @@ One external call: any OpenAI-compatible /chat/completions
 
 | Ability | Where it lives | Status |
 |---|---|---|
-| Tool calls | 15 schemas in `tools.SCHEMAS`, dispatched through `REGISTRY`; a `TypeError` becomes a "wrong arguments, try again as described" message | ✅ |
+| Tool calls | 16 schemas in `tools.SCHEMAS`, dispatched through `REGISTRY`; a `TypeError` becomes a "wrong arguments, try again as described" message | ✅ |
 | Context management | `budget.py`: truncate an over-long message, fold old turns when over budget, keep system and the latest turn | ✅ |
 | Traceability | `trace.py` stores `steps` (for humans) and `messages` (for the model) | ✅ |
 | Stop mid-run | `/api/stop`; the run exits before the next tool call instead of leaving half a turn in the air | ✅ |
@@ -54,7 +54,7 @@ One external call: any OpenAI-compatible /chat/completions
 | Cross-session continuity | Not done. Every session is independent; the rubric is copied fresh from the template | — |
 | Proactive reminders | Not done. It does not reach out, and nothing runs in the background | — |
 
-### 1.3 The 15 tools
+### 1.3 The 16 tools
 
 **Read and write**
 
@@ -71,9 +71,10 @@ One external call: any OpenAI-compatible /chat/completions
 
 | Tool | Arguments | Does |
 |---|---|---|
-| `set_target` | `role, requirements, source?, posting?` | Sets the rubric: 2–6 abilities with weights. A posting, if given, is stored alongside |
+| `set_target` | `role, requirements?, source?, posting?, preset?` | Sets the rubric: 2–6 abilities with weights. A posting, if given, is stored alongside; with no original text, `preset` drafts one, and the two are mutually exclusive |
 | `radar` | — | Writes the six-axis radar to `radar.md`. The axis names are fixed |
 | `gap` | — | Scores each ability against the rubric and shows the distance |
+| `jobs` | `direction?` | Direction market: no argument lists 12 directions with posting counts; one argument returns mention rates, the preset rubric and representative posting links. Offline snapshot data; method and boundaries come with the output |
 
 **Job search**
 
@@ -92,7 +93,7 @@ The flows in `skill/SKILL.md` are written as prose instructions. Once tooled, th
 
 | Method in the skill | Tool | Difference |
 |---|---|---|
-| Role targeting | `set_target` + `radar` | The rubric lands in `target.json`; the six axes come from `methodology.md` |
+| Role targeting | `jobs` + `set_target` + `radar` | With no direction yet, check the market first; the rubric lands in `target.json` and the six axes come from `methodology.md` |
 | Gap analysis | `gap` | Sorted by impact × urgency |
 | Project generator | `save(target="projects")` | No separate tool; goes through save |
 | Course generator | `save(target="course")` | Same |
@@ -154,10 +155,10 @@ The page polls `/api/state` every 500ms. No SSE, no WebSocket: a turn is seven o
 |---|---|---|
 | Loop | `loop.py` | Build context → ask the model → run tool_calls → feed results back |
 | Budget | `budget.py` | Truncate one message, fold old turns, keep head and tail |
-| Tools | `tools.py` | 15 schemas, 15 functions, one `REGISTRY` |
+| Tools | `tools.py` | 16 schemas, 16 functions, one `REGISTRY` |
 | Workspace | `workspace.py` | Four directories, `safe_in()` bounds check, `meta.json` |
-| Server | `server.py` | 13 routes: run, stop, upload, history, settings |
-| UI | `web/index.html` | One file, about 2400 lines |
+| Server | `server.py` | 14 routes: run, stop, upload, history, settings |
+| UI | `web/index.html` | One file, about 2600 lines |
 | Model | `llm.py` | One POST, no retry, no swallowed errors |
 | Window | `desktop.py` | Finds a free port, starts the server, points the window at it |
 | Config | `config.py` | Reads and writes `.env`, without `python-dotenv` |
@@ -193,7 +194,7 @@ skill layer (today: SKILL.md instruction file)
    │  profile      = memory prototype
    ▼
 ArmilGrid Agent (this project, built)
-   │  tool layer: nine method blocks → 15 tools (projects / course / portfolio folded into save; resume drafting never built)
+   │  tool layer: nine method blocks → 16 tools (projects / course / portfolio folded into save; resume drafting never built)
    │  kernel: a loop, a budget, a registry, a trace — no orchestration framework
    ▼
 A career coach that can run one turn by itself (not a resident service)
@@ -241,7 +242,7 @@ ArmilGrid/
 ├── armilgrid/                    agent-layer code
 │   ├── loop.py                   the while loop; accepts injected model and messages
 │   ├── budget.py                 context budget: truncate + fold
-│   ├── tools.py                  fifteen tools + schemas
+│   ├── tools.py                  sixteen tools + schemas
 │   ├── workspace.py              session workspace: inbox / work / out / data + bounds check
 │   ├── server.py                 local server: sessions, uploads, runs, history
 │   ├── evals.py / check.py       replay evals / self-check
@@ -263,7 +264,7 @@ The structure now:
 runs/<timestamp>/
   inbox/      what the user uploaded — the only place the agent reads
   out/        artifacts
-  data/       a copy of the rubric (target.json and the three databases)
+  data/       a copy of the rubric (target.json plus the question and company banks; direction presets are read-only and not copied)
   trace.json  process + context
 ```
 
@@ -298,7 +299,26 @@ Two small things follow: the history list shows a session title (the first user 
 
 **Answers have to be typeset.** The model writes markdown; plain `textContent` spills `**`, `#` and `|` at the reader, and a `save` call's arguments take a second `JSON.stringify` so `\n` prints as two characters and a 3000-character report becomes a wall. The page carries its own renderer of about a hundred lines (headings, lists, tables, code, quotes, inline code, bold), escaping `& < > "` before it builds anything and pulling in no CDN — the page has to open offline, and an external dependency would mean requiring a network.
 
-#### 2.8.4 Open questions
+#### 2.8.4 Direction data: derived results only, provenance travels with the numbers
+
+Before this, the rubric had one source: a posting pasted by the user. Without one, the model listed six items under "industry consensus" — the `source` field allowed that wording, and in the UI it looked exactly like a rubric taken from the original text. **That is a credibility hole: a score that looks grounded is actually made up.**
+
+The fix gives the no-posting case a checkable starting point instead of letting the model keep guessing:
+
+| Decision | How | Why |
+|---|---|---|
+| Derived data only | `tools/build_roles.py` derives `data/roles.json` (12 technical directions, 77 KB) from a precomputed index of a ByteDance JD snapshot | The raw corpus is about 21 MB and the source package carries no licence; committing it would be both bulky and unclear on rights |
+| Rules stored with the output | Language merging, need bands, stage mapping, item cap and sample floor all go into the `rules` field | Scores must be recomputable. Rules that live only in the script cannot be checked by whoever reads the data |
+| Original text via links | At most 4 representative postings per direction, as titles and official links, no body text | Verifying the text means going to the source; the repository is not a second-hand reprint |
+| Preset and posting are exclusive | Passing `preset` together with `posting` is rejected outright | Two sources writing one rubric makes it impossible to tell which `why` came from where |
+| The panel states the source | `/api/goal` returns `source` and `preset`; the UI marks "reference" or "JD" | Reference and original must be distinguishable on screen, otherwise the label is worthless |
+| Read-only, not copied | `roles.json` stays out of the per-session data copy | It is a reference library, not user data; copying 77 KB per session is pointless and leaves stale copies behind |
+
+Three boundaries are written into the tool output and travel with every number: this is a ByteDance sample, not extrapolated to the industry; coverage is a mention rate, not headcount, offer probability or salary; the experienced board is what the role wants after 3-5 years, not the graduate bar.
+
+Two known mismatches are recorded here rather than smoothed over: the corpus has a single "hardware, chip and embedded" direction, so embedded software and hardware cannot be separated (17 campus postings, 8 chip and 4 embedded, already flagged `low_sample`); and the six radar axes were defined for software roles, so they fit hardware roles poorly — changing the axes means changing the data structure, and was not done.
+
+#### 2.8.5 Open questions
 
 - [x] Agent runtime (in-house lightweight; LangGraph rejected)
 - [x] Memory shape (Markdown profile + JSON state first; no vector store yet)
@@ -306,9 +326,11 @@ Two small things follow: the history list shows a session title (the first user 
 - [x] Project-level acceptance (§2.9)
 - [x] Data boundary (§2.8.2)
 - [x] Application shape: carry on / configure in the UI / stop (§2.8.3)
+- [x] Direction data source and licensing boundary (§2.8.4)
+- [ ] Anchors for the 0-5 levels: none are defined anywhere in the project, so the same material can land a point apart between runs
 - [ ] Whether to fold this into Crafts-Island as a "career growth islander" (unrelated to the 2027 spring internship; parked)
 
-#### 2.8.5 Next steps
+#### 2.8.6 Next steps
 
 1. Stay on stage one until loop plus one tool works end to end
 2. Move the skill's minimal loop across in stage two (read profile → score gaps → list learning items)
@@ -351,7 +373,7 @@ Items 4 and 5 are 🟡 rather than ✅ because they need a real run or another m
 That day exposed three problems, none of them logic bugs — all of them "leaving something the model does not know for it to guess":
 it did not know where the profile was (spent six steps guessing paths), did not know the profile shape (saved the wrong shape three times), did not know the names of the six radar axes (invented its own). The fix was always the same — **write down, before it speaks, the things it will inevitably ask about**, in the system prompt or the tool description.
 
-Fifteen tools, 99 unit tests and 7 replay cases all pass; `questions.json` holds 52 questions, `companies.json` has 20 companies with the process column blank, and `applications.json` is a template only. Where the data stops, the tool says what is missing instead of inventing it.
+Sixteen tools, 115 unit tests and 7 replay cases all pass; `questions.json` holds 52 questions, `companies.json` has 20 companies with the process column blank, `roles.json` holds derived statistics for 12 directions, and `applications.json` is a template only. Where the data stops, the tool says what is missing instead of inventing it.
 
 **Data boundary rebuilt the same day**: from "a directory named by an environment variable" to "one workspace per session" (§2.8.2).
 Two measurements: with an empty inbox and the same question it **called no tools at all**, asking directly for a resume, a problem count and a job description;
