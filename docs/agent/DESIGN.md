@@ -249,7 +249,7 @@ ArmilGrid/
     ├── evals.py / check.py       回放评测 / 自检
     ├── trace.py                  过程 + 上下文落一个文件
     └── web/index.html            单页界面
-├── evals/cases/                  七个回放用例
+├── evals/cases/                  八个回放用例
 ├── skill/                        能力来源：SKILL.md + 口径 + 模板 + 示例
 ├── docs/agent/DESIGN.md          本文档（功能 + 架构）
 └── data/ · runs/                 空白标尺与空库 · 每次会话一个目录（数据都在会话里）
