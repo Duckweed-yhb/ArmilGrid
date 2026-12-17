@@ -1,0 +1,2788 @@
+{
+  "version": 1,
+  "generated": "2026-12-17",
+  "source": {
+    "name": "字节跳动招聘官网离线 JD 快照",
+    "method_version": 1,
+    "index_generated_at": "2026-09-11T03:53:00.991Z",
+    "campus": {
+      "url": "https://jobs.bytedance.com/campus/position",
+      "observed_at": "2026-08-04T03:29:54.472Z",
+      "observed_at_note": "源文件无内置抓取时间，此值为文件修改时间，不是官方更新时间。",
+      "records": 1714
+    },
+    "experienced": {
+      "url": "https://jobs.bytedance.com/experienced/position",
+      "records": 10705,
+      "scraped_at": [
+        "2026-07-11T16:08:32.541Z",
+        "2026-07-13T03:14:43.049Z"
+      ]
+    },
+    "coverage_rule": "技能只在职位要求字段匹配，同一份 JD 内重复出现只计一次；分母是该方向该招聘类型的岗位数。"
+  },
+  "rules": {
+    "need_bands": [
+      [
+        0.75,
+        5
+      ],
+      [
+        0.5,
+        4
+      ],
+      [
+        0.3,
+        3
+      ],
+      [
+        0.15,
+        2
+      ],
+      [
+        0.0,
+        1
+      ]
+    ],
+    "languages_merged": [
+      "C#",
+      "C/C++",
+      "Go",
+      "Java",
+      "JavaScript/TypeScript",
+      "Kotlin",
+      "Lua",
+      "Objective-C",
+      "Python",
+      "Rust",
+      "Swift"
+    ],
+    "written_test": [
+      "数据结构与算法"
+    ],
+    "low_sample_below": 30,
+    "max_requirements": 6
+  },
+  "limits": [
+    "只覆盖字节跳动样本，不能外推成全行业事实。",
+    "覆盖率是 JD 提及率，不是招聘人数、录取概率或薪资。",
+    "社招榜用于观察 3-5 年的能力演进，工作年限不是应届门槛。",
+    "预设是参考标尺，不是 JD 原文；用户给了 JD 一律以 JD 为准。",
+    "学历、届次、每周出勤、实习月数属硬门槛，预设不覆盖，看 JD 原文。",
+    "快照是历史数据，岗位可能已调整或下线。"
+  ],
+  "roles": [
+    {
+      "id": "algorithm",
+      "name": "算法与机器学习",
+      "summary": "训练、评估并落地推荐、搜索、视觉、语言和大模型算法。",
+      "campus_n": 270,
+      "experienced_n": 1101,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Python）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6148,
+          "count": 166,
+          "total": 270,
+          "why": "校招 270 份中 166 份提到 Python（61%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "机器学习",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6815,
+          "count": 184,
+          "total": 270,
+          "why": "校招 270 份中 184 份提到（68%）。"
+        },
+        {
+          "id": "R3",
+          "name": "大模型/LLM",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5963,
+          "count": 161,
+          "total": 270,
+          "why": "校招 270 份中 161 份提到（60%）。"
+        },
+        {
+          "id": "R4",
+          "name": "数据结构与算法",
+          "need": 4,
+          "stage": "笔试",
+          "coverage": 0.5148,
+          "count": 139,
+          "total": 270,
+          "why": "校招 270 份中 139 份提到（51%）。"
+        },
+        {
+          "id": "R5",
+          "name": "NLP",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4667,
+          "count": 126,
+          "total": 270,
+          "why": "校招 270 份中 126 份提到（47%）。"
+        },
+        {
+          "id": "R6",
+          "name": "问题解决",
+          "need": 4,
+          "stage": "面试",
+          "coverage": 0.5185,
+          "count": 140,
+          "total": 270,
+          "why": "校招 270 份中 140 份提到（52%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "机器学习",
+            "count": 184,
+            "total": 270,
+            "coverage": 0.6815
+          },
+          {
+            "label": "Python",
+            "count": 166,
+            "total": 270,
+            "coverage": 0.6148
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 161,
+            "total": 270,
+            "coverage": 0.5963
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 139,
+            "total": 270,
+            "coverage": 0.5148
+          },
+          {
+            "label": "NLP",
+            "count": 126,
+            "total": 270,
+            "coverage": 0.4667
+          },
+          {
+            "label": "深度学习",
+            "count": 115,
+            "total": 270,
+            "coverage": 0.4259
+          },
+          {
+            "label": "PyTorch",
+            "count": 94,
+            "total": 270,
+            "coverage": 0.3481
+          },
+          {
+            "label": "计算机视觉",
+            "count": 73,
+            "total": 270,
+            "coverage": 0.2704
+          }
+        ],
+        "common": [
+          {
+            "label": "问题解决",
+            "count": 140,
+            "total": 270,
+            "coverage": 0.5185
+          },
+          {
+            "label": "团队协作",
+            "count": 130,
+            "total": 270,
+            "coverage": 0.4815
+          },
+          {
+            "label": "沟通表达",
+            "count": 77,
+            "total": 270,
+            "coverage": 0.2852
+          }
+        ],
+        "experience": [
+          {
+            "label": "论文/学术成果",
+            "count": 157,
+            "total": 270,
+            "coverage": 0.5815
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 95,
+            "total": 270,
+            "coverage": 0.3519
+          },
+          {
+            "label": "项目经历",
+            "count": 42,
+            "total": 270,
+            "coverage": 0.1556
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "大模型/LLM",
+          "count": 631,
+          "total": 1101,
+          "coverage": 0.5731
+        },
+        {
+          "label": "机器学习",
+          "count": 619,
+          "total": 1101,
+          "coverage": 0.5622
+        },
+        {
+          "label": "Python",
+          "count": 579,
+          "total": 1101,
+          "coverage": 0.5259
+        },
+        {
+          "label": "深度学习",
+          "count": 476,
+          "total": 1101,
+          "coverage": 0.4323
+        },
+        {
+          "label": "数据结构与算法",
+          "count": 427,
+          "total": 1101,
+          "coverage": 0.3878
+        }
+      ],
+      "samples": [
+        {
+          "title": "搜索大模型算法工程师 - TikTok Shop",
+          "url": "https://jobs.bytedance.com/campus/position/7667580407949216053/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "推荐算法工程师 - TikTok Shop",
+          "url": "https://jobs.bytedance.com/campus/position/7667816003494054149/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "推荐大模型算法工程师 - TikTok Shop",
+          "url": "https://jobs.bytedance.com/campus/position/7667817009817159941/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "机器学习负责人（搜索算法）-TikTok内容生态 Machine Learning Leader (Search Algorithm) - TikTok Content Ecology",
+          "url": "https://jobs.bytedance.com/experienced/position/7649353067440605493/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "AIGC大模型算法专家-国际商业化（北京/上海）",
+          "url": "https://jobs.bytedance.com/experienced/position/7636649663228659973/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "大模型Agent算法工程师-TikTok搜索（北京/上海）",
+          "url": "https://jobs.bytedance.com/experienced/position/7660054812700297525/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "name": "后端",
+      "summary": "开发服务端业务、数据链路和高并发分布式系统。",
+      "campus_n": 170,
+      "experienced_n": 717,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Go / Java / Python）",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.7765,
+          "count": 132,
+          "total": 170,
+          "why": "校招 170 份中 132 份提到 Go（78%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "数据结构与算法",
+          "need": 5,
+          "stage": "笔试",
+          "coverage": 0.7882,
+          "count": 134,
+          "total": 170,
+          "why": "校招 170 份中 134 份提到（79%）。"
+        },
+        {
+          "id": "R3",
+          "name": "Agent",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3,
+          "count": 51,
+          "total": 170,
+          "why": "校招 170 份中 51 份提到（30%）。"
+        },
+        {
+          "id": "R4",
+          "name": "大模型/LLM",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2353,
+          "count": 40,
+          "total": 170,
+          "why": "校招 170 份中 40 份提到（24%）。"
+        },
+        {
+          "id": "R5",
+          "name": "MySQL",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2235,
+          "count": 38,
+          "total": 170,
+          "why": "校招 170 份中 38 份提到（22%）。"
+        },
+        {
+          "id": "R6",
+          "name": "逻辑与分析",
+          "need": 4,
+          "stage": "面试",
+          "coverage": 0.5235,
+          "count": 89,
+          "total": 170,
+          "why": "校招 170 份中 89 份提到（52%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "数据结构与算法",
+            "count": 134,
+            "total": 170,
+            "coverage": 0.7882
+          },
+          {
+            "label": "Go",
+            "count": 132,
+            "total": 170,
+            "coverage": 0.7765
+          },
+          {
+            "label": "Java",
+            "count": 115,
+            "total": 170,
+            "coverage": 0.6765
+          },
+          {
+            "label": "Python",
+            "count": 115,
+            "total": 170,
+            "coverage": 0.6765
+          },
+          {
+            "label": "Agent",
+            "count": 51,
+            "total": 170,
+            "coverage": 0.3
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 40,
+            "total": 170,
+            "coverage": 0.2353
+          },
+          {
+            "label": "MySQL",
+            "count": 38,
+            "total": 170,
+            "coverage": 0.2235
+          },
+          {
+            "label": "消息队列",
+            "count": 35,
+            "total": 170,
+            "coverage": 0.2059
+          }
+        ],
+        "common": [
+          {
+            "label": "逻辑与分析",
+            "count": 89,
+            "total": 170,
+            "coverage": 0.5235
+          },
+          {
+            "label": "沟通表达",
+            "count": 81,
+            "total": 170,
+            "coverage": 0.4765
+          },
+          {
+            "label": "团队协作",
+            "count": 65,
+            "total": 170,
+            "coverage": 0.3824
+          }
+        ],
+        "experience": [
+          {
+            "label": "项目经历",
+            "count": 28,
+            "total": 170,
+            "coverage": 0.1647
+          },
+          {
+            "label": "开源贡献",
+            "count": 12,
+            "total": 170,
+            "coverage": 0.0706
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 10,
+            "total": 170,
+            "coverage": 0.0588
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Go",
+          "count": 537,
+          "total": 717,
+          "coverage": 0.749
+        },
+        {
+          "label": "Java",
+          "count": 426,
+          "total": 717,
+          "coverage": 0.5941
+        },
+        {
+          "label": "Python",
+          "count": 380,
+          "total": 717,
+          "coverage": 0.53
+        },
+        {
+          "label": "数据结构与算法",
+          "count": 345,
+          "total": 717,
+          "coverage": 0.4812
+        },
+        {
+          "label": "MySQL",
+          "count": 263,
+          "total": 717,
+          "coverage": 0.3668
+        }
+      ],
+      "samples": [
+        {
+          "title": "AI全栈开发工程师（电商/前后端） - 中国交易与广告",
+          "url": "https://jobs.bytedance.com/campus/position/7665967242873784629/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "后端开发工程师（Agent/LLM） - 抖音用户产品",
+          "url": "https://jobs.bytedance.com/campus/position/7664511141422893365/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "后端开发工程师 - 中国交易与广告",
+          "url": "https://jobs.bytedance.com/campus/position/7667564241175922949/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AML机器学习系统-后端调度编排工程师",
+          "url": "https://jobs.bytedance.com/experienced/position/7348354113736313098/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "后端研发工程师-权限平台",
+          "url": "https://jobs.bytedance.com/experienced/position/7483069410744322322/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "后端开发工程师（商家平台）-TikTok生活服务",
+          "url": "https://jobs.bytedance.com/experienced/position/7621173453048334645/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "other-engineering",
+      "name": "其他研发",
+      "summary": "无法稳定归入上述方向的研发和技术岗位。",
+      "campus_n": 155,
+      "experienced_n": 1008,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Python / Java / Go）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5484,
+          "count": 85,
+          "total": 155,
+          "why": "校招 155 份中 85 份提到 Python（55%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "数据结构与算法",
+          "need": 3,
+          "stage": "笔试",
+          "coverage": 0.471,
+          "count": 73,
+          "total": 155,
+          "why": "校招 155 份中 73 份提到（47%）。"
+        },
+        {
+          "id": "R3",
+          "name": "Agent",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3806,
+          "count": 59,
+          "total": 155,
+          "why": "校招 155 份中 59 份提到（38%）。"
+        },
+        {
+          "id": "R4",
+          "name": "大模型/LLM",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3484,
+          "count": 54,
+          "total": 155,
+          "why": "校招 155 份中 54 份提到（35%）。"
+        },
+        {
+          "id": "R5",
+          "name": "React",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2581,
+          "count": 40,
+          "total": 155,
+          "why": "校招 155 份中 40 份提到（26%）。"
+        },
+        {
+          "id": "R6",
+          "name": "学习能力",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.4968,
+          "count": 77,
+          "total": 155,
+          "why": "校招 155 份中 77 份提到（50%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "Python",
+            "count": 85,
+            "total": 155,
+            "coverage": 0.5484
+          },
+          {
+            "label": "Java",
+            "count": 79,
+            "total": 155,
+            "coverage": 0.5097
+          },
+          {
+            "label": "Go",
+            "count": 78,
+            "total": 155,
+            "coverage": 0.5032
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 73,
+            "total": 155,
+            "coverage": 0.471
+          },
+          {
+            "label": "Agent",
+            "count": 59,
+            "total": 155,
+            "coverage": 0.3806
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 54,
+            "total": 155,
+            "coverage": 0.3484
+          },
+          {
+            "label": "JavaScript/TypeScript",
+            "count": 54,
+            "total": 155,
+            "coverage": 0.3484
+          },
+          {
+            "label": "React",
+            "count": 40,
+            "total": 155,
+            "coverage": 0.2581
+          }
+        ],
+        "common": [
+          {
+            "label": "学习能力",
+            "count": 77,
+            "total": 155,
+            "coverage": 0.4968
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 64,
+            "total": 155,
+            "coverage": 0.4129
+          },
+          {
+            "label": "沟通表达",
+            "count": 60,
+            "total": 155,
+            "coverage": 0.3871
+          }
+        ],
+        "experience": [
+          {
+            "label": "项目经历",
+            "count": 29,
+            "total": 155,
+            "coverage": 0.1871
+          },
+          {
+            "label": "开源贡献",
+            "count": 28,
+            "total": 155,
+            "coverage": 0.1806
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 23,
+            "total": 155,
+            "coverage": 0.1484
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Python",
+          "count": 418,
+          "total": 1008,
+          "coverage": 0.4147
+        },
+        {
+          "label": "Go",
+          "count": 349,
+          "total": 1008,
+          "coverage": 0.3462
+        },
+        {
+          "label": "Java",
+          "count": 265,
+          "total": 1008,
+          "coverage": 0.2629
+        },
+        {
+          "label": "Linux",
+          "count": 216,
+          "total": 1008,
+          "coverage": 0.2143
+        },
+        {
+          "label": "大模型/LLM",
+          "count": 213,
+          "total": 1008,
+          "coverage": 0.2113
+        }
+      ],
+      "samples": [
+        {
+          "title": "异构算力研发工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7667485694411098373/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI全栈工程师 - 抖音用户产品",
+          "url": "https://jobs.bytedance.com/campus/position/7668203832703781125/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI全栈开发工程师 - 抖音用户产品",
+          "url": "https://jobs.bytedance.com/campus/position/7664517848791025973/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "MLOps技术专家-Seed",
+          "url": "https://jobs.bytedance.com/experienced/position/7596956775183632645/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "AI Infra平台研发工程师（大模型开发机方向）-Seed",
+          "url": "https://jobs.bytedance.com/experienced/position/7649384363466393861/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "电商MaaS平台研发工程师-TikTok Shop",
+          "url": "https://jobs.bytedance.com/experienced/position/7581374001630382389/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "ai-application",
+      "name": "AI 应用与 Agent",
+      "summary": "把大模型、知识库和工具连接成智能产品与工作流。",
+      "campus_n": 109,
+      "experienced_n": 266,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Go / Python / Java）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6789,
+          "count": 74,
+          "total": 109,
+          "why": "校招 109 份中 74 份提到 Go（68%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "Agent",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.8349,
+          "count": 91,
+          "total": 109,
+          "why": "校招 109 份中 91 份提到（83%）。"
+        },
+        {
+          "id": "R3",
+          "name": "大模型/LLM",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6147,
+          "count": 67,
+          "total": 109,
+          "why": "校招 109 份中 67 份提到（61%）。"
+        },
+        {
+          "id": "R4",
+          "name": "数据结构与算法",
+          "need": 3,
+          "stage": "笔试",
+          "coverage": 0.4404,
+          "count": 48,
+          "total": 109,
+          "why": "校招 109 份中 48 份提到（44%）。"
+        },
+        {
+          "id": "R5",
+          "name": "RAG",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3853,
+          "count": 42,
+          "total": 109,
+          "why": "校招 109 份中 42 份提到（39%）。"
+        },
+        {
+          "id": "R6",
+          "name": "团队协作",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.422,
+          "count": 46,
+          "total": 109,
+          "why": "校招 109 份中 46 份提到（42%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "Agent",
+            "count": 91,
+            "total": 109,
+            "coverage": 0.8349
+          },
+          {
+            "label": "Go",
+            "count": 74,
+            "total": 109,
+            "coverage": 0.6789
+          },
+          {
+            "label": "Python",
+            "count": 69,
+            "total": 109,
+            "coverage": 0.633
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 67,
+            "total": 109,
+            "coverage": 0.6147
+          },
+          {
+            "label": "Java",
+            "count": 63,
+            "total": 109,
+            "coverage": 0.578
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 48,
+            "total": 109,
+            "coverage": 0.4404
+          },
+          {
+            "label": "RAG",
+            "count": 42,
+            "total": 109,
+            "coverage": 0.3853
+          },
+          {
+            "label": "Prompt Engineering",
+            "count": 27,
+            "total": 109,
+            "coverage": 0.2477
+          }
+        ],
+        "common": [
+          {
+            "label": "团队协作",
+            "count": 46,
+            "total": 109,
+            "coverage": 0.422
+          },
+          {
+            "label": "学习能力",
+            "count": 41,
+            "total": 109,
+            "coverage": 0.3761
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 33,
+            "total": 109,
+            "coverage": 0.3028
+          }
+        ],
+        "experience": [
+          {
+            "label": "开源贡献",
+            "count": 23,
+            "total": 109,
+            "coverage": 0.211
+          },
+          {
+            "label": "论文/学术成果",
+            "count": 20,
+            "total": 109,
+            "coverage": 0.1835
+          },
+          {
+            "label": "项目经历",
+            "count": 20,
+            "total": 109,
+            "coverage": 0.1835
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Agent",
+          "count": 230,
+          "total": 266,
+          "coverage": 0.8647
+        },
+        {
+          "label": "大模型/LLM",
+          "count": 178,
+          "total": 266,
+          "coverage": 0.6692
+        },
+        {
+          "label": "Python",
+          "count": 170,
+          "total": 266,
+          "coverage": 0.6391
+        },
+        {
+          "label": "Go",
+          "count": 166,
+          "total": 266,
+          "coverage": 0.6241
+        },
+        {
+          "label": "Java",
+          "count": 105,
+          "total": 266,
+          "coverage": 0.3947
+        }
+      ],
+      "samples": [
+        {
+          "title": "AI Agent研发工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7664440558144833845/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI应用工程师（Agent方向） - 抖音直播",
+          "url": "https://jobs.bytedance.com/campus/position/7667851701248739637/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "智能创作AI Agent工程师（相机方向） - TikTok研发",
+          "url": "https://jobs.bytedance.com/campus/position/7665637092222994693/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "Agent开发工程师-国际化广告信号度量（北京/上海）",
+          "url": "https://jobs.bytedance.com/experienced/position/7642532365437749509/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "LLM Agent基础架构工程师-TRAE",
+          "url": "https://jobs.bytedance.com/experienced/position/7299363825898817842/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "Agent研发工程师（可靠性方向）-小荷健康",
+          "url": "https://jobs.bytedance.com/experienced/position/7642262015776344373/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "name": "客户端",
+      "summary": "开发 Android、iOS、桌面端和跨端应用。",
+      "campus_n": 77,
+      "experienced_n": 370,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Java / JavaScript/TypeScript / Python）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6623,
+          "count": 51,
+          "total": 77,
+          "why": "校招 77 份中 51 份提到 Java（66%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "数据结构与算法",
+          "need": 4,
+          "stage": "笔试",
+          "coverage": 0.6753,
+          "count": 52,
+          "total": 77,
+          "why": "校招 77 份中 52 份提到（68%）。"
+        },
+        {
+          "id": "R3",
+          "name": "计算机网络",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.1818,
+          "count": 14,
+          "total": 77,
+          "why": "校招 77 份中 14 份提到（18%）。"
+        },
+        {
+          "id": "R4",
+          "name": "Agent",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.1558,
+          "count": 12,
+          "total": 77,
+          "why": "校招 77 份中 12 份提到（16%）。"
+        },
+        {
+          "id": "R5",
+          "name": "大模型/LLM",
+          "need": 1,
+          "stage": "项目",
+          "coverage": 0.0909,
+          "count": 7,
+          "total": 77,
+          "why": "校招 77 份中 7 份提到（9%）。"
+        },
+        {
+          "id": "R6",
+          "name": "学习能力",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.4545,
+          "count": 35,
+          "total": 77,
+          "why": "校招 77 份中 35 份提到（45%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "数据结构与算法",
+            "count": 52,
+            "total": 77,
+            "coverage": 0.6753
+          },
+          {
+            "label": "Java",
+            "count": 51,
+            "total": 77,
+            "coverage": 0.6623
+          },
+          {
+            "label": "JavaScript/TypeScript",
+            "count": 25,
+            "total": 77,
+            "coverage": 0.3247
+          },
+          {
+            "label": "计算机网络",
+            "count": 14,
+            "total": 77,
+            "coverage": 0.1818
+          },
+          {
+            "label": "Agent",
+            "count": 12,
+            "total": 77,
+            "coverage": 0.1558
+          },
+          {
+            "label": "Python",
+            "count": 12,
+            "total": 77,
+            "coverage": 0.1558
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 7,
+            "total": 77,
+            "coverage": 0.0909
+          },
+          {
+            "label": "性能优化",
+            "count": 6,
+            "total": 77,
+            "coverage": 0.0779
+          }
+        ],
+        "common": [
+          {
+            "label": "学习能力",
+            "count": 35,
+            "total": 77,
+            "coverage": 0.4545
+          },
+          {
+            "label": "团队协作",
+            "count": 28,
+            "total": 77,
+            "coverage": 0.3636
+          },
+          {
+            "label": "问题解决",
+            "count": 27,
+            "total": 77,
+            "coverage": 0.3506
+          }
+        ],
+        "experience": [
+          {
+            "label": "项目经历",
+            "count": 10,
+            "total": 77,
+            "coverage": 0.1299
+          },
+          {
+            "label": "开源贡献",
+            "count": 6,
+            "total": 77,
+            "coverage": 0.0779
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 3,
+            "total": 77,
+            "coverage": 0.039
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Java",
+          "count": 171,
+          "total": 370,
+          "coverage": 0.4622
+        },
+        {
+          "label": "性能优化",
+          "count": 101,
+          "total": 370,
+          "coverage": 0.273
+        },
+        {
+          "label": "数据结构与算法",
+          "count": 64,
+          "total": 370,
+          "coverage": 0.173
+        },
+        {
+          "label": "大模型/LLM",
+          "count": 48,
+          "total": 370,
+          "coverage": 0.1297
+        },
+        {
+          "label": "音视频",
+          "count": 29,
+          "total": 370,
+          "coverage": 0.0784
+        }
+      ],
+      "samples": [
+        {
+          "title": "客户端开发工程师（图像Agent） - 剪映CapCut",
+          "url": "https://jobs.bytedance.com/campus/position/7667878064660007221/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "客户端开发工程师 - 抖音用户产品",
+          "url": "https://jobs.bytedance.com/campus/position/7664514265328503045/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI全栈开发工程师（客户端方向） - TikTok研发",
+          "url": "https://jobs.bytedance.com/campus/position/7667052074640148741/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "桌面端Agent Sandbox研发工程师/专家-飞书",
+          "url": "https://jobs.bytedance.com/experienced/position/7652282721662765317/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "iOS高级开发工程师（社交互动）-TikTok直播",
+          "url": "https://jobs.bytedance.com/experienced/position/7589561671463717173/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "Android高级/资深研发工程师（性能优化方向）-TikTok",
+          "url": "https://jobs.bytedance.com/experienced/position/7164713026280442143/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "name": "前端",
+      "summary": "构建 Web 界面、交互体验和前端工程体系。",
+      "campus_n": 43,
+      "experienced_n": 285,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（JavaScript/TypeScript / Go / Java）",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.8372,
+          "count": 36,
+          "total": 43,
+          "why": "校招 43 份中 36 份提到 JavaScript/TypeScript（84%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "React",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.7442,
+          "count": 32,
+          "total": 43,
+          "why": "校招 43 份中 32 份提到（74%）。"
+        },
+        {
+          "id": "R3",
+          "name": "Vue",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5581,
+          "count": 24,
+          "total": 43,
+          "why": "校招 43 份中 24 份提到（56%）。"
+        },
+        {
+          "id": "R4",
+          "name": "Agent",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3953,
+          "count": 17,
+          "total": 43,
+          "why": "校招 43 份中 17 份提到（40%）。"
+        },
+        {
+          "id": "R5",
+          "name": "数据结构与算法",
+          "need": 3,
+          "stage": "笔试",
+          "coverage": 0.3256,
+          "count": 14,
+          "total": 43,
+          "why": "校招 43 份中 14 份提到（33%）。"
+        },
+        {
+          "id": "R6",
+          "name": "团队协作",
+          "need": 4,
+          "stage": "面试",
+          "coverage": 0.6512,
+          "count": 28,
+          "total": 43,
+          "why": "校招 43 份中 28 份提到（65%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "JavaScript/TypeScript",
+            "count": 36,
+            "total": 43,
+            "coverage": 0.8372
+          },
+          {
+            "label": "React",
+            "count": 32,
+            "total": 43,
+            "coverage": 0.7442
+          },
+          {
+            "label": "Vue",
+            "count": 24,
+            "total": 43,
+            "coverage": 0.5581
+          },
+          {
+            "label": "Agent",
+            "count": 17,
+            "total": 43,
+            "coverage": 0.3953
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 14,
+            "total": 43,
+            "coverage": 0.3256
+          },
+          {
+            "label": "Node.js",
+            "count": 10,
+            "total": 43,
+            "coverage": 0.2326
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 9,
+            "total": 43,
+            "coverage": 0.2093
+          },
+          {
+            "label": "计算机网络",
+            "count": 8,
+            "total": 43,
+            "coverage": 0.186
+          }
+        ],
+        "common": [
+          {
+            "label": "团队协作",
+            "count": 28,
+            "total": 43,
+            "coverage": 0.6512
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 21,
+            "total": 43,
+            "coverage": 0.4884
+          },
+          {
+            "label": "沟通表达",
+            "count": 18,
+            "total": 43,
+            "coverage": 0.4186
+          }
+        ],
+        "experience": [
+          {
+            "label": "项目经历",
+            "count": 8,
+            "total": 43,
+            "coverage": 0.186
+          },
+          {
+            "label": "开源贡献",
+            "count": 7,
+            "total": 43,
+            "coverage": 0.1628
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 3,
+            "total": 43,
+            "coverage": 0.0698
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "JavaScript/TypeScript",
+          "count": 210,
+          "total": 285,
+          "coverage": 0.7368
+        },
+        {
+          "label": "React",
+          "count": 197,
+          "total": 285,
+          "coverage": 0.6912
+        },
+        {
+          "label": "Vue",
+          "count": 154,
+          "total": 285,
+          "coverage": 0.5404
+        },
+        {
+          "label": "性能优化",
+          "count": 118,
+          "total": 285,
+          "coverage": 0.414
+        },
+        {
+          "label": "Node.js",
+          "count": 100,
+          "total": 285,
+          "coverage": 0.3509
+        }
+      ],
+      "samples": [
+        {
+          "title": "AI全栈开发工程师（生服/大前端） - 中国交易与广告",
+          "url": "https://jobs.bytedance.com/campus/position/7665971258781600053/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI全栈开发工程师（生活服务/大前端） - 中国交易与广告 - 中国交易与广告",
+          "url": "https://jobs.bytedance.com/campus/position/7665971096596072709/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "云存储前端全栈产品开发工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7664883707394017541/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI应用前端工程师-Aime",
+          "url": "https://jobs.bytedance.com/experienced/position/7650040469292239109/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "高级前端开发工程师（直播活动研发方向）-TikTok直播",
+          "url": "https://jobs.bytedance.com/experienced/position/7657773891562440965/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "前端架构师（AI工具链方向）-TikTok泛架构",
+          "url": "https://jobs.bytedance.com/experienced/position/7606691177010219317/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "name": "数据工程与数据科学",
+      "summary": "建设数据平台、数仓、计算链路并用数据解决问题。",
+      "campus_n": 42,
+      "experienced_n": 364,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Python / Java / Go）",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.7857,
+          "count": 33,
+          "total": 42,
+          "why": "校招 42 份中 33 份提到 Python（79%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "数据结构与算法",
+          "need": 4,
+          "stage": "笔试",
+          "coverage": 0.5952,
+          "count": 25,
+          "total": 42,
+          "why": "校招 42 份中 25 份提到（60%）。"
+        },
+        {
+          "id": "R3",
+          "name": "Agent",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4762,
+          "count": 20,
+          "total": 42,
+          "why": "校招 42 份中 20 份提到（48%）。"
+        },
+        {
+          "id": "R4",
+          "name": "Hadoop/Hive",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4762,
+          "count": 20,
+          "total": 42,
+          "why": "校招 42 份中 20 份提到（48%）。"
+        },
+        {
+          "id": "R5",
+          "name": "Spark",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4524,
+          "count": 19,
+          "total": 42,
+          "why": "校招 42 份中 19 份提到（45%）。"
+        },
+        {
+          "id": "R6",
+          "name": "逻辑与分析",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.3571,
+          "count": 15,
+          "total": 42,
+          "why": "校招 42 份中 15 份提到（36%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "Python",
+            "count": 33,
+            "total": 42,
+            "coverage": 0.7857
+          },
+          {
+            "label": "Java",
+            "count": 29,
+            "total": 42,
+            "coverage": 0.6905
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 25,
+            "total": 42,
+            "coverage": 0.5952
+          },
+          {
+            "label": "Agent",
+            "count": 20,
+            "total": 42,
+            "coverage": 0.4762
+          },
+          {
+            "label": "Hadoop/Hive",
+            "count": 20,
+            "total": 42,
+            "coverage": 0.4762
+          },
+          {
+            "label": "Go",
+            "count": 19,
+            "total": 42,
+            "coverage": 0.4524
+          },
+          {
+            "label": "Spark",
+            "count": 19,
+            "total": 42,
+            "coverage": 0.4524
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 17,
+            "total": 42,
+            "coverage": 0.4048
+          }
+        ],
+        "common": [
+          {
+            "label": "逻辑与分析",
+            "count": 15,
+            "total": 42,
+            "coverage": 0.3571
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 15,
+            "total": 42,
+            "coverage": 0.3571
+          },
+          {
+            "label": "学习能力",
+            "count": 14,
+            "total": 42,
+            "coverage": 0.3333
+          }
+        ],
+        "experience": [
+          {
+            "label": "开源贡献",
+            "count": 14,
+            "total": 42,
+            "coverage": 0.3333
+          },
+          {
+            "label": "论文/学术成果",
+            "count": 14,
+            "total": 42,
+            "coverage": 0.3333
+          },
+          {
+            "label": "项目经历",
+            "count": 9,
+            "total": 42,
+            "coverage": 0.2143
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Python",
+          "count": 258,
+          "total": 364,
+          "coverage": 0.7088
+        },
+        {
+          "label": "Hadoop/Hive",
+          "count": 177,
+          "total": 364,
+          "coverage": 0.4863
+        },
+        {
+          "label": "SQL",
+          "count": 174,
+          "total": 364,
+          "coverage": 0.478
+        },
+        {
+          "label": "Java",
+          "count": 165,
+          "total": 364,
+          "coverage": 0.4533
+        },
+        {
+          "label": "Spark",
+          "count": 127,
+          "total": 364,
+          "coverage": 0.3489
+        }
+      ],
+      "samples": [
+        {
+          "title": "大模型数据挖掘工程师 - 模型数据工程",
+          "url": "https://jobs.bytedance.com/campus/position/7669718332709177605/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "AI数据策略工程师 - 模型数据工程",
+          "url": "https://jobs.bytedance.com/campus/position/7669717404471658757/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "数据库开发工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7666326209252493573/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "多模态数据工程师-Seed",
+          "url": "https://jobs.bytedance.com/experienced/position/7377590811393739059/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "大模型数据工程师-Code/Agent",
+          "url": "https://jobs.bytedance.com/experienced/position/7645215455495768325/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "AI数据平台开发工程师-Seed",
+          "url": "https://jobs.bytedance.com/experienced/position/7548305551928609032/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "测试开发与质量",
+      "summary": "用自动化、性能和稳定性工程保障软件质量。",
+      "campus_n": 32,
+      "experienced_n": 241,
+      "low_sample": false,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Python / Java / Go）",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.8438,
+          "count": 27,
+          "total": 32,
+          "why": "校招 32 份中 27 份提到 Python（84%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "数据结构与算法",
+          "need": 4,
+          "stage": "笔试",
+          "coverage": 0.6875,
+          "count": 22,
+          "total": 32,
+          "why": "校招 32 份中 22 份提到（69%）。"
+        },
+        {
+          "id": "R3",
+          "name": "Agent",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.625,
+          "count": 20,
+          "total": 32,
+          "why": "校招 32 份中 20 份提到（62%）。"
+        },
+        {
+          "id": "R4",
+          "name": "RAG",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5313,
+          "count": 17,
+          "total": 32,
+          "why": "校招 32 份中 17 份提到（53%）。"
+        },
+        {
+          "id": "R5",
+          "name": "计算机网络",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4375,
+          "count": 14,
+          "total": 32,
+          "why": "校招 32 份中 14 份提到（44%）。"
+        },
+        {
+          "id": "R6",
+          "name": "学习能力",
+          "need": 5,
+          "stage": "面试",
+          "coverage": 0.75,
+          "count": 24,
+          "total": 32,
+          "why": "校招 32 份中 24 份提到（75%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "Python",
+            "count": 27,
+            "total": 32,
+            "coverage": 0.8438
+          },
+          {
+            "label": "Java",
+            "count": 24,
+            "total": 32,
+            "coverage": 0.75
+          },
+          {
+            "label": "Go",
+            "count": 23,
+            "total": 32,
+            "coverage": 0.7188
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 22,
+            "total": 32,
+            "coverage": 0.6875
+          },
+          {
+            "label": "Agent",
+            "count": 20,
+            "total": 32,
+            "coverage": 0.625
+          },
+          {
+            "label": "RAG",
+            "count": 17,
+            "total": 32,
+            "coverage": 0.5313
+          },
+          {
+            "label": "计算机网络",
+            "count": 14,
+            "total": 32,
+            "coverage": 0.4375
+          },
+          {
+            "label": "JavaScript/TypeScript",
+            "count": 14,
+            "total": 32,
+            "coverage": 0.4375
+          }
+        ],
+        "common": [
+          {
+            "label": "学习能力",
+            "count": 24,
+            "total": 32,
+            "coverage": 0.75
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 23,
+            "total": 32,
+            "coverage": 0.7188
+          },
+          {
+            "label": "团队协作",
+            "count": 22,
+            "total": 32,
+            "coverage": 0.6875
+          }
+        ],
+        "experience": [
+          {
+            "label": "开源贡献",
+            "count": 6,
+            "total": 32,
+            "coverage": 0.1875
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 4,
+            "total": 32,
+            "coverage": 0.125
+          },
+          {
+            "label": "实习经历",
+            "count": 3,
+            "total": 32,
+            "coverage": 0.0938
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Python",
+          "count": 198,
+          "total": 241,
+          "coverage": 0.8216
+        },
+        {
+          "label": "Java",
+          "count": 168,
+          "total": 241,
+          "coverage": 0.6971
+        },
+        {
+          "label": "Go",
+          "count": 161,
+          "total": 241,
+          "coverage": 0.668
+        },
+        {
+          "label": "自动化测试",
+          "count": 48,
+          "total": 241,
+          "coverage": 0.1992
+        },
+        {
+          "label": "大模型/LLM",
+          "count": 35,
+          "total": 241,
+          "coverage": 0.1452
+        }
+      ],
+      "samples": [
+        {
+          "title": "全栈开发/测试开发工程师 - TikTok直播",
+          "url": "https://jobs.bytedance.com/campus/position/7668584915644172549/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "全栈开发/测试开发工程师（本地生活） - TikTok研发",
+          "url": "https://jobs.bytedance.com/campus/position/7668577695181523253/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "全栈开发/测试开发工程师（泛架构） - TikTok研发",
+          "url": "https://jobs.bytedance.com/campus/position/7668572586315614469/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "测试开发-PVE射击项目",
+          "url": "https://jobs.bytedance.com/experienced/position/7633697961238874421/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "测试开发专家（智能客服LLM方向）-TikTok",
+          "url": "https://jobs.bytedance.com/experienced/position/7242574029897910588/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "测试开发专家（性能体验）-TikTok直播",
+          "url": "https://jobs.bytedance.com/experienced/position/7120117270970943774/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "安全",
+      "summary": "发现并治理系统、业务、数据和内容中的安全风险。",
+      "campus_n": 25,
+      "experienced_n": 56,
+      "low_sample": true,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Go / Python / Java）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.72,
+          "count": 18,
+          "total": 25,
+          "why": "校招 25 份中 18 份提到 Go（72%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "网络安全",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.84,
+          "count": 21,
+          "total": 25,
+          "why": "校招 25 份中 21 份提到（84%）。"
+        },
+        {
+          "id": "R3",
+          "name": "大模型/LLM",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.48,
+          "count": 12,
+          "total": 25,
+          "why": "校招 25 份中 12 份提到（48%）。"
+        },
+        {
+          "id": "R4",
+          "name": "Agent",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.48,
+          "count": 12,
+          "total": 25,
+          "why": "校招 25 份中 12 份提到（48%）。"
+        },
+        {
+          "id": "R5",
+          "name": "数据结构与算法",
+          "need": 2,
+          "stage": "笔试",
+          "coverage": 0.2,
+          "count": 5,
+          "total": 25,
+          "why": "校招 25 份中 5 份提到（20%）。"
+        },
+        {
+          "id": "R6",
+          "name": "团队协作",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.48,
+          "count": 12,
+          "total": 25,
+          "why": "校招 25 份中 12 份提到（48%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "网络安全",
+            "count": 21,
+            "total": 25,
+            "coverage": 0.84
+          },
+          {
+            "label": "Go",
+            "count": 18,
+            "total": 25,
+            "coverage": 0.72
+          },
+          {
+            "label": "Python",
+            "count": 17,
+            "total": 25,
+            "coverage": 0.68
+          },
+          {
+            "label": "Java",
+            "count": 14,
+            "total": 25,
+            "coverage": 0.56
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 12,
+            "total": 25,
+            "coverage": 0.48
+          },
+          {
+            "label": "Agent",
+            "count": 12,
+            "total": 25,
+            "coverage": 0.48
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 5,
+            "total": 25,
+            "coverage": 0.2
+          },
+          {
+            "label": "Linux",
+            "count": 4,
+            "total": 25,
+            "coverage": 0.16
+          }
+        ],
+        "common": [
+          {
+            "label": "团队协作",
+            "count": 12,
+            "total": 25,
+            "coverage": 0.48
+          },
+          {
+            "label": "自驱与责任心",
+            "count": 10,
+            "total": 25,
+            "coverage": 0.4
+          },
+          {
+            "label": "沟通表达",
+            "count": 9,
+            "total": 25,
+            "coverage": 0.36
+          }
+        ],
+        "experience": [
+          {
+            "label": "竞赛/获奖",
+            "count": 11,
+            "total": 25,
+            "coverage": 0.44
+          },
+          {
+            "label": "开源贡献",
+            "count": 4,
+            "total": 25,
+            "coverage": 0.16
+          },
+          {
+            "label": "论文/学术成果",
+            "count": 4,
+            "total": 25,
+            "coverage": 0.16
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "网络安全",
+          "count": 37,
+          "total": 56,
+          "coverage": 0.6607
+        },
+        {
+          "label": "Go",
+          "count": 29,
+          "total": 56,
+          "coverage": 0.5179
+        },
+        {
+          "label": "Python",
+          "count": 26,
+          "total": 56,
+          "coverage": 0.4643
+        },
+        {
+          "label": "Java",
+          "count": 23,
+          "total": 56,
+          "coverage": 0.4107
+        },
+        {
+          "label": "大模型/LLM",
+          "count": 21,
+          "total": 56,
+          "coverage": 0.375
+        }
+      ],
+      "samples": [
+        {
+          "title": "AI安全工程师 - 豆包手机助手",
+          "url": "https://jobs.bytedance.com/campus/position/7668250605160401157/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "智能体安全研究员 - 安全与风控",
+          "url": "https://jobs.bytedance.com/campus/position/7668586666585917701/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "客户端安全工程师 - 风控",
+          "url": "https://jobs.bytedance.com/campus/position/7669737480300824885/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "大模型智能体安全研究员-智能安全",
+          "url": "https://jobs.bytedance.com/experienced/position/7306909551256406298/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "安全研发工程师（威胁检测与响应）-安全与风控",
+          "url": "https://jobs.bytedance.com/experienced/position/7655168486033180933/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "SRE运维开发工程师/专家-安全工程",
+          "url": "https://jobs.bytedance.com/experienced/position/7121969295370586382/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "name": "系统、网络与音视频",
+      "summary": "研发操作系统、网络协议、高性能基础设施和音视频链路。",
+      "campus_n": 23,
+      "experienced_n": 123,
+      "low_sample": true,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（C/C++ / Go / Java）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.6957,
+          "count": 16,
+          "total": 23,
+          "why": "校招 23 份中 16 份提到 C/C++（70%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "音视频",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3478,
+          "count": 8,
+          "total": 23,
+          "why": "校招 23 份中 8 份提到（35%）。"
+        },
+        {
+          "id": "R3",
+          "name": "计算机网络",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2609,
+          "count": 6,
+          "total": 23,
+          "why": "校招 23 份中 6 份提到（26%）。"
+        },
+        {
+          "id": "R4",
+          "name": "数据结构与算法",
+          "need": 2,
+          "stage": "笔试",
+          "coverage": 0.2609,
+          "count": 6,
+          "total": 23,
+          "why": "校招 23 份中 6 份提到（26%）。"
+        },
+        {
+          "id": "R5",
+          "name": "分布式系统",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.1739,
+          "count": 4,
+          "total": 23,
+          "why": "校招 23 份中 4 份提到（17%）。"
+        },
+        {
+          "id": "R6",
+          "name": "逻辑与分析",
+          "need": 3,
+          "stage": "面试",
+          "coverage": 0.4783,
+          "count": 11,
+          "total": 23,
+          "why": "校招 23 份中 11 份提到（48%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "C/C++",
+            "count": 16,
+            "total": 23,
+            "coverage": 0.6957
+          },
+          {
+            "label": "Go",
+            "count": 11,
+            "total": 23,
+            "coverage": 0.4783
+          },
+          {
+            "label": "Java",
+            "count": 10,
+            "total": 23,
+            "coverage": 0.4348
+          },
+          {
+            "label": "Python",
+            "count": 9,
+            "total": 23,
+            "coverage": 0.3913
+          },
+          {
+            "label": "音视频",
+            "count": 8,
+            "total": 23,
+            "coverage": 0.3478
+          },
+          {
+            "label": "计算机网络",
+            "count": 6,
+            "total": 23,
+            "coverage": 0.2609
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 6,
+            "total": 23,
+            "coverage": 0.2609
+          },
+          {
+            "label": "分布式系统",
+            "count": 4,
+            "total": 23,
+            "coverage": 0.1739
+          }
+        ],
+        "common": [
+          {
+            "label": "逻辑与分析",
+            "count": 11,
+            "total": 23,
+            "coverage": 0.4783
+          },
+          {
+            "label": "学习能力",
+            "count": 11,
+            "total": 23,
+            "coverage": 0.4783
+          },
+          {
+            "label": "沟通表达",
+            "count": 9,
+            "total": 23,
+            "coverage": 0.3913
+          }
+        ],
+        "experience": [
+          {
+            "label": "竞赛/获奖",
+            "count": 3,
+            "total": 23,
+            "coverage": 0.1304
+          },
+          {
+            "label": "开源贡献",
+            "count": 3,
+            "total": 23,
+            "coverage": 0.1304
+          },
+          {
+            "label": "论文/学术成果",
+            "count": 2,
+            "total": 23,
+            "coverage": 0.087
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "C/C++",
+          "count": 63,
+          "total": 123,
+          "coverage": 0.5122
+        },
+        {
+          "label": "Go",
+          "count": 49,
+          "total": 123,
+          "coverage": 0.3984
+        },
+        {
+          "label": "计算机网络",
+          "count": 42,
+          "total": 123,
+          "coverage": 0.3415
+        },
+        {
+          "label": "Python",
+          "count": 38,
+          "total": 123,
+          "coverage": 0.3089
+        },
+        {
+          "label": "性能优化",
+          "count": 29,
+          "total": 123,
+          "coverage": 0.2358
+        }
+      ],
+      "samples": [
+        {
+          "title": "系统软件工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7662965849647089925/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "训练推理一体化存储研发工程师 - Data-抖音/直播/电商/剪映",
+          "url": "https://jobs.bytedance.com/campus/position/7665707813859543301/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "高通量系统工程师 - AI for Science",
+          "url": "https://jobs.bytedance.com/campus/position/7665622000274819381/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "推荐大模型系统研发工程师-Data AML",
+          "url": "https://jobs.bytedance.com/experienced/position/7599551139936717061/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "生成式推荐大模型系统研发工程师-Data AML",
+          "url": "https://jobs.bytedance.com/experienced/position/7646677647003535669/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "LIVE Studio音视频和桌面架构方向负责人-TikTok直播",
+          "url": "https://jobs.bytedance.com/experienced/position/7483724961081788690/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "hardware",
+      "name": "硬件、芯片与嵌入式",
+      "summary": "设计验证芯片、服务器、智能硬件及其底层软件。",
+      "campus_n": 17,
+      "experienced_n": 410,
+      "low_sample": true,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（C/C++ / Python）",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5882,
+          "count": 10,
+          "total": 17,
+          "why": "校招 17 份中 10 份提到 C/C++（59%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "芯片设计/验证",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.4706,
+          "count": 8,
+          "total": 17,
+          "why": "校招 17 份中 8 份提到（47%）。"
+        },
+        {
+          "id": "R3",
+          "name": "数据结构与算法",
+          "need": 2,
+          "stage": "笔试",
+          "coverage": 0.2941,
+          "count": 5,
+          "total": 17,
+          "why": "校招 17 份中 5 份提到（29%）。"
+        },
+        {
+          "id": "R4",
+          "name": "大模型/LLM",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2353,
+          "count": 4,
+          "total": 17,
+          "why": "校招 17 份中 4 份提到（24%）。"
+        },
+        {
+          "id": "R5",
+          "name": "嵌入式",
+          "need": 2,
+          "stage": "项目",
+          "coverage": 0.2353,
+          "count": 4,
+          "total": 17,
+          "why": "校招 17 份中 4 份提到（24%）。"
+        },
+        {
+          "id": "R6",
+          "name": "沟通表达",
+          "need": 2,
+          "stage": "面试",
+          "coverage": 0.2353,
+          "count": 4,
+          "total": 17,
+          "why": "校招 17 份中 4 份提到（24%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "C/C++",
+            "count": 10,
+            "total": 17,
+            "coverage": 0.5882
+          },
+          {
+            "label": "Python",
+            "count": 10,
+            "total": 17,
+            "coverage": 0.5882
+          },
+          {
+            "label": "芯片设计/验证",
+            "count": 8,
+            "total": 17,
+            "coverage": 0.4706
+          },
+          {
+            "label": "数据结构与算法",
+            "count": 5,
+            "total": 17,
+            "coverage": 0.2941
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 4,
+            "total": 17,
+            "coverage": 0.2353
+          },
+          {
+            "label": "嵌入式",
+            "count": 4,
+            "total": 17,
+            "coverage": 0.2353
+          },
+          {
+            "label": "深度学习",
+            "count": 3,
+            "total": 17,
+            "coverage": 0.1765
+          },
+          {
+            "label": "Linux",
+            "count": 3,
+            "total": 17,
+            "coverage": 0.1765
+          }
+        ],
+        "common": [
+          {
+            "label": "沟通表达",
+            "count": 4,
+            "total": 17,
+            "coverage": 0.2353
+          },
+          {
+            "label": "学习能力",
+            "count": 4,
+            "total": 17,
+            "coverage": 0.2353
+          },
+          {
+            "label": "团队协作",
+            "count": 3,
+            "total": 17,
+            "coverage": 0.1765
+          }
+        ],
+        "experience": [
+          {
+            "label": "项目经历",
+            "count": 3,
+            "total": 17,
+            "coverage": 0.1765
+          },
+          {
+            "label": "竞赛/获奖",
+            "count": 2,
+            "total": 17,
+            "coverage": 0.1176
+          },
+          {
+            "label": "论文/学术成果",
+            "count": 2,
+            "total": 17,
+            "coverage": 0.1176
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "芯片设计/验证",
+          "count": 179,
+          "total": 410,
+          "coverage": 0.4366
+        },
+        {
+          "label": "C/C++",
+          "count": 166,
+          "total": 410,
+          "coverage": 0.4049
+        },
+        {
+          "label": "Python",
+          "count": 144,
+          "total": 410,
+          "coverage": 0.3512
+        },
+        {
+          "label": "Linux",
+          "count": 97,
+          "total": 410,
+          "coverage": 0.2366
+        },
+        {
+          "label": "嵌入式",
+          "count": 88,
+          "total": 410,
+          "coverage": 0.2146
+        }
+      ],
+      "samples": [
+        {
+          "title": "AI芯片架构工程师 - 芯片研发",
+          "url": "https://jobs.bytedance.com/campus/position/7668214789936580917/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "硬件开发工程师 - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7662968431873313029/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "嵌入式开发工程师 - 移动OS",
+          "url": "https://jobs.bytedance.com/campus/position/7667157698543864069/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "芯片泛工艺专家-芯片研发",
+          "url": "https://jobs.bytedance.com/experienced/position/7600238518086306053/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "芯片Web全栈工程师-芯片研发（上海）",
+          "url": "https://jobs.bytedance.com/experienced/position/7650342792795556149/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "IT运维自动化开发工程师-芯片研发",
+          "url": "https://jobs.bytedance.com/experienced/position/7589160014091946245/detail",
+          "market": "experienced"
+        }
+      ]
+    },
+    {
+      "id": "sre",
+      "name": "SRE、云原生与运维",
+      "summary": "用自动化、监控和云原生技术保障线上系统稳定。",
+      "campus_n": 14,
+      "experienced_n": 155,
+      "low_sample": true,
+      "requirements": [
+        {
+          "id": "R1",
+          "name": "编程语言（Go / Python / Java）",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.8571,
+          "count": 12,
+          "total": 14,
+          "why": "校招 14 份中 12 份提到 Go（86%）。JD 多写「至少一门」，覆盖率按组内最高一项计，不是三门相加。"
+        },
+        {
+          "id": "R2",
+          "name": "Linux",
+          "need": 5,
+          "stage": "项目",
+          "coverage": 0.7857,
+          "count": 11,
+          "total": 14,
+          "why": "校招 14 份中 11 份提到（79%）。"
+        },
+        {
+          "id": "R3",
+          "name": "计算机网络",
+          "need": 4,
+          "stage": "项目",
+          "coverage": 0.5714,
+          "count": 8,
+          "total": 14,
+          "why": "校招 14 份中 8 份提到（57%）。"
+        },
+        {
+          "id": "R4",
+          "name": "大模型/LLM",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3571,
+          "count": 5,
+          "total": 14,
+          "why": "校招 14 份中 5 份提到（36%）。"
+        },
+        {
+          "id": "R5",
+          "name": "云计算",
+          "need": 3,
+          "stage": "项目",
+          "coverage": 0.3571,
+          "count": 5,
+          "total": 14,
+          "why": "校招 14 份中 5 份提到（36%）。"
+        },
+        {
+          "id": "R6",
+          "name": "自驱与责任心",
+          "need": 5,
+          "stage": "面试",
+          "coverage": 0.7857,
+          "count": 11,
+          "total": 14,
+          "why": "校招 14 份中 11 份提到（79%）。"
+        }
+      ],
+      "skills": {
+        "hard": [
+          {
+            "label": "Go",
+            "count": 12,
+            "total": 14,
+            "coverage": 0.8571
+          },
+          {
+            "label": "Python",
+            "count": 12,
+            "total": 14,
+            "coverage": 0.8571
+          },
+          {
+            "label": "Linux",
+            "count": 11,
+            "total": 14,
+            "coverage": 0.7857
+          },
+          {
+            "label": "计算机网络",
+            "count": 8,
+            "total": 14,
+            "coverage": 0.5714
+          },
+          {
+            "label": "Java",
+            "count": 6,
+            "total": 14,
+            "coverage": 0.4286
+          },
+          {
+            "label": "大模型/LLM",
+            "count": 5,
+            "total": 14,
+            "coverage": 0.3571
+          },
+          {
+            "label": "云计算",
+            "count": 5,
+            "total": 14,
+            "coverage": 0.3571
+          },
+          {
+            "label": "Shell",
+            "count": 5,
+            "total": 14,
+            "coverage": 0.3571
+          }
+        ],
+        "common": [
+          {
+            "label": "自驱与责任心",
+            "count": 11,
+            "total": 14,
+            "coverage": 0.7857
+          },
+          {
+            "label": "学习能力",
+            "count": 6,
+            "total": 14,
+            "coverage": 0.4286
+          },
+          {
+            "label": "沟通表达",
+            "count": 5,
+            "total": 14,
+            "coverage": 0.3571
+          }
+        ],
+        "experience": [
+          {
+            "label": "竞赛/获奖",
+            "count": 4,
+            "total": 14,
+            "coverage": 0.2857
+          },
+          {
+            "label": "开源贡献",
+            "count": 3,
+            "total": 14,
+            "coverage": 0.2143
+          },
+          {
+            "label": "科研经历",
+            "count": 2,
+            "total": 14,
+            "coverage": 0.1429
+          }
+        ]
+      },
+      "senior_skills": [
+        {
+          "label": "Python",
+          "count": 107,
+          "total": 155,
+          "coverage": 0.6903
+        },
+        {
+          "label": "Go",
+          "count": 84,
+          "total": 155,
+          "coverage": 0.5419
+        },
+        {
+          "label": "Linux",
+          "count": 74,
+          "total": 155,
+          "coverage": 0.4774
+        },
+        {
+          "label": "Java",
+          "count": 61,
+          "total": 155,
+          "coverage": 0.3935
+        },
+        {
+          "label": "Kubernetes",
+          "count": 48,
+          "total": 155,
+          "coverage": 0.3097
+        }
+      ],
+      "samples": [
+        {
+          "title": "IaaS SRE - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7667103029518600453/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "云网络SRE - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7667096139565189381/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "计算SRE - AI算力基础设施",
+          "url": "https://jobs.bytedance.com/campus/position/7667093439687772421/detail?spread=5PEY3HK",
+          "market": "campus"
+        },
+        {
+          "title": "大模型基础设施工程师（大模型资源管理/数据管理处理方向）-TikTok Shop",
+          "url": "https://jobs.bytedance.com/experienced/position/7481600888864311560/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "服务器运维专家（新品导入）-基础设施（北京）",
+          "url": "https://jobs.bytedance.com/experienced/position/7652006780616526133/detail",
+          "market": "experienced"
+        },
+        {
+          "title": "容器运行时技术专家（AI Infra/云原生方向）-基础技术",
+          "url": "https://jobs.bytedance.com/experienced/position/7659671512325638405/detail",
+          "market": "experienced"
+        }
+      ]
+    }
+  ]
+}
