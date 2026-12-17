@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - 2026-12-17
+
+The rubric had one source: a posting pasted by the user. Without one, the model listed six items under "industry consensus", and in the UI that looked exactly like a rubric taken from the original text — a score that appears grounded but is made up. This version gives the no-posting case a checkable starting point: offline JD statistics for 12 technical directions, and a reference rubric derived from them.
+
+### Added
+
+- `data/roles.json`: skill mention rates, experience signals, a senior-hiring comparison and a reference rubric for 12 technical directions, 77 KB. Derived from a snapshot of ByteDance's careers site (1,714 campus and 10,705 experienced postings); source, method, derivation rules and sample sizes are stored in the file
+- `tools/build_roles.py`: the derivation script, pure Python, with fixed and recomputable rules — languages merged, need bands (≥75% gives 5, then 4/3/2/1), stage mapping, at most 6 items, `low_sample` below 30 postings
+- The `jobs` tool (the 16th): no argument lists the directions; one argument returns the three boards, the reference rubric and up to 4 official links to representative postings; an unknown direction is refused rather than invented
+- `set_target(preset=...)`: drafts a rubric from a direction when there is no posting, with `source` stating "preset · direction · ByteDance campus date · sample size · not the original posting"
+- A direction selector in the new-task dialog: direction names with campus posting counts, and a note on common requirements and the snapshot date; disabled once a posting is pasted
+- The `/api/roles` route: feeds the selector with names, counts, the top three hard skills and the sample flag only
+- `/api/goal` returns `source` and `preset`, so the goal panel marks "reference" or "JD" and the two no longer look alike
+- Eleven tests: library shape, read-only and not copied, preset drafting and its provenance, preset/posting exclusivity, the empty-rubric message, direction lookup and refusal, the panel source, the selector payload
+- A seventh documentation screenshot: a task created from a direction preset, with the goal panel marking it as reference and stating the snapshot date and sample size; the two new-task shots retaken with the direction field
+
+### Changed
+
+- Tool count 15 → 16 and route count 13 → 14; README, design doc and architecture diagram updated
+- `requirements` in `set_target` is now optional: with `preset` there is nothing to list; with neither, the tool states both ways out instead of raising a JSON parse error
+- Passing `preset` together with `posting` is rejected — two sources must not write into one rubric
+- `workspace.ensure()` no longer copies `roles.json`: it is a read-only reference library, and copying 77 KB per session is pointless and leaves stale copies
+- The system prompt gains the direction-lookup and preset-drafting paths, and states that coverage is not headcount, offer probability or salary
+- Unit tests 104 → 115
+
+### Known limits
+
+- The corpus has one "hardware, chip and embedded" direction, so embedded software and hardware cannot be separated; of 17 campus postings, 8 are chip and 4 embedded, flagged low-sample
+- The six radar axes were defined for software roles and fit hardware roles poorly; changing them means changing the data structure and was not done here
+- Only derived results are committed, not the raw corpus: about 21 MB of original text from a package with no licence; verifying the text goes through the official links
+- The 0-5 levels still have no anchors, so the same material can land a point apart between runs; recorded as an open question in the design doc
+
 ## [0.29.2] - 2026-12-16
 
 A session name occupies one line in the list and the sidebar heading; a long one is truncated and identifies nothing. This version keeps names short and names unnamed sessions by clause rather than by cutting a sentence in half.
