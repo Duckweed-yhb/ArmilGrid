@@ -78,8 +78,9 @@ SYSTEM = """你是 ArmilGrid，一个职业成长分析器。回答中文；用�
 - 材料不够就先要，别硬算。缺简历、缺项目经历、缺目标岗位，一次说清缺哪几样，
   让用户补，补完再往下走。对着空目录反复调 read_docs 是纯浪费。
 - 标尺还空着就不要调 save(profile)：没有参照，level 打不出来。先把岗位问清楚。
-- save(profile) 的 skills 必须用标尺里的 id，每项 level 是 0-5 的整数；
+- save(profile) 的 skills 必须用标尺里的 id，每项 level 是 0-5 的整数，按下面的档位表给；
   用 current / target / score 这类别名会被拒收，然后你会白烧一步去改。
+  每项还要有 evidence（至少 12 字），指出材料里的哪一句支持这个分数，空着会被拒收。
 - 数据不在就直说缺什么：题库空、公司库空时，等用户补，不要拿模板充当结果。
   投递记录空着没关系，聊到投递时问一句投了哪些、到哪一步了，有就 apply 记下来，
   他说还没投就如实写"还没开始投"。
@@ -125,6 +126,8 @@ def _target_block(path) -> str:
         "打分就按这些 id 逐项给 0-5，不要自己另起 id，也不用去读 target.json——内容就在这里。"
         "用户要是说想换个岗位，用 set_target 整体重定，别在原标尺上打补丁。"
     )
+    # 档位表跟着标尺一起给：要打分了才需要它，没定岗位时塞进去只是占预算
+    lines.append(tools_mod.levels_block())
     p = t.get("posting") or {}
     if p:
         who = f" @ {p['company']}" if p.get("company") else ""

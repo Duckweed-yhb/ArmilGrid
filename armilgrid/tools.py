@@ -32,6 +32,9 @@ OUT = BASE / "out"
 MAX_FILES = 300
 MAX_CHARS = 6000
 MAX_READ_LINES = 400
+# 一条依据至少这么长。定 12 是为了挡掉「x」「熟悉」「课设」这类占位，
+# 又不至于逼模型把整段简历抄进 evidence。
+EVIDENCE_MIN = 12
 
 # 当前会话的工作区。用 ContextVar 不用模块变量，是因为界面下
 # ThreadingHTTPServer 会同时跑几个会话，模块变量一定会串。
@@ -442,7 +445,8 @@ def gap(profile_path: str = "", target_path: str = "") -> str:
 
     body = []
     for diff, rid, name, level, need, why in rows:
-        me = "未评" if level is None else f"{level}"
+        # 带上档位名：光一个数字，读的人不知道 2 分是什么意思
+        me = "未评" if level is None else f"{level} {level_name(level)}".strip()
         mark = "OK" if diff <= 0 else f"差{diff}"
         body.append(f"{rid}  {name}  我 {me} / 要 {need}  {mark}  {why}")
 
@@ -643,6 +647,39 @@ def company(name: str = "", path: str = "") -> str:
 def _roles() -> dict:
     """岗位预设是只读参考库，不跟着会话复制，也不让会话改。"""
     return _load(TEMPLATE / "roles.json", {"roles": []})
+
+
+def _levels() -> list[dict]:
+    """0-5 的档位锚点。和岗位预设一样是只读参考库，全局一份。"""
+    return _load(TEMPLATE / "levels.json", {"levels": []}).get("levels") or []
+
+
+def level_name(level: int) -> str:
+    for x in _levels():
+        if x.get("level") == level:
+            return x.get("name", "")
+    return ""
+
+
+def levels_block() -> str:
+    """给 system 用的档位表。
+
+    只给判据，不给例子和反例：那两栏是给人看的，进了提示词就是每轮几千字。
+    没有这张表，同一份材料换一轮能打出差一分的结果——分数不可复现，
+    报告里「差 2」和「差 3」就没有区别。
+    """
+    rows = _levels()
+    if not rows:
+        return ""
+    lines = ["", "", "打分档位（本项目自定，不是职级；level 说的是材料能证明到哪一步）："]
+    for x in rows:
+        lines.append(f"- {x['level']} {x['name']}：{x['criterion']}")
+    lines.append(
+        "两档之间拿不准取低的那档，并在 evidence 里写清缺哪一条。"
+        "依据只有两种：本次会话文件里的原话，或用户明说的原话（标明是他自述）；"
+        "你的印象和行业平均都不算。0 是材料里没证据，不是他不会，报告里别写成「不具备」。"
+    )
+    return "\n".join(lines)
 
 
 def _pick_role(roles: list[dict], key: str) -> dict | None:
@@ -1184,6 +1221,17 @@ def _check_profile(data: dict) -> str:
             )
         if not 0 <= level <= 5:
             return f'{s.get("id")} 的 level 是 {level}，超出 0-5'
+        # 分数必须有依据。以前这只写在提示词里，模型给一句「熟悉 Python」
+        # 也能落盘，报告里的分数就无从核对。
+        ev = str(s.get("evidence") or "").strip()
+        if len(ev) < EVIDENCE_MIN:
+            return (
+                f'{s.get("id")} 的 evidence 太短（{len(ev)} 字，至少 {EVIDENCE_MIN} 字）。'
+                "写材料里的哪一句或哪一段支持这个分数，"
+                "引原文或写清文件名与位置；用户自己说的要标明是他自述。"
+                f"当前 level {level} 是「{level_name(level)}」，"
+                "依据撑不住这一档就降一档，不要保留分数改说法。"
+            )
 
     radar = data.get("radar")
     if radar is not None:
@@ -1622,6 +1670,9 @@ SCHEMAS = [
                 "profile 的形状是 {\"skills\":[{\"id\":\"R1\",\"level\":2,"
                 "\"evidence\":\"档案依据\"}],\"radar\":{\"语言与框架\":5,...}}；"
                 "id 必须和 set_target 定下的标尺一一对应，level 是 0-5 的整数，"
+                "按 system 里的档位表给分，两档之间拿不准取低的。"
+                f"每项都要有 evidence，至少 {EVIDENCE_MIN} 字，指出材料里的哪一句支持这个分数；"
+                "空着或写「熟悉」这类占位会被拒收。"
                 "不合格会被拒收，不会写盘。标尺还空着就不能落 profile，先 set_target。"
             ),
             "parameters": {
