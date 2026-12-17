@@ -370,6 +370,26 @@ class LibraryTest(unittest.TestCase):
             # 流程字段刻意留空（每家的流程随年份和部门变），但类型别写错
             self.assertIsInstance(c.get("process", ""), str)
 
+    def test_roles_library_shape(self):
+        """方向预设是从离线 JD 统计派生的，出处、口径、样本量都得跟着走。"""
+        d = json.loads((self.data / "roles.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(d["roles"]), 10)
+        self.assertIn("bytedance.com", d["source"]["campus"]["url"])
+        self.assertIn("职位要求", d["source"]["coverage_rule"])
+        self.assertTrue(d["rules"]["need_bands"])
+        for r in d["roles"]:
+            self.assertTrue(r["id"] and r["name"])
+            self.assertGreater(r["campus_n"], 0)
+            self.assertEqual(r["low_sample"], r["campus_n"] < d["rules"]["low_sample_below"])
+            self.assertTrue(2 <= len(r["requirements"]) <= 6, r["id"])
+            for i, q in enumerate(r["requirements"], start=1):
+                self.assertEqual(q["id"], f"R{i}")
+                self.assertIn(q["need"], (1, 2, 3, 4, 5))
+                self.assertIn(q["stage"], ("项目", "笔试", "面试"))
+                self.assertTrue(q["why"], f"{r['id']} {q['id']} 没写依据")
+            for s in r["samples"]:
+                self.assertTrue(s["url"].startswith("https://jobs.bytedance.com/"))
+
     def test_applications_start_empty(self):
         """预填投递记录会让转化率失真，必须空着开箱。"""
         d = json.loads((self.data / "applications.json").read_text(encoding="utf-8"))
@@ -409,6 +429,7 @@ class LibraryTest(unittest.TestCase):
             self.assertIn("questions.json", names)
             self.assertIn("companies.json", names)
             self.assertNotIn("applications.json", names)
+            self.assertNotIn("roles.json", names, "方向预设是只读参考库，不该每会话抄一份")
 
 
 class PdfTest(unittest.TestCase):

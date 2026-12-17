@@ -312,6 +312,44 @@ class GoalPanelTest(unittest.TestCase):
             self.assertEqual(d["requirements"], 1)
             self.assertNotIn("深度参与", json.dumps(d, ensure_ascii=False))
 
+    def test_source_is_returned_so_preset_is_not_passed_off_as_jd(self):
+        """预设起草的标尺要能被界面标出来，不能和照 JD 抄的长得一样。"""
+        with tempfile.TemporaryDirectory() as td:
+            ws = self._ws(td, with_profile=False)
+            self.assertEqual(server.goal_view(ws)["source"], "")
+            target = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+            target["source"] = "预设：后端 · 字节校招快照 2026-08-04 · n=170（参考，非 JD 原文）"
+            target["preset"] = "backend"
+            (ws.data / "target.json").write_text(
+                json.dumps(target, ensure_ascii=False), encoding="utf-8")
+            d = server.goal_view(ws)
+            self.assertEqual(d["preset"], "backend")
+            self.assertIn("非 JD 原文", d["source"])
+            self.assertIsNone(d["posting"], "预设不是 JD，不许冒出一个 posting")
+
+
+class RolesApiTest(unittest.TestCase):
+    """方向列表：只回选择器要显示的几栏，且带上快照日期和口径。"""
+
+    def test_list_carries_counts_and_snapshot(self):
+        d = server.roles_view()
+        self.assertTrue(d["roles"], "库里应当有方向")
+        self.assertRegex(d["snapshot"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertIn("离线", d["note"])
+        first = d["roles"][0]
+        self.assertEqual(
+            set(first),
+            {"id", "name", "campus_n", "experienced_n", "low_sample", "top", "need"},
+        )
+        self.assertLessEqual(len(first["top"]), 3)
+        self.assertTrue(all(1 <= q["need"] <= 5 for q in first["need"]))
+
+    def test_low_sample_directions_are_flagged(self):
+        d = server.roles_view()
+        few = [r for r in d["roles"] if r["campus_n"] < 30]
+        self.assertTrue(few)
+        self.assertTrue(all(r["low_sample"] for r in few), "样本少的要标出来")
+
 
 class SessionApiTest(unittest.TestCase):
     """新建任务时粘进来的 JD 要落成文件。
@@ -351,6 +389,40 @@ class SessionApiTest(unittest.TestCase):
             self.assertIn("职位要求", jd_text)
             self.assertIn("抖音研发中台", jd_text)
             self.assertNotIn("JD.md", [f["name"] for f in no_jd["inbox"]])
+
+    def test_preset_drafts_a_ruler_when_no_jd(self):
+        """只挑方向没贴 JD：建完任务就该有一份标着"参考"的标尺。"""
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(server, "RUNS_DIR", td):
+                httpd = server.make_server(0)
+                port = httpd.server_address[1]
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                try:
+                    picked = self._post(port, {
+                        "kind": "task", "title": "后端实习", "preset": "backend",
+                    })
+                    both = self._post(port, {
+                        "kind": "task", "title": "有原文", "preset": "backend",
+                        "jd": "后端实习生\n\n职位描述\n1、写服务\n\n职位要求\n1、本科在读",
+                    })
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
+            data = json.loads(
+                (Path(td) / picked["session"] / "data" / "target.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(data["preset"], "backend")
+            self.assertIn("非 JD 原文", data["source"])
+            self.assertTrue(2 <= len(data["requirements"]) <= 6)
+            self.assertNotIn("posting", data)
+
+            # 有原文时预设不生效：标尺留给模型照原文列
+            other = json.loads(
+                (Path(td) / both["session"] / "data" / "target.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(other["requirements"], [])
+            self.assertNotIn("preset", other)
 
 
 if __name__ == "__main__":

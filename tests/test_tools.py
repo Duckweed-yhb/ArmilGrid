@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from armilgrid import tools
+from armilgrid.workspace import Workspace
 
 
 class ReadTest(unittest.TestCase):
@@ -148,6 +149,64 @@ class SaveTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             msg = tools.save("whatever", "x" * 50, out_dir=td)
             self.assertIn("只能是", msg)
+
+
+class JobsTest(unittest.TestCase):
+    """方向行情来自离线 JD 统计：口径要跟着数字一起给，查不到就不许编。"""
+
+    def test_overview_lists_directions_and_limits(self):
+        out = tools.jobs()
+        self.assertIn("校招", out)
+        self.assertIn("ai-application", out)
+        self.assertIn("提及率", out)
+        self.assertIn("不是招聘人数", out)
+
+    def test_detail_gives_counts_preset_and_links(self):
+        out = tools.jobs("ai-application")
+        self.assertIn("Agent", out)
+        self.assertIn("/109", out)
+        self.assertIn("set_target(preset=", out)
+        self.assertIn("https://jobs.bytedance.com/", out)
+        # 中文名也要能查
+        self.assertEqual(tools.jobs("后端"), tools.jobs("backend"))
+
+    def test_unknown_direction_refuses_instead_of_making_one_up(self):
+        out = tools.jobs("量子算命")
+        self.assertIn("没有匹配", out)
+        self.assertIn("不要自己编", out)
+
+    def test_preset_drafts_target_and_marks_it_as_reference(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace.create(Path(td) / "runs", kind="task")
+            token = tools.use(ws)
+            try:
+                msg = tools.set_target(role="", preset="backend")
+                self.assertIn("已定岗位", msg)
+                data = json.loads((ws.data / "target.json").read_text(encoding="utf-8"))
+                self.assertEqual(data["preset"], "backend")
+                self.assertIn("非 JD 原文", data["source"])
+                self.assertTrue(2 <= len(data["requirements"]) <= 6)
+                self.assertTrue(all(1 <= r["need"] <= 5 for r in data["requirements"]))
+                self.assertTrue(all(r["stage"] in ("项目", "笔试", "面试") for r in data["requirements"]))
+            finally:
+                tools.reset(token)
+
+    def test_preset_is_refused_when_jd_is_given(self):
+        with tempfile.TemporaryDirectory() as td:
+            ws = Workspace.create(Path(td) / "runs", kind="task")
+            token = tools.use(ws)
+            try:
+                before = (ws.data / "target.json").read_text(encoding="utf-8")
+                msg = tools.set_target(role="后端实习", preset="backend", posting='{"title":"x"}')
+                self.assertIn("给了 JD 原文就不要用预设", msg)
+                self.assertEqual((ws.data / "target.json").read_text(encoding="utf-8"), before)
+            finally:
+                tools.reset(token)
+
+    def test_empty_ruler_tells_both_ways_out(self):
+        msg = tools.set_target(role="后端实习")
+        self.assertIn("requirements", msg)
+        self.assertIn("preset", msg)
 
 
 if __name__ == "__main__":
