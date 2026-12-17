@@ -473,7 +473,7 @@ Two categories, judged separately:
 | Category | Content | Current state |
 |---|---|---|
 | Verifiable offline | Tools present, data parses, replay passes, output directory writable | All pass |
-| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`), agreement pending |
+| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`); two-run agreement not met: on 2026-12-17, two runs on the same input (sessions `20261217-211331` / `20261217-211448`) returned the same six requirement IDs, but Team collaboration scored 1 vs 0 and the total gap was 17 vs 18, so this stays 🟡 |
 
 Items that have not been run are marked pending and are not counted as passed.
 
