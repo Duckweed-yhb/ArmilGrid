@@ -23,7 +23,7 @@ The repository holds two layers, usable independently:
 | Skill | One methodology instruction, nine modules, drop-in for any assistant with a skills directory | `skill/` |
 | Agent | Those nine modules implemented as 16 tools, plus a loop that decides the call order and a desktop UI | `armilgrid/` |
 
-Size: 13 functional modules, about 4,000 lines of Python; the UI is a single HTML file (about 2,700 lines) with no build step; 122 unit tests and 8 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
+Size: 13 functional modules, about 4,000 lines of Python; the UI is a single HTML file (about 2,900 lines) with no build step; 122 unit tests and 8 replay cases. `pywebview` is the only third-party runtime dependency, and the packaged exe needs no Python installation.
 
 <img src="docs/screenshots/01-task.png" alt="Task view: tool timeline on the left, goal panel, files and artifacts on the right" width="900">
 
