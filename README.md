@@ -5,14 +5,14 @@
 中文 ｜ [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.32.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.32.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
 
 ## 项目简介
 
-ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描述和一份简历，应用按岗位要求逐项打分，指出差距，并给出一个能补上差距、可写进简历的项目，项目再拆成 Markdown 课程。数据全部保存在本机，模型接口可替换。
+ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描述和一份简历，应用按岗位要求逐项打分，指出差距，并给出一个能补上差距、可写进简历的项目，项目再拆成 Markdown 课程。数据全部保存在本机；模型走 OpenAI 兼容 `/chat/completions`，接口可配置（目前真模型只实测过 OpenCode Go 的 `deepseek-v4.1-flash`）。
 
 主流程分五步：确定岗位标尺 → 能力打分 → 计算差距 → 生成项目与课程 → 题库与模拟面试。
 
@@ -187,17 +187,17 @@ tests/               140 条测试：端到端流程、边界与服务端事件�
 | 从源码运行 | Python 3.13（开发与打包验证版本），`pip install pywebview` |
 | 浏览器模式 | 同上，双击 `start.bat`，仅用标准库 |
 | 可选依赖 | `pypdf`（PDF 简历）、`python-docx`（Word 简历） |
-| 模型 | 任意 OpenAI 兼容接口的地址、API Key 与模型名 |
+| 模型 | OpenAI 兼容接口的地址、API Key 与模型名（按协议可配置；真模型仅实测 OpenCode Go / `deepseek-v4.1-flash`） |
 
 ### 下载运行
 
-从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.32.0-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
+从 [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest) 下载 `ArmilGrid-0.32.1-win64.zip`，解压到任意位置，双击 `ArmilGrid.exe`。
 
 首次启动会在 exe 同级目录生成 `.env` 与 `runs\`。安装在 `Program Files` 等无写权限的位置时，自动改用 `%APPDATA%\ArmilGrid`。
 
 ### 模型配置
 
-在界面右上角「设置」中填写接口地址、API Key、模型名，保存后立即生效，无需重启。默认配置指向 DeepSeek 官方接口，可替换为任意 OpenAI 兼容接口。
+在界面右上角「设置」中填写接口地址、API Key、模型名，保存后立即生效，无需重启。默认配置指向 DeepSeek 官方接口，可按表填写其他 OpenAI 兼容接口；真模型目前只实测过 OpenCode Go + `deepseek-v4.1-flash`，其余接口按协议填写、未逐一验证。
 
 | 服务 | 接口地址 | 网关会话头 | 模型名 |
 |---|---|---|---|
@@ -478,7 +478,7 @@ copy .env.example .env
 | 类别 | 内容 | 现状 |
 |---|---|---|
 | 离线可验 | 工具齐全、数据可解析、回放通过、产物目录可写 | 全部通过 |
-| 需真模型 | 真跑一轮、两次结论一致 | 真跑一轮已通过（会话 `20261216-124313`）；两次一致通过：2026-12-17 同输入两连跑（`20261217-211331` / `20261217-211448`）六项编号一致，唯一差别是「团队协作」0 档 vs 1 档，最大差 1 档，在容差 1 档内。这两跑发生在规则收紧之前，收紧后的版本还没重跑 |
+| 需真模型 | 真跑一轮、两次结论一致 | 全部通过。真跑一轮：会话 `20261216-124313`；v0.32 收紧规则后同输入两连跑：会话 `20261218-153453` / `20261218-153523`，六项档位全同（R1=2、R2=0、R3=0、R4=1、R5=0、R6=0），六维雷达一致，缺口均为 19，`check` 输出「每项档位全同」 |
 
 未跑过的项目标记为待验，不计入通过。
 
@@ -510,6 +510,8 @@ copy .env.example .env
 表格中的「抓取脚本 600 行 Python」成为 R1 的评分依据，「课设 85 分」成为 R6 的依据，表格内容未丢失。
 
 此前两个版本各出现过一次失败：一次六步都在猜盘符，一次十二步内三次落盘格式错误。两次的修法相同，把模型必须知道的信息前置到 system 提示或工具描述中。
+
+2026-12-18，v0.32 收紧规则后重跑同一份 `简历.md` 与同一句话，两次（`20261218-153453` / `20261218-153523`）六项档位完全相同：R1=2、R2=0、R3=0、R4=1、R5=0、R6=0；六维雷达一致，缺口合计均为 19。每项 1 档以上的依据都引了用「」标出的简历原句，`python -m armilgrid check` 的真模型项 2/2 通过。此前 12-17 收紧前的两连跑曾在「团队协作」上出现 0 vs 1 档差，这一差已被引号门禁收敛。
 
 ## 已知限制
 

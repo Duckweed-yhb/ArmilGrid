@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.1] - 2026-12-18
+
+Fixes the v0.32.0 release build crashing on start, and adds the post-tightening real-model two-run evidence.
+
+### Fixed
+
+- `ArmilGrid.spec` derives the project root from `SPECPATH`, passes it as `pathex`, and builds the entry script and `datas` paths from it. Running PyInstaller from the repository root previously searched only `tools\`, so `armilgrid` was left out of the bundle and the 0.32.0 exe failed with `No module named 'armilgrid.desktop'`. The rebuilt 0.32.1 opens normally from a fresh directory and from an isolated fresh user profile with no Python on PATH
+- Rebuilt `ArmilGrid-0.32.1-win64.zip` and `dist\ArmilGrid\`; the broken 0.32.0 zip is no longer kept
+
+### Verified
+
+- On 2026-12-18, two real-model runs after the v0.32 tightening on the same `resume.md` and question (sessions `20261218-153453` / `20261218-153523`): identical bands on all six items (R1=2, R2=0, R3=0, R4=1, R5=0, R6=0), identical six-axis radar, gap total 19 in both; `python -m armilgrid check` reports both real-model items passed
+- The "replaceable endpoint" wording is scoped to the evidence: the OpenAI-compatible protocol is configurable, and with a real model only OpenCode Go / `deepseek-v4.1-flash` has been tested
+
+### Known limits
+
+- "Two runs agree" means every band differs by at most one; this pair happened to be identical on every band, while the report prose still varies
+- Portability was verified only as "fresh unzip + isolated user profile launches"; a physically separate machine has not been tested
+
 ## [0.32.0] - 2026-12-17
 
 Two runs on the same material should reach the same conclusion. This version changes the three places that stopped it: band criteria written down, the radar derived instead of scored, and one source for the scale.
@@ -33,7 +52,7 @@ Two runs on the same material should reach the same conclusion. This version cha
 ### Known limits
 
 - "Two runs agree" means every band differs by at most one, not that reports are identical: the prose still varies
-- The one-band tolerance comes from a single two-run pair; the tightened version has not been re-run against a real model yet
+- The one-band tolerance came from a single two-run pair; at release time the tightened version had not been re-run against a real model (added in 0.32.1: all bands identical)
 
 ## [0.31.0] - 2026-12-17
 

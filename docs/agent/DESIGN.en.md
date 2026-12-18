@@ -1,6 +1,6 @@
 # ArmilGrid Agent · Design
 
-> Version: 1.0 (matches 0.31.0, implemented)
+> Version: 1.0 (matches 0.32.1, implemented)
 > Status: written before the build, corrected against the code afterwards
 > One document answers two things: what this agent can do, and how it is put together.
 > Related: [README.en.md](../../README.en.md) (front page) · [skill/SKILL.en.md](../../skill/SKILL.en.md) (capability source) · [skill/references/methodology.en.md](../../skill/references/methodology.en.md) (scoring rules and data discipline)
@@ -377,17 +377,17 @@ One command, and five items must all hold:
 
 Item 4 guards against "a different pile of advice every time", item 5 against "only runs on my machine".
 
-Current progress (2026-12-16):
+Current progress (updated 2026-12-18):
 
 | # | Item | Status | Evidence |
 |---|---|:---:|---|
 | 1 | Reads real material | ✅ | Session 121218: `read_docs({})` listed 1 file, only `resume.md` was read, no absolute path at all |
 | 2 | Process is replayable | ✅ | One `trace.json` per session; "History" in the UI replays it |
 | 3 | Artifacts land on disk | ✅ | `save(profile)` writes `out/profile.json`, `save(report)` writes `out/career-profile.md` with now / target / gap |
-| 4 | Conclusions are stable | 🟡 | The replay layer proves determinism (`eval --twice` compares bytes); three real-model runs (md / PDF / Word) agreed, but the same input was never run twice and compared |
-| 5 | Portable | 🟡 | Structurally true (sessions carry their own inbox and data, no hard-coded absolute paths); not yet tested on another machine |
+| 4 | Conclusions are stable | ✅ | The replay layer proves determinism (`eval --twice` compares bytes); on 2026-12-18, two real-model runs on the same input after the v0.32 tightening (sessions `20261218-153453` / `20261218-153523`) gave identical bands on all six items (R1=2, R2=0, R3=0, R4=1, R5=0, R6=0), the same radar and gap total 19; `check` prints "每项档位全同" (every band identical). The 12-17 pre-tightening pair had differed by one band on Team collaboration; the quote gate has not reproduced that difference |
+| 5 | Portable | 🟡 | Structurally true (sessions carry their own inbox and data, no hard-coded absolute paths); the 2026-12-18 release build starts from a fresh unzip under an isolated user profile with no Python on PATH, but a physically separate machine has still not been tested |
 
-Items 4 and 5 are 🟡 rather than ✅ because they need a real run or another machine to count. `python -m armilgrid check` always prints "pending" for "two runs agreeing"; for "one real run" it looks for a session with artifacts under `runs/` — found, it ticks and names the session; not found, it says pending. It will not turn green just because it ran in CI.
+Item 5 stays 🟡 because it needs another machine to count; an isolated user profile on the same machine rules out local development-state dependencies but is not a substitute. `python -m armilgrid check` now really compares the last two profiles band by band (one-band tolerance), and the 2026-12-18 pair was identical on every item; for "one real run" it looks for a session with artifacts under `runs/` — found, it ticks and names the session; not found, it says pending. It will not turn green just because it ran in CI.
 
 **First real-model run, 2026-12-16**: `deepseek-v4.1-flash` through OpenCode Go, 6 steps and 14 tool calls to converge, `profile.json` passing validation first try, context budget firing 4 times (`17497 → 9784`).
 

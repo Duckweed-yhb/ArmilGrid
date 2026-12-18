@@ -5,14 +5,14 @@
 [简体中文](README.md) ｜ English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.32.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.32.1-blue.svg)](CHANGELOG.md)
 [![Last Commit](https://img.shields.io/github/last-commit/Duckweed-yhb/ArmilGrid)](https://github.com/Duckweed-yhb/ArmilGrid)
 
 ---
 
 ## Project overview
 
-ArmilGrid is built for students preparing for technical internships and graduate hiring. Given a job posting and a resume, it scores each requirement, names the gap, and returns one project that closes the gap and is worth putting on a resume; the project is then split into Markdown lessons. All data stays on the machine, and the model endpoint is replaceable.
+ArmilGrid is built for students preparing for technical internships and graduate hiring. Given a job posting and a resume, it scores each requirement, names the gap, and returns one project that closes the gap and is worth putting on a resume; the project is then split into Markdown lessons. All data stays on the machine. Model calls use the OpenAI-compatible `/chat/completions` protocol and the endpoint is configurable; with a real model only OpenCode Go's `deepseek-v4.1-flash` has been tested so far.
 
 The main flow has five steps: set the role scale, score skills, compute the gap, generate a project and lessons, practise with the question bank and mock interviews.
 
@@ -187,17 +187,17 @@ All three are checks in code, not conventions in a prompt. The cost is a narrowe
 | From source | Python 3.13 (the version used for development and packaging), `pip install pywebview` |
 | Browser mode | Same, double-click `start.bat`, standard library only |
 | Optional | `pypdf` (PDF resumes), `python-docx` (Word resumes) |
-| Model | Base URL, API key and model name of any OpenAI-compatible endpoint |
+| Model | Base URL, API key and model name of an OpenAI-compatible endpoint (configurable by protocol; only OpenCode Go / `deepseek-v4.1-flash` tested with a real model) |
 
 ### Download and run
 
-Download `ArmilGrid-0.32.0-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
+Download `ArmilGrid-0.32.1-win64.zip` from [Releases](https://github.com/Duckweed-yhb/ArmilGrid/releases/latest), unzip anywhere and double-click `ArmilGrid.exe`.
 
 The first launch creates `.env` and `runs\` next to the exe. Installed somewhere unwritable such as `Program Files`, it falls back to `%APPDATA%\ArmilGrid` automatically.
 
 ### Model configuration
 
-Open **Settings** in the top right, fill in the base URL, API key and model name, and save; changes take effect immediately without a restart. The shipped default points at the official DeepSeek endpoint and can be replaced with any OpenAI-compatible one.
+Open **Settings** in the top right, fill in the base URL, API key and model name, and save; changes take effect immediately without a restart. The shipped default points at the official DeepSeek endpoint and other OpenAI-compatible endpoints can be filled in from the table below; only OpenCode Go + `deepseek-v4.1-flash` has been tested with a real model, the others are configured by protocol and not verified one by one.
 
 | Provider | Base URL | Gateway header | Model name |
 |---|---|---|---|
@@ -478,7 +478,7 @@ Two categories, judged separately:
 | Category | Content | Current state |
 |---|---|---|
 | Verifiable offline | Tools present, data parses, replay passes, output directory writable | All pass |
-| Needs a real model | One real run, two runs agreeing | One real run passed (session `20261216-124313`); two-run agreement passed: on 2026-12-17, two runs on the same input (sessions `20261217-211331` / `20261217-211448`) returned the same six requirement IDs, the only difference being Team collaboration at band 0 vs 1 — one band, inside the one-band tolerance. Both runs predate the tightened rules; the current version has not been re-run yet |
+| Needs a real model | One real run, two runs agreeing | All pass. One real run: session `20261216-124313`; two runs on the same input after the v0.32 tightening: sessions `20261218-153453` / `20261218-153523`, identical bands on all six items (R1=2, R2=0, R3=0, R4=1, R5=0, R6=0), identical six-axis radar and gap total 19 in both; `check` prints "每项档位全同" (every band identical) |
 
 Items that have not been run are marked pending and are not counted as passed.
 
@@ -510,6 +510,8 @@ With a table-formatted Word resume (`resume.docx`, 36 KB), session `20261216-124
 The table row "scraper, 600 lines of Python" became the evidence for R1 and "course project, 85" the evidence for R6; no table content was lost.
 
 Two earlier versions each failed once: one spent six steps guessing drive letters, one saved a wrong shape three times within twelve steps. Both were fixed the same way, by moving what the model must know into the system prompt or the tool description.
+
+On 2026-12-18, after the v0.32 tightening, the same `resume.md` and question were run twice as real-model sessions `20261218-153453` / `20261218-153523`: identical bands on all six items (R1=2, R2=0, R3=0, R4=1, R5=0, R6=0), identical six-axis radar, and gap total 19 in both. Every band-1+ item quotes the resume line in 「」, and `python -m armilgrid check` passes both real-model items. The 12-17 pre-tightening pair had differed by one band on Team collaboration; the quote gate removed that difference.
 
 ## Known limits
 

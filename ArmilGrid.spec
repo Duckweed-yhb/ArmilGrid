@@ -13,12 +13,18 @@
 但这两样是运行时才去读的文件，没人会自动帮你收。
 """
 
+from pathlib import Path
+
 from PyInstaller.utils.hooks import collect_submodules
 
+# 所有路径都从 spec 所在目录推导：PyInstaller 默认只把入口脚本所在的 tools\
+# 加进搜索路径，不写 pathex 的话 armilgrid 包不会进 PYZ，exe 启动即崩。
+ROOT = Path(SPECPATH)
+
 datas = [
-    ("armilgrid/web", "armilgrid/web"),
-    ("data", "data"),
-    (".env.example", "."),
+    (str(ROOT / "armilgrid" / "web"), "armilgrid/web"),
+    (str(ROOT / "data"), "data"),
+    (str(ROOT / ".env.example"), "."),
 ]
 
 hiddenimports = collect_submodules("webview") + [
@@ -29,8 +35,8 @@ hiddenimports = collect_submodules("webview") + [
 ]
 
 a = Analysis(
-    ["tools/app_entry.py"],
-    pathex=[],
+    [str(ROOT / "tools" / "app_entry.py")],
+    pathex=[str(ROOT)],
     binaries=[],
     datas=datas,
     hiddenimports=hiddenimports,
