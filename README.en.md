@@ -1,6 +1,6 @@
 # ArmilGrid
 
-> A local Windows desktop app for job hunting with an LLM: score skills and a resume against a job posting, produce a gap report, a project and lessons that close the gap, plus a question bank, mock interviews and an application log.
+> A job-planning Agent that calls 16 tools (Windows desktop, data stays local): score skills and a resume against a job posting, compute the gap, draft a project and lessons that close it, and keep a question bank, mock interviews and an application log.
 
 [简体中文](README.md) ｜ English
 
@@ -12,7 +12,7 @@
 
 ## Project overview
 
-ArmilGrid is built for students preparing for technical internships and graduate hiring. Given a job posting and a resume, it scores each requirement, names the gap, and returns one project that closes the gap and is worth putting on a resume; the project is then split into Markdown lessons. All data stays on the machine. Model calls use the OpenAI-compatible `/chat/completions` protocol and the endpoint is configurable; with a real model only OpenCode Go's `deepseek-v4.1-flash` has been tested so far.
+ArmilGrid is a job-planning Agent for students preparing for technical internships and graduate hiring. Given a job posting and a resume, the model decides which of 16 tools to call next: it saves the original JD, sets the role scale, scores each requirement, computes the gap, and returns one project that closes the gap and is worth putting on a resume; the project is then split into Markdown lessons. It is not free-form chat advice: every tool call, basis and artifact is constrained, checkable and replayable. The app runs as a Windows desktop app and all data stays on the machine. Model calls use the OpenAI-compatible `/chat/completions` protocol and the endpoint is configurable; with a real model only OpenCode Go's `deepseek-v4.1-flash` has been tested so far.
 
 The main flow has five steps: set the role scale, score skills, compute the gap, generate a project and lessons, practise with the question bank and mock interviews.
 
@@ -113,6 +113,7 @@ armilgrid/
     index.html  the UI, plain JS, no build step
 start.bat       double-click: start the server and open the browser
 ArmilGrid.spec  PyInstaller config; output goes to dist/ArmilGrid/
+DESIGN.md       visual design system (tokens, components, Do/Don't, Agent Prompt Guide)
 evals/cases/    8 fixed tasks, each with a recorded reply and assertions
 data/                default scale and databases; copied into every new session except the three noted below
   target.json        role scale (six axes, 0-5 each)
@@ -139,6 +140,7 @@ tests/               140 tests: end-to-end flow, bounds and server event collect
 ```
 
 Acceptance criteria live in `docs/agent/DESIGN.md` 2.9, five items.
+The visual design system (for coding agents to keep the UI consistent) is in `DESIGN.md` at the repository root; the Agent architecture and scoring design are in `docs/agent/DESIGN.md` — they are two different documents.
 
 ## Tech stack
 
@@ -568,7 +570,7 @@ Only Windows x64 is packaged. The source runs as a browser version on macOS and 
 - **Bilingual docs**: Chinese is primary, every document has an `.en.md` twin, and the second- and third-level heading structure must match, checked by `tools/check_docs.py`.
 - **Commit messages**: `<type>(<scope>): <summary>`, English imperative, capitalised, at most 72 characters, no trailing period, checked by `tools/check_commits.py`.
 - **Verify before committing**: unittest, ruff and `check_docs.py` must all pass.
-- **Acceptance and roadmap**: acceptance criteria in `docs/agent/DESIGN.md` 2.9, the settled tech stack in 2.6, release notes in `CHANGELOG.md`.
+- **Acceptance and roadmap**: acceptance criteria in `docs/agent/DESIGN.md` 2.9, the settled tech stack in 2.6, the visual design system in `DESIGN.md`, release notes in `CHANGELOG.md`.
 
 ## License
 

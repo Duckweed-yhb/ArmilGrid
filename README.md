@@ -1,6 +1,6 @@
 # ArmilGrid
 
-> 本地运行的 Windows 桌面 AI 求职辅助应用：以岗位 JD 为标尺评估能力与简历，输出差距报告、补差项目与课程，并提供题库、模拟面试与投递记录。
+> 会调用 16 个工具的求职规划 Agent（Windows 桌面，数据留在本机）：以岗位 JD 为标尺，自主调用工具评估能力与简历、计算差距、生成补差项目与课程，并提供题库、模拟面试与投递记录。
 
 中文 ｜ [English](README.en.md)
 
@@ -12,7 +12,7 @@
 
 ## 项目简介
 
-ArmilGrid 面向准备技术岗实习与校招的学生。输入一份岗位描述和一份简历，应用按岗位要求逐项打分，指出差距，并给出一个能补上差距、可写进简历的项目，项目再拆成 Markdown 课程。数据全部保存在本机；模型走 OpenAI 兼容 `/chat/completions`，接口可配置（目前真模型只实测过 OpenCode Go 的 `deepseek-v4.1-flash`）。
+ArmilGrid 是面向准备技术岗实习与校招学生的求职规划 Agent。输入一份岗位描述和一份简历，模型自主决定调用 16 个工具中的哪一个：把 JD 原文落盘、定岗位标尺、逐项打分、计算差距，再给出能补上差距、可写进简历的项目，并拆成 Markdown 课程。它不是让模型自由生成一段建议——每一步工具调用、依据与产物都受约束、可核验、可回放。应用运行在 Windows 桌面，数据全部保存在本机；模型走 OpenAI 兼容 `/chat/completions`，接口可配置（目前真模型只实测过 OpenCode Go 的 `deepseek-v4.1-flash`）。
 
 主流程分五步：确定岗位标尺 → 能力打分 → 计算差距 → 生成项目与课程 → 题库与模拟面试。
 
@@ -113,6 +113,7 @@ armilgrid/
     index.html  界面，原生 JS，无构建
 start.bat       双击启动：起服务并打开浏览器
 ArmilGrid.spec  PyInstaller 打包配置，产物在 dist/ArmilGrid/
+DESIGN.md       界面视觉设计系统（token、组件、Do/Don't、Agent Prompt Guide）
 evals/cases/    8 个固定任务，各带录好的模型回复与断言
 data/                默认标尺与库；除下面注明的三份外，每次新会话复制一份
   target.json        岗位能力标尺（六项，每项 0-5 分）
@@ -139,6 +140,7 @@ tests/               140 条测试：端到端流程、边界与服务端事件�
 ```
 
 验收标准见 `docs/agent/DESIGN.md` §2.9，共五条。
+界面视觉规范（供编码 Agent 保持 UI 一致）见根目录 `DESIGN.md`；Agent 架构与评分设计见 `docs/agent/DESIGN.md`，两者不是同一份文件。
 
 ## 技术栈
 
@@ -568,7 +570,7 @@ copy .env.example .env
 - **文档双语**：中文为主文档，每份配 `.en.md`，二三级标题结构必须一致，由 `tools/check_docs.py` 校验。
 - **提交信息**：`<type>(<scope>): <说明>`，英文祈使句、首字母大写、不超过 72 字符、结尾不加句号，由 `tools/check_commits.py` 校验。
 - **提交前验证**：unittest、ruff、`check_docs.py` 三项全过再提交。
-- **验收与路线**：验收标准见 `docs/agent/DESIGN.md` §2.9，技术栈定稿见 §2.6，变更记录见 `CHANGELOG.md`。
+- **验收与路线**：验收标准见 `docs/agent/DESIGN.md` §2.9，技术栈定稿见 §2.6，界面视觉规范见 `DESIGN.md`，变更记录见 `CHANGELOG.md`。
 
 ## 许可证
 
