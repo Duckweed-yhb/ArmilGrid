@@ -67,9 +67,9 @@
 | 项 | 规则 |
 |---|---|
 | 正文字族（默认 sans） | `-apple-system, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif` |
-| 正文字号 / 行高 | `--font-size: 15px`；`--line-body: 1.7` |
+| 正文字号 / 行高 | CSS 根回退：`--font-size: 15px`、`--line-body: 1.7`；JS 运行时默认选 `song`（宋体，16px / 1.75） |
 | 正文强调 | `--font-em: inherit`；宋/楷/仿宋主题下，强调字族强制切回黑体（系统宋体合成粗体会发糊） |
-| 可选字体主题 | `data-font="sans"`（默认）、`song`（宋体，16px / 1.75）、`kai`（楷体，16.5px / 1.75）、`fang`（仿宋，16px / 1.78） |
+| 可选字体主题 | `song`（宋体，16px / 1.75，**运行时默认**）、`sans`（黑体，15px / 1.7，CSS 回退）、`kai`（楷体，16.5px / 1.75）、`fang`（仿宋，16px / 1.78） |
 | 标题层级 | 以 Markdown 渲染的 `.md` 为准：h2 `19px`、h3 `17px`、h4 `16px`、h5/h6 `14.5px` 且用 `--mute` |
 | 正文段落 | `.md p` 上下 `14px`，列表左缩进 `24px` |
 | 对话提问气泡 | `15px`，最大宽 `620px`，用 `--glass-thick` + `--r-md` + 上沿高光 |
